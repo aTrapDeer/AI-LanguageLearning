@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
-import { getServerSession } from "next-auth";
 import { z } from "zod";
-import { authOptions } from "@/lib/auth";
+import { enforceAiQuota, requireUser } from "@/lib/api-auth";
+import { generateJson, isOpenAIConfigured, StructuredOutputError } from "@/lib/openai";
 import { getSupportedLanguageName, isSupportedLanguageCode } from "@/lib/language-config";
 
 const TravelTranslateSchema = z.object({
@@ -10,22 +9,15 @@ const TravelTranslateSchema = z.object({
   transcript: z.string().min(1).max(600),
 });
 
-function getOpenAIClient() {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY is not set");
-  }
+const TranslationOutputSchema = z.object({ translation: z.string() });
 
-  return new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
-}
+const unavailable = () =>
+  NextResponse.json({ error: "Travel mode isn't available right now.", code: "tutor_unavailable" }, { status: 503 });
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireUser();
+    if (!auth.ok) return auth.response;
 
     const body = await request.json();
     const parsedBody = TravelTranslateSchema.safeParse(body);
@@ -42,22 +34,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unsupported language" }, { status: 400 });
     }
 
+    if (!isOpenAIConfigured()) {
+      return unavailable();
+    }
+
+    const limited = await enforceAiQuota(auth.userId, "text");
+    if (limited) return limited;
+
     const languageName = getSupportedLanguageName(language);
-    const openai = getOpenAIClient();
-
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      response_format: { type: "json_object" },
+    const output = await generateJson({
+      schema: TranslationOutputSchema,
+      schemaName: "travel_translation",
       temperature: 0.2,
-      messages: [
-        {
-          role: "system",
-          content: `You translate short travel transcripts from ${languageName} into English.
+      system: `You translate short travel transcripts from ${languageName} into English.
 
-Return valid JSON only using this exact structure:
-{
-  "translation": "natural English translation"
-}
+Return the natural English translation in "translation".
 
 Rules:
 - The translation must always be English.
@@ -67,22 +58,11 @@ Rules:
 - Preserve names, numbers, addresses, and times accurately.
 - If the transcript is fragmentary or unclear, give the closest short English meaning.
 - If there is not enough signal to translate, return exactly: "I couldn't clearly hear that."`,
-        },
-        {
-          role: "user",
-          content: `Source language: ${languageName}
+      user: `Source language: ${languageName}
 Transcript: ${transcript}`,
-        },
-      ],
     });
 
-    const rawContent = completion.choices[0]?.message?.content;
-    if (!rawContent) {
-      throw new Error("No translation returned");
-    }
-
-    const parsedResponse = JSON.parse(rawContent) as { translation?: string };
-    const translation = parsedResponse.translation?.trim();
+    const translation = output.translation.trim();
 
     if (!translation) {
       throw new Error("No usable translation returned");
@@ -90,10 +70,11 @@ Transcript: ${transcript}`,
 
     return NextResponse.json({ translation });
   } catch (error) {
-    console.error("[TRAVEL_TRANSLATE]", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to translate transcript" },
-      { status: 500 }
-    );
+    if (error instanceof StructuredOutputError) {
+      console.error(`[TRAVEL_TRANSLATE] ${error.kind} after ${error.attempts} attempt(s): ${error.message}`, error.issues);
+    } else {
+      console.error("[TRAVEL_TRANSLATE]", error);
+    }
+    return NextResponse.json({ error: "Failed to translate transcript. Please try again." }, { status: 502 });
   }
 }
