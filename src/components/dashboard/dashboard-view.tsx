@@ -16,6 +16,7 @@ import { ReviewPanel } from "./review-panel";
 import { SetupLanguage } from "./setup-language";
 import { TodayPanel } from "./today-panel";
 import { useDailyGoal } from "./use-daily-goal";
+import { WordsPanel } from "./words-panel";
 
 function greeting(name: string | null | undefined) {
   const hour = new Date().getHours();
@@ -92,13 +93,14 @@ export function DashboardView() {
                 className="lg:col-start-2 lg:row-start-1"
               />
               <ReviewPanel summary={summary} className="lg:col-start-2 lg:row-start-2" />
+              <WordsPanel summary={summary} className="lg:col-start-2 lg:row-start-3" />
               <ProgressPanel
                 summary={summary}
                 history={goal.data?.history ?? null}
                 onChangeLevel={() => setLevelOpen(true)}
-                className="lg:col-start-1 lg:row-span-2 lg:row-start-2"
+                className="lg:col-start-1 lg:row-span-3 lg:row-start-2"
               />
-              <PracticePanel language={summary.language} className="lg:col-start-2 lg:row-start-3" />
+              <PracticePanel language={summary.language} className="lg:col-start-2 lg:row-start-4" />
             </div>
 
             <LevelDialog

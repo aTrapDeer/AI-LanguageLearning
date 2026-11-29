@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanPictureDescription, conceptKeyFor } from "@/lib/images/concept";
+import { GENERATED_TAG_KINDS, validateSentenceTags, type SentenceTag } from "@/lib/knowledge/lemma";
 import { getLanguageConfig } from "@/lib/language-config";
 import { collapseSpaces, isInTargetScript, isLatinText, normalizeForCompare, tokenizeSentence } from "./text";
 
@@ -8,9 +9,12 @@ import { collapseSpaces, isInTargetScript, isLatinText, normalizeForCompare, tok
  * distractors or answer keys; the builder derives exercises from it deterministically.
  */
 
-/** 2: vocabulary items carry an optional `picture` description. */
-export const LESSON_CONTENT_VERSION = 2;
-/** Older content still plays (without pictures), so the pool keeps serving it. */
+/**
+ * 2: vocabulary items carry an optional `picture` description.
+ * 3: sentences carry a tag per word (dictionary form, gloss, part of speech, content or glue word).
+ */
+export const LESSON_CONTENT_VERSION = 3;
+/** Older content still plays (without pictures or word tags), so the pool keeps serving it. */
 export const MIN_PLAYABLE_CONTENT_VERSION = 1;
 
 export const MIN_VOCABULARY = 4;
@@ -18,6 +22,18 @@ export const MAX_VOCABULARY = 8;
 export const MIN_SENTENCES = 3;
 export const MAX_SENTENCES = 8;
 const MAX_SENTENCE_TOKENS = 14;
+
+export const sentenceTagSchema = z.object({
+  /** The word exactly as written in the sentence. */
+  surface: z.string(),
+  /** Dictionary form: infinitive, singular, masculine, without particles or clitics. */
+  lemma: z.string(),
+  romanization: z.string().nullable(),
+  /** Short English meaning of the dictionary form. */
+  gloss: z.string(),
+  partOfSpeech: z.string(),
+  kind: z.enum(GENERATED_TAG_KINDS),
+});
 
 /** Strict-structured-output compatible: every property required, nullables instead of optionals. */
 export const generatedLessonContentSchema = z.object({
@@ -44,6 +60,8 @@ export const generatedLessonContentSchema = z.object({
       words: z.array(z.string()),
       focusWord: z.string().nullable(),
       alternatives: z.array(z.string()),
+      /** One entry per word of `text`, in order. */
+      tags: z.array(sentenceTagSchema),
     })
   ),
   tip: z.object({ title: z.string(), body: z.string() }),
@@ -74,6 +92,8 @@ export interface LessonSentence {
   focusWord: string | null;
   /** Other correct orderings of the same words. */
   alternatives: string[];
+  /** One validated tag per token of `text`; null for content from before tagging or when the tags did not validate. */
+  tags?: SentenceTag[] | null;
 }
 
 /** Validated, cleaned content as stored in `lessons.content`. */
@@ -216,6 +236,9 @@ export function validateLessonContent(raw: unknown, language: string): ContentVa
       continue;
     }
 
+    const tagged = validateSentenceTags({ text, words, tags: sentence.tags, language, vocabulary });
+    warnings.push(...tagged.issues.slice(0, 3));
+
     seenSentences.add(key);
     sentences.push({
       text,
@@ -227,6 +250,7 @@ export function validateLessonContent(raw: unknown, language: string): ContentVa
         .map((alternative) => clean(alternative, 160))
         .filter((alternative): alternative is string => Boolean(alternative && isInTargetScript(alternative, language)))
         .slice(0, 3),
+      tags: tagged.tags,
     });
 
     if (sentences.length >= MAX_SENTENCES) {
@@ -277,6 +301,12 @@ export function validateStoredContent(stored: unknown, language: string): Lesson
       example: item?.example ?? "",
       exampleTranslation: item?.exampleTranslation ?? "",
       picture: item?.picture ?? null,
+    })),
+    // A dropped tag is stored as "unknown"; it goes back in as a content tag without a lemma, which
+    // validates to "unknown" again.
+    sentences: (value.sentences ?? []).map((sentence) => ({
+      ...sentence,
+      tags: (sentence?.tags ?? []).map((tag) => (tag.kind === "unknown" ? { ...tag, kind: "content" as const, lemma: "" } : tag)),
     })),
   };
   const result = validateLessonContent(asGenerated, language);

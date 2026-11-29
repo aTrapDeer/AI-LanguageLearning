@@ -4,23 +4,26 @@ import { Loader2, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
 import type { VocabularyListItem, VocabularyListResponse } from "@/lib/review/types";
-import type { Maturity } from "@/lib/srs";
+import type { KnowledgeStatus } from "@/lib/knowledge/rules";
 import { cn } from "@/lib/utils";
 import { AddWordForm } from "./add-word-form";
 import { deleteVocabularyWord, fetchVocabulary } from "./api";
-import { MATURITY_META, WordRow } from "./word-row";
+import { STATUS_META, WordRow } from "./word-row";
 
 export interface MyWordsProps {
   language: string;
   /** Open the add form straight away (e.g. from the empty-deck screen). */
   startAdding?: boolean;
   onDeckChanged?: () => void;
+  /** Start filtered to one status (e.g. from the dashboard). */
+  initialStatus?: KnowledgeStatus | null;
 }
 
-const MATURITY_ORDER: Maturity[] = ["new", "learning", "young", "mature"];
+const STATUS_ORDER: KnowledgeStatus[] = ["known", "learning", "unverified"];
 
-export function MyWords({ language, startAdding = false, onDeckChanged }: MyWordsProps) {
+export function MyWords({ language, startAdding = false, onDeckChanged, initialStatus = null }: MyWordsProps) {
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<KnowledgeStatus | null>(initialStatus);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [data, setData] = useState<VocabularyListResponse | null>(null);
   const [extra, setExtra] = useState<VocabularyListItem[]>([]);
@@ -42,7 +45,7 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
     const controller = new AbortController();
     controllerRef.current = controller;
     try {
-      const next = await fetchVocabulary({ language, query: debouncedQuery, signal: controller.signal });
+      const next = await fetchVocabulary({ language, query: debouncedQuery, status, signal: controller.signal });
       if (!controller.signal.aborted) {
         setData(next);
         setExtra([]);
@@ -53,7 +56,7 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
         setError(caught instanceof Error ? caught.message : "Couldn't load your words");
       }
     }
-  }, [language, debouncedQuery]);
+  }, [language, debouncedQuery, status]);
 
   useEffect(() => {
     void load();
@@ -64,7 +67,7 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
     if (!data) return;
     setLoadingMore(true);
     try {
-      const next = await fetchVocabulary({ language, query: debouncedQuery, offset: data.items.length + extra.length });
+      const next = await fetchVocabulary({ language, query: debouncedQuery, status, offset: data.items.length + extra.length });
       setExtra((current) => [...current, ...next.items]);
       setData((current) => (current ? { ...current, hasMore: next.hasMore } : current));
     } catch (caught) {
@@ -101,7 +104,7 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const counts = data?.counts;
+  const counts = data?.knowledge;
   const items = data ? [...data.items, ...extra] : [];
 
   return (
@@ -121,16 +124,28 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
         </button>
       </div>
 
-      {counts && (
-        <dl className="mt-3 grid grid-cols-4 gap-2">
-          {MATURITY_ORDER.map((maturity) => (
-            <div key={maturity} className={cn("rounded-xl px-1 py-2 text-center", MATURITY_META[maturity].className)}>
-              <dt className="text-[11px] font-bold uppercase tracking-wide">{MATURITY_META[maturity].label}</dt>
-              <dd className="text-lg font-extrabold tabular-nums">{counts[maturity]}</dd>
-            </div>
+      {counts && counts.total > 0 && (
+        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Filter by how well you know them">
+          {STATUS_ORDER.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={status === key}
+              onClick={() => setStatus((current) => (current === key ? null : key))}
+              title={STATUS_META[key].hint}
+              className={cn(
+                "rounded-xl px-1 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+                STATUS_META[key].className,
+                status === key ? "ring-2 ring-slate-900/70" : status ? "opacity-60" : ""
+              )}
+            >
+              <span className="block text-[11px] font-bold uppercase tracking-wide">{STATUS_META[key].label}</span>
+              <span className="block text-lg font-extrabold tabular-nums">{counts[key]}</span>
+            </button>
           ))}
-        </dl>
+        </div>
       )}
+      {status && <p className="mt-2 text-xs text-slate-500">{STATUS_META[status].hint}. Tap again to show every word.</p>}
 
       {adding && (
         <div className="mt-4">
@@ -163,7 +178,7 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
         </label>
       )}
 
-      {!debouncedQuery && data && data.weakest.length > 0 && (
+      {!debouncedQuery && !status && data && data.weakest.length > 0 && (
         <section className="mt-4" aria-labelledby="weakest-words">
           <h3 id="weakest-words" className="text-xs font-bold uppercase tracking-wide text-rose-600">
             Needs practice
@@ -179,11 +194,11 @@ export function MyWords({ language, startAdding = false, onDeckChanged }: MyWord
       {data ? (
         <section className="mt-4" aria-labelledby="all-words">
           <h3 id="all-words" className="text-xs font-bold uppercase tracking-wide text-slate-500">
-            {debouncedQuery ? `Matches for "${debouncedQuery}"` : "Recently added"}
+            {debouncedQuery ? `Matches for "${debouncedQuery}"` : status ? `${STATUS_META[status].label} words` : "Recently added"}
           </h3>
           {items.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">
-              {debouncedQuery ? "No words match that search." : "No words yet. Add one above, or finish a lesson."}
+              {debouncedQuery ? "No words match that search." : status ? "No words here yet." : "No words yet. Add one above, or finish a lesson."}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100">

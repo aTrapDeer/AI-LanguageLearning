@@ -45,7 +45,7 @@ export function TypeExercise({ step, language, revealed, retry, onDraft }: Exerc
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PromptHeader>Type this in {languageName}</PromptHeader>
+      <PromptHeader badge={step.quickCheck ? "check" : undefined}>{step.quickCheck ? `How do you say this in ${languageName}?` : `Type this in ${languageName}`}</PromptHeader>
       <p className="py-2 text-center text-3xl font-extrabold">“{step.prompt}”</p>
 
       <div className="space-y-3">

@@ -16,9 +16,11 @@ import {
 } from "@/lib/review/queue";
 import type { CompleteResponse, ReviewCardData, ReviewSessionData } from "@/lib/review/types";
 import { scheduleReview, type ReviewGrade } from "@/lib/srs";
-import { ApiError, beaconCompleteReviewSession, completeReviewSession, postGrade } from "./api";
+import { ApiError, beaconCompleteReviewSession, completeReviewSession, postCheck, postGrade } from "./api";
 import { GradeButtons } from "./grade-buttons";
 import { ReviewCard } from "./review-card";
+import { checkStep, gradeCheck, ReviewCheck, ReviewCheckFeedback } from "./review-check";
+import type { GradeResult } from "@/lib/lesson/types";
 
 export interface SessionOutcome {
   result: CompleteResponse | null;
@@ -56,6 +58,8 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
     Object.fromEntries(session.cards.map((card) => [card.id, card]))
   );
   const [revealed, setRevealed] = useState(false);
+  const [checkDraft, setCheckDraft] = useState<string | null>(null);
+  const [checkResult, setCheckResult] = useState<GradeResult | null>(null);
   const [failedSaves, setFailedSaves] = useState(0);
   const [finishing, setFinishing] = useState(false);
 
@@ -68,6 +72,7 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
 
   const currentId = currentCardId(queue);
   const card = currentId ? cards[currentId] : null;
+  const check = card ? checkStep(card) : null;
   const attempt = currentId ? queue.grades[currentId]?.length ?? 0 : 0;
 
   const finish = useCallback(async () => {
@@ -123,6 +128,30 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
     [cards, currentId, finishing, revealed, session.sessionId]
   );
 
+  /** Quick checks are graded by the server from the option chosen; they never come back in the session. */
+  const submitCheck = useCallback(() => {
+    if (!check || !checkDraft || checkResult || !currentId) return;
+    const id = currentId;
+    const optionId = checkDraft;
+    setCheckResult(gradeCheck(check, optionId));
+    gradedAnyRef.current = true;
+    chainRef.current = chainRef.current.then(async () => {
+      try {
+        await withRetry(() => postCheck(session.sessionId, id, optionId));
+      } catch {
+        failedRef.current += 1;
+        setFailedSaves(failedRef.current);
+      }
+    });
+  }, [check, checkDraft, checkResult, currentId, session.sessionId]);
+
+  const continueAfterCheck = useCallback(() => {
+    if (!checkResult) return;
+    setQueue((current) => gradeCurrent(current, checkResult.correct ? "good" : "again", { requeue: false }));
+    setCheckDraft(null);
+    setCheckResult(null);
+  }, [checkResult]);
+
   useEffect(() => {
     if (isQueueFinished(queue)) {
       void finish();
@@ -132,6 +161,13 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      if (check) {
+        if (event.key === "Enter" && !checkResult && checkDraft) {
+          event.preventDefault();
+          submitCheck();
+        }
+        return;
+      }
 
       if (!revealed && (event.key === " " || event.key === "Enter")) {
         event.preventDefault();
@@ -148,7 +184,7 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [grade, revealed]);
+  }, [check, checkDraft, checkResult, grade, revealed, submitCheck]);
 
   useEffect(() => {
     const onPageHide = () => {
@@ -172,7 +208,22 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
 
   const remaining = queue.order.length;
 
-  const footer = finishing ? null : (
+  const footer = finishing ? null : check ? (
+    checkResult ? (
+      <ReviewCheckFeedback step={check} language={session.language} result={checkResult} onContinue={continueAfterCheck} />
+    ) : (
+      <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+        <button
+          type="button"
+          onClick={submitCheck}
+          disabled={!checkDraft}
+          className="h-14 w-full rounded-2xl bg-emerald-500 text-lg font-extrabold uppercase tracking-wide text-white shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none"
+        >
+          Check
+        </button>
+      </div>
+    )
+  ) : (
     <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
       {revealed && card ? (
         <>
@@ -222,7 +273,9 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
             </p>
           )}
           <AnimatePresence mode="wait" initial={false}>
-            {card && (
+            {card && check ? (
+              <ReviewCheck key={`${card.id}-check`} step={check} language={session.language} result={checkResult} onDraft={setCheckDraft} />
+            ) : card && (
               <ReviewCard
                 key={`${card.id}-${attempt}`}
                 card={card}

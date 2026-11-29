@@ -30,7 +30,8 @@ export interface PictureDeps {
 }
 
 const DEFAULT_PER_LESSON = 4;
-const DEFAULT_WAIT_MS = 10_000;
+// Lessons never wait for pictures by default: they fill in as they finish.
+const DEFAULT_WAIT_MS = 0;
 
 function readInt(name: string, fallback: number, min: number, max: number): number {
   const raw = process.env[name]?.trim();
@@ -92,11 +93,12 @@ function dedupe(requests: PictureRequest[]): PictureRequest[] {
 
 /**
  * Starts generating pictures that do not exist yet (at most `limit`, each charged to the learner's
- * daily image quota), waits up to `waitMs` for them, and leaves the rest running after the response.
- * Resolves with the number of generations started. Never throws.
+ * daily image quota; a null `userId` is a maintenance script and is not charged), waits up to `waitMs`
+ * for them, and leaves the rest running after the response. Resolves with the number of generations
+ * started. Never throws.
  */
 export async function ensurePictures(params: {
-  userId: string;
+  userId: string | null;
   requests: PictureRequest[];
   waitMs?: number;
   limit?: number;
@@ -120,11 +122,14 @@ export async function ensurePictures(params: {
       const claim = await claimConceptImage({ conceptKey: request.key, description: request.description, now: deps.now?.() });
       if (!claim.claimed) continue;
 
-      const quota = await consumeAiQuota({ userId: params.userId, kind: "image" }).catch((error) => {
-        // A quota-store outage should not stop learning features; count it as allowed.
-        console.error("[AI_QUOTA]", error);
-        return { allowed: true };
-      });
+      const userId = params.userId;
+      const quota = userId
+        ? await consumeAiQuota({ userId, kind: "image" }).catch((error) => {
+            // A quota-store outage should not stop learning features; count it as allowed.
+            console.error("[AI_QUOTA]", error);
+            return { allowed: true };
+          })
+        : { allowed: true };
       if (!quota.allowed) {
         await releaseConceptImage(claim.image.id, deps.now?.());
         break;

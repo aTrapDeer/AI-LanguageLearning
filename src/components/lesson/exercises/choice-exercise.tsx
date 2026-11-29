@@ -24,7 +24,7 @@ export function ChoiceExercise({
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PromptHeader badge={step.isReview ? "review" : undefined}>
+      <PromptHeader badge={step.quickCheck ? "check" : step.isReview ? "review" : undefined}>
         {toEnglish ? "What does this mean?" : "How do you say this?"}
       </PromptHeader>
 
@@ -39,7 +39,7 @@ export function ChoiceExercise({
               className="text-4xl font-extrabold sm:text-5xl"
               romanizationClassName="mt-1 text-base text-white/80"
             />
-            <SpeakButton text={step.prompt.text} language={language} surface="dark" />
+            <SpeakButton text={step.prompt.text} romanization={step.prompt.romanization} language={language} surface="dark" />
           </>
         ) : (
           <>

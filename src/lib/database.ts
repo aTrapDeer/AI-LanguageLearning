@@ -24,12 +24,16 @@ import { DATABASE_TABLES } from "./db/schema";
  */
 export * from "./db/progress";
 export * from "./db/vocabulary";
+export * from "./db/knowledge";
+export * from "./db/practice";
 export * from "./db/lessons";
 export * from "./db/activity";
 export * from "./db/chat";
 export * from "./db/mistakes";
 export * from "./db/quota";
 export * from "./db/images";
+export * from "./db/speech-clips";
+export * from "./db/lesson-generations";
 export * from "./db/summary";
 
 export interface DatabaseUser {

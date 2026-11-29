@@ -5,7 +5,8 @@ import type { GradeNote, LessonAnswer, LessonPlan } from "./types";
  * Pure so the player, the resume path and the server-side validation share one definition.
  *
  * A missed exercise goes back to the end of the queue until it is answered correctly once (at most
- * MAX_RETRIES extra times, so nobody gets stuck). Only the first try counts towards stars.
+ * MAX_RETRIES extra times, so nobody gets stuck), except matching, which ends once every pair is
+ * connected. Only the first try counts towards stars.
  */
 
 export const MAX_RETRIES = 3;
@@ -32,6 +33,11 @@ export interface StepOutcome {
   correct?: boolean;
   answer?: LessonAnswer;
   note?: GradeNote;
+  /**
+   * false: a miss is final and does not come back (matching, where every wrong tap was already put
+   * right on the spot). It still counts as a miss for the first-try score but leaves the combo alone.
+   */
+  requeue?: boolean;
 }
 
 export function createInitialProgress(plan: Pick<LessonPlan, "steps">): LessonProgress {
@@ -46,7 +52,8 @@ export function isRetry(progress: LessonProgress, stepId: string): boolean {
   return stepId in progress.results;
 }
 
-export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome): LessonProgress {
+/** `maxRetries`: how often a miss comes back (default MAX_RETRIES; Smart practice brings it back once). */
+export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome, options: { maxRetries?: number } = {}): LessonProgress {
   if (progress.queue[0] !== outcome.stepId) {
     return progress;
   }
@@ -65,12 +72,13 @@ export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome)
   }
 
   // Combos reward first-try answers; getting a re-queued item right keeps the combo but doesn't grow it.
-  next.combo = !correct ? 0 : firstTry ? progress.combo + 1 : progress.combo;
+  const requeue = outcome.requeue !== false;
+  next.combo = !correct ? (requeue ? 0 : progress.combo) : firstTry ? progress.combo + 1 : progress.combo;
   next.bestCombo = Math.max(progress.bestCombo, next.combo);
 
-  if (!correct) {
+  if (!correct && requeue) {
     const retries = progress.retries[outcome.stepId] ?? 0;
-    if (retries < MAX_RETRIES) {
+    if (retries < Math.min(MAX_RETRIES, options.maxRetries ?? MAX_RETRIES)) {
       next.queue = [...rest, outcome.stepId];
       next.retries = { ...progress.retries, [outcome.stepId]: retries + 1 };
     }

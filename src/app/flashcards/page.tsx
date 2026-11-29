@@ -28,6 +28,8 @@ function ReviewPageContent() {
   const language = isSupportedLanguageCode(langParam) ? langParam : null;
   const fallback = selectedLanguage?.code ?? null;
   const initialTab = searchParams.get("tab") === "words" ? "words" : "review";
+  const statusParam = searchParams.get("status");
+  const initialStatus = statusParam === "known" || statusParam === "learning" || statusParam === "unverified" ? statusParam : null;
 
   useEffect(() => {
     if (!language && fallback) {
@@ -39,7 +41,7 @@ function ReviewPageContent() {
     return <Loading />;
   }
 
-  return <ReviewExperience key={language} language={language} initialTab={initialTab} />;
+  return <ReviewExperience key={`${language}|${initialStatus ?? ""}`} language={language} initialTab={initialTab} initialStatus={initialStatus} />;
 }
 
 export default function ReviewPage() {

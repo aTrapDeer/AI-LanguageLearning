@@ -6,6 +6,7 @@ import { ArrowRight, Map } from "lucide-react";
 import { InkBackdrop } from "@/components/landing/ink-backdrop";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { LearnerSummary } from "@/hooks/use-learn-summary";
+import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { cn } from "@/lib/utils";
 
 export interface ContinueCardProps {
@@ -32,6 +33,7 @@ export function ContinueCard({ summary, isNewLearner, onChangeLevel, className }
   const reduceMotion = usePrefersReducedMotion();
   const lang = encodeURIComponent(summary.language);
   const unit = summary.nextUnit;
+  usePrepareLesson(summary.language, unit?.id);
   const href = unit ? `/learn/journey?lang=${lang}&unit=${encodeURIComponent(unit.id)}` : `/learn/journey?lang=${lang}`;
   const { completed, total, ratio } = summary.levelProgress;
 

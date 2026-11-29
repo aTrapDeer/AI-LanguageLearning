@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import type { ServiceResult } from "@/lib/lesson/service";
+type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code: string };
 
-export function respond<T>(result: ServiceResult<T>): NextResponse {
+/** Lesson and practice service results as responses: data, or `{ error, code }` with the status. */
+export function respond<T>(result: Result<T>): NextResponse {
   if (result.ok) {
     return NextResponse.json(result.data, { headers: { "Cache-Control": "no-store" } });
   }

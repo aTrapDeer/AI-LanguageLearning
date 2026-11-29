@@ -9,7 +9,7 @@ import { getNextUnit, getUnitsForLevel, type CurriculumUnit } from "./curriculum
 import { clampLevel, isMaxLevel } from "./levels";
 import { addDays, diffDays, isValidLocalDate } from "./local-date";
 
-export const ACTIVITY_KINDS = ["lesson", "review", "chat", "voice", "flashcards"] as const;
+export const ACTIVITY_KINDS = ["lesson", "review", "chat", "voice", "flashcards", "practice"] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 export function isActivityKind(value: unknown): value is ActivityKind {
@@ -30,6 +30,11 @@ export const XP_REWARDS = {
   voicePerMinute: 3,
   voiceSessionMax: 30,
   flashcardCorrect: 1,
+  practiceCorrect: 2,
+  practiceIncorrect: 1,
+  /** Bonus for finishing a Smart practice session of at least `practiceSessionMinItems` items. */
+  practiceSessionBonus: 5,
+  practiceSessionMinItems: 6,
 } as const;
 
 export const DEFAULT_DAILY_XP_GOAL = 30;
@@ -68,6 +73,14 @@ export function xpForReviewSession({ reviewed, correct }: { reviewed: number; co
   const right = Math.min(total, Math.max(0, Math.floor(correct)));
   const bonus = total >= XP_REWARDS.reviewSessionMinItems ? XP_REWARDS.reviewSessionBonus : 0;
   return right * XP_REWARDS.reviewCorrect + (total - right) * XP_REWARDS.reviewIncorrect + bonus;
+}
+
+/** Smart practice: first-try answers in a server-built session (its size is fixed by the server). */
+export function xpForPractice({ total, correct }: { total: number; correct: number }): number {
+  const items = Math.max(0, Math.floor(total));
+  const right = Math.min(items, Math.max(0, Math.floor(correct)));
+  const bonus = items >= XP_REWARDS.practiceSessionMinItems ? XP_REWARDS.practiceSessionBonus : 0;
+  return right * XP_REWARDS.practiceCorrect + (items - right) * XP_REWARDS.practiceIncorrect + bonus;
 }
 
 export function xpForChatTurns(turns: number): number {

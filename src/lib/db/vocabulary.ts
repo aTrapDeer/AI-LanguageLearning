@@ -1,5 +1,7 @@
 import type { InStatement } from "@libsql/client";
 import { normalizeVocabularyKey } from "../exercise-text";
+import { lemmaKey } from "../knowledge/lemma";
+import { EMPTY_EVIDENCE, evidenceStatus, knowledgeStatus, sanitizeEvidence, type KnowledgeStatus, type WordEvidence } from "../knowledge/rules";
 import {
   getMaturity,
   MATURE_INTERVAL_DAYS,
@@ -24,7 +26,7 @@ import {
 
 /** Vocabulary items live in the `learning` table (one row per user, language and normalised word). */
 
-export const VOCABULARY_SOURCES = ["journey", "chat", "flashcards", "manual"] as const;
+export const VOCABULARY_SOURCES = ["journey", "chat", "flashcards", "manual", "practice"] as const;
 export type VocabularySource = (typeof VOCABULARY_SOURCES)[number];
 
 export interface VocabularyItem {
@@ -53,6 +55,13 @@ export interface VocabularyItem {
   nextReview: string;
   lastReviewedAt: string | null;
   maturity: Maturity;
+  /** False for words met only inside sentences: tracked, but not review cards (yet). */
+  inDeck: boolean;
+  lemmaKey: string | null;
+  partOfSpeech: string | null;
+  evidence: WordEvidence;
+  /** What the learner can be said to know, with fading applied (see knowledge/rules.ts). */
+  knowledge: KnowledgeStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +77,7 @@ export interface VocabularyInput {
   unitId?: string | null;
   /** Concept key of the word's picture. */
   imageKey?: string | null;
+  partOfSpeech?: string | null;
 }
 
 export interface UpsertVocabularyInput {
@@ -104,10 +114,46 @@ function cleanOptional(value: string | null | undefined) {
   return trimmed ? trimmed : null;
 }
 
+export function mapEvidence(row: DbRow): WordEvidence {
+  return sanitizeEvidence({
+    contextCorrect: asNumber(row.context_correct, 0),
+    contextWrong: asNumber(row.context_wrong, 0),
+    recognitionCorrect: asNumber(row.recognition_correct, 0),
+    recognitionWrong: asNumber(row.recognition_wrong, 0),
+    recallCorrect: asNumber(row.recall_correct, 0),
+    recallWrong: asNumber(row.recall_wrong, 0),
+    strongDays: asNumber(row.strong_days, 0),
+    strongAt: asString(row.strong_at),
+    lastRecallAt: asString(row.last_recall_at),
+    lastMissAt: asString(row.last_miss_at),
+    lastSeenAt: asString(row.last_seen_at),
+  });
+}
+
+/** Column values for a word's evidence (and its stored, unfaded status). */
+export function evidenceColumns(evidence: WordEvidence) {
+  return {
+    context_correct: evidence.contextCorrect,
+    context_wrong: evidence.contextWrong,
+    recognition_correct: evidence.recognitionCorrect,
+    recognition_wrong: evidence.recognitionWrong,
+    recall_correct: evidence.recallCorrect,
+    recall_wrong: evidence.recallWrong,
+    strong_days: evidence.strongDays,
+    strong_at: evidence.strongAt,
+    last_recall_at: evidence.lastRecallAt,
+    last_miss_at: evidence.lastMissAt,
+    last_seen_at: evidence.lastSeenAt,
+    knowledge: evidenceStatus(evidence),
+  };
+}
+
 export function mapVocabularyItem(row: DbRow): VocabularyItem {
+  const now = new Date();
   const successCount = asNumber(row.success_count, 0);
   const failureCount = asNumber(row.failure_count, 0);
   const intervalDays = asNumber(row.interval_days, 0);
+  const evidence = mapEvidence(row);
 
   return {
     id: asRequiredString(row.id, "learning.id"),
@@ -133,6 +179,11 @@ export function mapVocabularyItem(row: DbRow): VocabularyItem {
     nextReview: asRequiredString(row.next_review, "learning.next_review"),
     lastReviewedAt: asString(row.last_reviewed_at),
     maturity: getMaturity({ intervalDays }, successCount + failureCount),
+    inDeck: row.in_deck === undefined || row.in_deck === null ? true : asNumber(row.in_deck, 1) === 1,
+    lemmaKey: asString(row.lemma_key),
+    partOfSpeech: asString(row.part_of_speech),
+    evidence,
+    knowledge: knowledgeStatus(evidence, now, intervalDays),
     createdAt: asRequiredString(row.created_at, "learning.created_at"),
     updatedAt: asRequiredString(row.updated_at, "learning.updated_at"),
   };
@@ -143,8 +194,11 @@ function placeholders(count: number) {
 }
 
 /**
- * Adds words to a learner's vocabulary. Words already present (same normalised form) keep their
- * review progress and translation; only empty optional fields (romanization, example, unit, picture) are filled.
+ * Adds words to a learner's vocabulary (a formal introduction: they become review cards). Words already
+ * present (same normalised form) keep their review progress and translation; only empty optional fields
+ * (romanization, example, unit, picture) are filled. A word the learner had only met inside sentences
+ * (same normalised form, or the same dictionary form — "gato" for "o gato") joins the deck instead:
+ * it takes the formal headword and meaning, becomes due as a new word would, and keeps its evidence.
  */
 export async function upsertVocabulary(input: UpsertVocabularyInput): Promise<UpsertVocabularyResult> {
   const now = input.now ?? new Date();
@@ -174,19 +228,63 @@ export async function upsertVocabulary(input: UpsertVocabularyInput): Promise<Up
   }
 
   const keys = prepared.map((entry) => entry.key);
+  const lemmaKeys = prepared.map((entry) => lemmaKey(entry.item.word, input.language));
   const existingRows = await getRows(
-    `SELECT normalized_word FROM learning WHERE user_id = ? AND language = ? AND normalized_word IN (${placeholders(keys.length)})`,
-    [input.userId, input.language, ...keys]
+    `SELECT id, normalized_word, lemma_key, in_deck FROM learning WHERE user_id = ? AND language = ?
+      AND (normalized_word IN (${placeholders(keys.length)}) OR (in_deck = 0 AND lemma_key IN (${placeholders(lemmaKeys.length)})))`,
+    [input.userId, input.language, ...keys, ...lemmaKeys]
   );
   const existingKeys = new Set(existingRows.map((row) => String(row.normalized_word)));
+  const adoptable = new Map<string, string>();
+  for (const row of existingRows) {
+    if (asNumber(row.in_deck, 1) === 0 && row.lemma_key && !adoptable.has(String(row.lemma_key))) adoptable.set(String(row.lemma_key), String(row.id));
+  }
 
-  const statements: InStatement[] = prepared.map(({ key, item }) => ({
+  const adoptions: InStatement[] = [];
+  // Adopted words count as inserted for the caller: they are new to the deck.
+  const adoptedKeys = new Set<string>();
+  prepared.forEach(({ key, item }, index) => {
+    const rowId = adoptable.get(lemmaKeys[index]);
+    if (existingKeys.has(key) || !rowId) return;
+    existingKeys.add(key);
+    adoptedKeys.add(key);
+    adoptable.delete(lemmaKeys[index]);
+    adoptions.push({
+      sql: `UPDATE learning SET word = ?, normalized_word = ?, translation = ?, in_deck = 1, next_review = ?, source = ?,
+          romanization = COALESCE(romanization, ?), example_sentence = COALESCE(example_sentence, ?),
+          example_translation = COALESCE(example_translation, ?), unit_id = COALESCE(unit_id, ?), image_key = COALESCE(image_key, ?),
+          part_of_speech = COALESCE(?, part_of_speech), updated_at = ?
+        WHERE id = ? AND in_deck = 0`,
+      args: [
+        item.word,
+        key,
+        item.translation,
+        firstReview,
+        input.source,
+        cleanOptional(item.romanization),
+        cleanOptional(item.exampleSentence),
+        cleanOptional(item.exampleTranslation),
+        cleanOptional(item.unitId),
+        cleanOptional(item.imageKey),
+        cleanOptional(item.partOfSpeech),
+        timestamp,
+        rowId,
+      ],
+    });
+  });
+
+  const statements: InStatement[] = prepared.map(({ key, item }, index) => ({
     sql: `INSERT INTO learning (
         id, user_id, language, word, normalized_word, translation, difficulty, last_recalled, next_review,
         success_count, failure_count, notes, tags, interval_days, ease, repetitions, lapses, source, unit_id,
-        romanization, example_sentence, example_translation, image_key, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 0, 0, ?, ?, 0, 2.5, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+        romanization, example_sentence, example_translation, image_key, created_at, updated_at,
+        in_deck, lemma_key, part_of_speech, knowledge
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 0, 0, ?, ?, 0, 2.5, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
       ON CONFLICT(user_id, language, normalized_word) DO UPDATE SET
+        translation = CASE WHEN learning.in_deck = 0 THEN excluded.translation ELSE learning.translation END,
+        next_review = CASE WHEN learning.in_deck = 0 THEN excluded.next_review ELSE learning.next_review END,
+        in_deck = 1,
+        part_of_speech = COALESCE(learning.part_of_speech, excluded.part_of_speech),
         romanization = COALESCE(learning.romanization, excluded.romanization),
         example_sentence = COALESCE(learning.example_sentence, excluded.example_sentence),
         example_translation = COALESCE(learning.example_translation, excluded.example_translation),
@@ -212,10 +310,13 @@ export async function upsertVocabulary(input: UpsertVocabularyInput): Promise<Up
       cleanOptional(item.imageKey),
       timestamp,
       timestamp,
+      lemmaKeys[index],
+      cleanOptional(item.partOfSpeech),
+      evidenceStatus(EMPTY_EVIDENCE),
     ],
   }));
 
-  await executeBatch(statements);
+  await executeBatch([...adoptions, ...statements]);
 
   const rows = await getRows(
     `SELECT * FROM learning WHERE user_id = ? AND language = ? AND normalized_word IN (${placeholders(keys.length)})`,
@@ -224,10 +325,11 @@ export async function upsertVocabulary(input: UpsertVocabularyInput): Promise<Up
   const byKey = new Map(rows.map((row) => [String(row.normalized_word), mapVocabularyItem(row)]));
   const items = keys.map((key) => byKey.get(key)).filter((item): item is VocabularyItem => Boolean(item));
 
+  const isNew = (key: string) => !existingKeys.has(key) || adoptedKeys.has(key);
   return {
     items,
-    insertedCount: keys.filter((key) => !existingKeys.has(key)).length,
-    existingCount: keys.filter((key) => existingKeys.has(key)).length,
+    insertedCount: keys.filter(isNew).length,
+    existingCount: keys.filter((key) => !isNew(key)).length,
   };
 }
 
@@ -245,7 +347,7 @@ export async function listDueVocabulary(params: {
 }): Promise<VocabularyItem[]> {
   const rows = await getRows(
     `SELECT * FROM learning
-      WHERE user_id = ? AND language = ? AND next_review <= ?
+      WHERE user_id = ? AND language = ? AND in_deck = 1 AND next_review <= ?
       ORDER BY next_review ASC, created_at ASC
       LIMIT ?`,
     [params.userId, params.language, nowIso(params.now), Math.max(1, Math.min(200, params.limit ?? 20))]
@@ -256,7 +358,7 @@ export async function listDueVocabulary(params: {
 
 export async function countDueVocabulary(userId: string, language: string, now: Date = new Date()): Promise<number> {
   const row = await getFirstRow(
-    "SELECT COUNT(*) AS count FROM learning WHERE user_id = ? AND language = ? AND next_review <= ?",
+    "SELECT COUNT(*) AS count FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1 AND next_review <= ?",
     [userId, language, nowIso(now)]
   );
 
@@ -310,7 +412,7 @@ export async function applyReviewGrade(params: {
 
 export async function listRecentVocabulary(userId: string, language: string, limit = 20): Promise<VocabularyItem[]> {
   const rows = await getRows(
-    "SELECT * FROM learning WHERE user_id = ? AND language = ? ORDER BY created_at DESC LIMIT ?",
+    "SELECT * FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1 ORDER BY created_at DESC LIMIT ?",
     [userId, language, Math.max(1, Math.min(200, limit))]
   );
 
@@ -333,7 +435,7 @@ export async function listWeakestVocabulary(userId: string, language: string, li
 /** Plain list of the learner's words (most recently touched first), for prompts to reuse or avoid. */
 export async function listKnownWords(userId: string, language: string, limit = 300): Promise<string[]> {
   const rows = await getRows(
-    "SELECT word FROM learning WHERE user_id = ? AND language = ? ORDER BY updated_at DESC LIMIT ?",
+    "SELECT word FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1 ORDER BY updated_at DESC LIMIT ?",
     [userId, language, Math.max(1, Math.min(2000, limit))]
   );
 
@@ -348,7 +450,7 @@ export async function countVocabularyByMaturity(userId: string, language: string
         SUM(CASE WHEN (success_count + failure_count) > 0 AND interval_days < ? THEN 1 ELSE 0 END) AS learning_count,
         SUM(CASE WHEN (success_count + failure_count) > 0 AND interval_days >= ? AND interval_days < ? THEN 1 ELSE 0 END) AS young_count,
         SUM(CASE WHEN (success_count + failure_count) > 0 AND interval_days >= ? THEN 1 ELSE 0 END) AS mature_count
-      FROM learning WHERE user_id = ? AND language = ?`,
+      FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1`,
     [YOUNG_INTERVAL_DAYS, YOUNG_INTERVAL_DAYS, MATURE_INTERVAL_DAYS, MATURE_INTERVAL_DAYS, userId, language]
   );
 

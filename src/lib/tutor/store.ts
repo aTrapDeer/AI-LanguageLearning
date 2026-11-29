@@ -20,7 +20,7 @@ export async function findSavedWords(userId: string, language: string, words: st
   }
 
   const rows = await getRows(
-    `SELECT normalized_word FROM learning WHERE user_id = ? AND language = ? AND normalized_word IN (${keys.map(() => "?").join(", ")})`,
+    `SELECT normalized_word FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1 AND normalized_word IN (${keys.map(() => "?").join(", ")})`,
     [userId, language, ...keys]
   );
   return rows.map((row) => String(row.normalized_word));

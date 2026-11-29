@@ -5,6 +5,16 @@ import { MAX_SENTENCES, MAX_VOCABULARY } from "./content";
 
 /** Prompt for one lesson's content. The model writes material; the builder makes the exercises. */
 
+/** How dictionary forms work per language, for the word tags. */
+export const LEMMA_NOTES: Record<string, string> = {
+  de: "German lemmas: nouns in the nominative singular without the article (Äpfeln → Apfel), verbs in the infinitive (bin → sein), adjectives uninflected (rote → rot). A separable verb's prefix and verb both take the full infinitive (stehe … auf → aufstehen). Contractions such as im, zum, vom are function words.",
+  "pt-BR": "Portuguese lemmas: verbs in the infinitive (como → comer, fui → ir or ser by meaning), nouns and adjectives masculine singular (gatas → gato, vermelha → vermelho). Contractions such as na (em + a), do (de + o), pelo (por + o) are function words.",
+  zh: "Chinese: tag each item of `words` (the segmentation); the lemma is the word itself. Particles such as 的, 了, 吗, 呢, 吧 are function words. `romanization` is the word's Pinyin with tone marks.",
+  no: "Norwegian lemmas: nouns in the indefinite singular (boka → bok, husene → hus), verbs in the infinitive without å (spiser → spise), adjectives in the basic form (store → stor).",
+  ko: "Korean: tag each space-separated word; the lemma drops particles and endings — nouns without particles (학교에 → 학교), verbs and adjectives in the dictionary -다 form (가요 → 가다, 좋아요 → 좋다). `romanization` is the lemma in Revised Romanization.",
+  ar: "Arabic lemmas: without attached clitics or the definite article (والكتاب → كتاب, بيتي → بيت), nouns in the singular, verbs in the third person masculine singular past (يكتبون → كتب). Separate particles such as في, من, يا, و are function words. `romanization` is a simple transliteration of the lemma.",
+};
+
 const LANGUAGE_NOTES: Record<string, string> = {
   de: "Standard German. Give nouns with their article (der/die/das) in `word`. Capitalise nouns correctly.",
   "pt-BR": "Brazilian Portuguese (not European): Brazilian vocabulary, spelling and você.",
@@ -47,6 +57,8 @@ export function buildLessonPrompt(input: LessonPromptInput): { system: string; u
     "- `focusWord`: one vocabulary `word` that appears in the sentence spelled exactly the same, or null.",
     "- `words`: the sentence split into words in order, without punctuation.",
     "- `alternatives`: other equally correct orderings of exactly the same words (usually empty).",
+    "- `tags`: one entry per word of the sentence, in order, punctuation left out — the same words as `words`. `surface` is the word exactly as written; `lemma` its dictionary form; `gloss` a short English meaning of the lemma (1–3 words); `partOfSpeech` as above; `kind` is \"content\" for words worth learning (nouns, verbs, adjectives, adverbs, pronouns, question words, greetings), \"function\" for glue words (articles, prepositions, conjunctions, particles), \"name\" for names of people and places, \"number\" for numbers written in digits. When a word is a form of one of the vocabulary items, its lemma is exactly that item's `word`.",
+    config && LEMMA_NOTES[config.code] ? `- ${LEMMA_NOTES[config.code]}` : "",
     "- tip: one grammar or usage point tied to the unit's grammar focus, 1–2 sentences, with an example from the lesson.",
     "- culture: one short, accurate culture note related to the unit (1–2 sentences). No stereotypes.",
     config ? `- ${LANGUAGE_NOTES[config.code] ?? ""}` : "",

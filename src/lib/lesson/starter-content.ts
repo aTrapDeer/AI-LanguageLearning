@@ -6,6 +6,9 @@ import type { GeneratedLessonContent } from "./content";
  * Hand-written lessons for the very first unit (greetings) in every language, so a brand-new learner
  * always gets a complete, correct lesson even when generation is unavailable.
  *
+ * Every sentence is tagged by hand with each word's dictionary form, so the very first lesson already
+ * credits the words learners meet inside sentences (names and glue words are marked as such).
+ *
  * No item has a picture: greetings and courtesy phrases can't be drawn without either text or a
  * scene that could mean several of them, and a misleading picture is worse than none.
  */
@@ -35,8 +38,31 @@ function v(
   };
 }
 
-function s(text: string, translation: string, focusWord: string | null, extra: { romanization?: string; words?: string[] } = {}): Sentence {
-  return { text, translation, romanization: extra.romanization ?? null, words: extra.words ?? [], focusWord, alternatives: [] };
+type Tag = Sentence["tags"][number];
+
+/** A content word: surface as written, dictionary form, English gloss, part of speech, reading aid. */
+function c(surface: string, lemma: string, gloss: string, partOfSpeech: string, romanization: string | null = null): Tag {
+  return { surface, lemma, romanization, gloss, partOfSpeech, kind: "content" };
+}
+
+/** A glue word (article, preposition, conjunction, particle): never tracked as vocabulary. */
+function f(surface: string): Tag {
+  return { surface, lemma: surface, romanization: null, gloss: "", partOfSpeech: "", kind: "function" };
+}
+
+/** A name. */
+function n(surface: string): Tag {
+  return { surface, lemma: surface, romanization: null, gloss: "", partOfSpeech: "name", kind: "name" };
+}
+
+function s(
+  text: string,
+  translation: string,
+  focusWord: string | null,
+  tags: Tag[],
+  extra: { romanization?: string; words?: string[] } = {}
+): Sentence {
+  return { text, translation, romanization: extra.romanization ?? null, words: extra.words ?? [], focusWord, alternatives: [], tags };
 }
 
 const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
@@ -52,12 +78,30 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("Entschuldigung", "excuse me", "interjection", ["Entschuldigung, Herr Weber!", "Excuse me, Mr. Weber!"]),
     ],
     sentences: [
-      s("Hallo, Anna!", "Hi, Anna!", "Hallo"),
-      s("Guten Morgen, Frau Schmidt!", "Good morning, Mrs. Schmidt!", "Guten Morgen"),
-      s("Danke und tschüss!", "Thanks and bye!", "Tschüss"),
-      s("Einen Kaffee, bitte.", "A coffee, please.", "Bitte"),
-      s("Entschuldigung, Herr Weber!", "Excuse me, Mr. Weber!", "Entschuldigung"),
-      s("Auf Wiedersehen und danke!", "Goodbye and thank you!", "Auf Wiedersehen"),
+      s("Hallo, Anna!", "Hi, Anna!", "Hallo", [c("Hallo", "Hallo", "hello", "interjection"), n("Anna")]),
+      s("Guten Morgen, Frau Schmidt!", "Good morning, Mrs. Schmidt!", "Guten Morgen", [
+        c("Guten", "Guten Morgen", "good morning", "phrase"),
+        c("Morgen", "Guten Morgen", "good morning", "phrase"),
+        c("Frau", "Frau", "Mrs, woman", "noun"),
+        n("Schmidt"),
+      ]),
+      s("Danke und tschüss!", "Thanks and bye!", "Tschüss", [
+        c("Danke", "Danke", "thank you", "interjection"),
+        f("und"),
+        c("tschüss", "Tschüss", "bye (casual)", "interjection"),
+      ]),
+      s("Einen Kaffee, bitte.", "A coffee, please.", "Bitte", [f("Einen"), c("Kaffee", "Kaffee", "coffee", "noun"), c("bitte", "Bitte", "please", "adverb")]),
+      s("Entschuldigung, Herr Weber!", "Excuse me, Mr. Weber!", "Entschuldigung", [
+        c("Entschuldigung", "Entschuldigung", "excuse me", "interjection"),
+        c("Herr", "Herr", "Mr, gentleman", "noun"),
+        n("Weber"),
+      ]),
+      s("Auf Wiedersehen und danke!", "Goodbye and thank you!", "Auf Wiedersehen", [
+        c("Auf", "Auf Wiedersehen", "goodbye (formal)", "phrase"),
+        c("Wiedersehen", "Auf Wiedersehen", "goodbye (formal)", "phrase"),
+        f("und"),
+        c("danke", "Danke", "thank you", "interjection"),
+      ]),
     ],
     tip: {
       title: "Formal or casual?",
@@ -78,12 +122,35 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("Desculpa", "sorry", "interjection", ["Desculpa, Pedro!", "Sorry, Pedro!"]),
     ],
     sentences: [
-      s("Oi, Ana! Tudo bem?", "Hi, Ana! How are you?", "Oi"),
-      s("Bom dia, dona Maria!", "Good morning, Mrs. Maria!", "Bom dia"),
-      s("Boa noite, pessoal!", "Good evening, everyone!", "Boa noite"),
-      s("Obrigado e tchau!", "Thanks and bye!", "Tchau"),
-      s("Um café, por favor.", "A coffee, please.", "Por favor"),
-      s("Desculpa, Pedro!", "Sorry, Pedro!", "Desculpa"),
+      s("Oi, Ana! Tudo bem?", "Hi, Ana! How are you?", "Oi", [
+        c("Oi", "Oi", "hi", "interjection"),
+        n("Ana"),
+        c("Tudo", "tudo bem", "all good, how are you", "phrase"),
+        c("bem", "tudo bem", "all good, how are you", "phrase"),
+      ]),
+      s("Bom dia, dona Maria!", "Good morning, Mrs. Maria!", "Bom dia", [
+        c("Bom", "Bom dia", "good morning", "phrase"),
+        c("dia", "Bom dia", "good morning", "phrase"),
+        c("dona", "dona", "Mrs, madam", "noun"),
+        n("Maria"),
+      ]),
+      s("Boa noite, pessoal!", "Good evening, everyone!", "Boa noite", [
+        c("Boa", "Boa noite", "good evening", "phrase"),
+        c("noite", "Boa noite", "good evening", "phrase"),
+        c("pessoal", "pessoal", "everyone, folks", "noun"),
+      ]),
+      s("Obrigado e tchau!", "Thanks and bye!", "Tchau", [
+        c("Obrigado", "Obrigado", "thank you", "interjection"),
+        f("e"),
+        c("tchau", "Tchau", "bye (casual)", "interjection"),
+      ]),
+      s("Um café, por favor.", "A coffee, please.", "Por favor", [
+        f("Um"),
+        c("café", "café", "coffee", "noun"),
+        c("por", "Por favor", "please", "phrase"),
+        c("favor", "Por favor", "please", "phrase"),
+      ]),
+      s("Desculpa, Pedro!", "Sorry, Pedro!", "Desculpa", [c("Desculpa", "Desculpa", "sorry", "interjection"), n("Pedro")]),
     ],
     tip: {
       title: "Obrigado or obrigada?",
@@ -107,13 +174,34 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("请", "please", "verb", ["请坐。", "Please sit down.", "Qǐng zuò."], { romanization: "qǐng" }),
     ],
     sentences: [
-      s("老师，您好！", "Hello, teacher!", "您好", { romanization: "Lǎoshī, nín hǎo!", words: ["老师", "您好"] }),
-      s("王老师，早上好！", "Good morning, Teacher Wang!", "早上好", { romanization: "Wáng lǎoshī, zǎoshang hǎo!", words: ["王", "老师", "早上好"] }),
-      s("谢谢！不客气。", "Thank you! — You're welcome.", "不客气", { romanization: "Xièxie! Bú kèqi.", words: ["谢谢", "不客气"] }),
-      s("对不起！没关系。", "Sorry! — That's okay.", "对不起", { romanization: "Duìbuqǐ! Méi guānxi.", words: ["对不起", "没关系"] }),
-      s("再见，明天见！", "Goodbye, see you tomorrow!", "再见", { romanization: "Zàijiàn, míngtiān jiàn!", words: ["再见", "明天", "见"] }),
-      s("你好，请喝茶。", "Hi, please have some tea.", "请", { romanization: "Nǐ hǎo, qǐng hē chá.", words: ["你好", "请", "喝", "茶"] }),
-      s("谢谢你，再见！", "Thank you, goodbye!", "谢谢", { romanization: "Xièxie nǐ, zàijiàn!", words: ["谢谢", "你", "再见"] }),
+      s("老师，您好！", "Hello, teacher!", "您好", [c("老师", "老师", "teacher", "noun", "lǎoshī"), c("您好", "您好", "hello (polite)", "phrase", "nín hǎo")], {
+        romanization: "Lǎoshī, nín hǎo!",
+        words: ["老师", "您好"],
+      }),
+      s("王老师，早上好！", "Good morning, Teacher Wang!", "早上好", [n("王"), c("老师", "老师", "teacher", "noun", "lǎoshī"), c("早上好", "早上好", "good morning", "phrase", "zǎoshang hǎo")], {
+        romanization: "Wáng lǎoshī, zǎoshang hǎo!",
+        words: ["王", "老师", "早上好"],
+      }),
+      s("谢谢！不客气。", "Thank you! — You're welcome.", "不客气", [c("谢谢", "谢谢", "thank you", "verb", "xièxie"), c("不客气", "不客气", "you're welcome", "phrase", "bú kèqi")], {
+        romanization: "Xièxie! Bú kèqi.",
+        words: ["谢谢", "不客气"],
+      }),
+      s("对不起！没关系。", "Sorry! — That's okay.", "对不起", [c("对不起", "对不起", "sorry", "phrase", "duìbuqǐ"), c("没关系", "没关系", "it's okay", "phrase", "méi guānxi")], {
+        romanization: "Duìbuqǐ! Méi guānxi.",
+        words: ["对不起", "没关系"],
+      }),
+      s("再见，明天见！", "Goodbye, see you tomorrow!", "再见", [c("再见", "再见", "goodbye", "phrase", "zàijiàn"), c("明天", "明天", "tomorrow", "noun", "míngtiān"), c("见", "见", "to see", "verb", "jiàn")], {
+        romanization: "Zàijiàn, míngtiān jiàn!",
+        words: ["再见", "明天", "见"],
+      }),
+      s("你好，请喝茶。", "Hi, please have some tea.", "请", [c("你好", "你好", "hello", "phrase", "nǐ hǎo"), c("请", "请", "please", "verb", "qǐng"), c("喝", "喝", "to drink", "verb", "hē"), c("茶", "茶", "tea", "noun", "chá")], {
+        romanization: "Nǐ hǎo, qǐng hē chá.",
+        words: ["你好", "请", "喝", "茶"],
+      }),
+      s("谢谢你，再见！", "Thank you, goodbye!", "谢谢", [c("谢谢", "谢谢", "thank you", "verb", "xièxie"), c("你", "你", "you", "pronoun", "nǐ"), c("再见", "再见", "goodbye", "phrase", "zàijiàn")], {
+        romanization: "Xièxie nǐ, zàijiàn!",
+        words: ["谢谢", "你", "再见"],
+      }),
     ],
     tip: {
       title: "Be polite with 您",
@@ -134,13 +222,23 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("Unnskyld", "excuse me", "interjection", ["Unnskyld, snakker du engelsk?", "Excuse me, do you speak English?"]),
     ],
     sentences: [
-      s("Hei, Kari!", "Hi, Kari!", "Hei"),
-      s("God morgen, Ola!", "Good morning, Ola!", "God morgen"),
-      s("Takk for maten!", "Thanks for the food!", "Takk"),
-      s("Unnskyld, snakker du engelsk?", "Excuse me, do you speak English?", "Unnskyld"),
-      s("Ha det, vi ses!", "Bye, see you!", "Ha det"),
-      s("Tusen takk, Lise!", "Thank you so much, Lise!", "Tusen takk"),
-      s("En kaffe, takk.", "A coffee, please.", "Takk"),
+      s("Hei, Kari!", "Hi, Kari!", "Hei", [c("Hei", "Hei", "hi", "interjection"), n("Kari")]),
+      s("God morgen, Ola!", "Good morning, Ola!", "God morgen", [c("God", "God morgen", "good morning", "phrase"), c("morgen", "God morgen", "good morning", "phrase"), n("Ola")]),
+      s("Takk for maten!", "Thanks for the food!", "Takk", [c("Takk", "Takk", "thanks", "interjection"), f("for"), c("maten", "mat", "food", "noun")]),
+      s("Unnskyld, snakker du engelsk?", "Excuse me, do you speak English?", "Unnskyld", [
+        c("Unnskyld", "Unnskyld", "excuse me", "interjection"),
+        c("snakker", "snakke", "to speak", "verb"),
+        c("du", "du", "you", "pronoun"),
+        c("engelsk", "engelsk", "English", "noun"),
+      ]),
+      s("Ha det, vi ses!", "Bye, see you!", "Ha det", [
+        c("Ha", "Ha det", "bye", "phrase"),
+        c("det", "Ha det", "bye", "phrase"),
+        c("vi", "vi", "we", "pronoun"),
+        c("ses", "ses", "to see each other", "verb"),
+      ]),
+      s("Tusen takk, Lise!", "Thank you so much, Lise!", "Tusen takk", [c("Tusen", "Tusen takk", "thank you very much", "phrase"), c("takk", "Tusen takk", "thank you very much", "phrase"), n("Lise")]),
+      s("En kaffe, takk.", "A coffee, please.", "Takk", [f("En"), c("kaffe", "kaffe", "coffee", "noun"), c("takk", "Takk", "thanks", "interjection")]),
     ],
     tip: {
       title: "Takk does the job of “please”",
@@ -172,13 +270,25 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("주세요", "please give me", "verb", ["커피 주세요.", "Coffee, please.", "Keopi juseyo."], { romanization: "juseyo" }),
     ],
     sentences: [
-      s("선생님, 안녕하세요!", "Hello, teacher!", "안녕하세요", { romanization: "Seonsaengnim, annyeonghaseyo!" }),
-      s("민수야, 안녕!", "Hi, Minsu!", "안녕", { romanization: "Minsuya, annyeong!" }),
-      s("정말 감사합니다!", "Thank you so much!", "감사합니다", { romanization: "Jeongmal gamsahamnida!" }),
-      s("늦어서 죄송합니다.", "I'm sorry I'm late.", "죄송합니다", { romanization: "Neujeoseo joesonghamnida." }),
-      s("커피 주세요.", "Coffee, please.", "주세요", { romanization: "Keopi juseyo." }),
-      s("민수야, 고마워!", "Thanks, Minsu!", "고마워", { romanization: "Minsuya, gomawo!" }),
-      s("선생님, 안녕히 가세요!", "Goodbye, teacher! (as the teacher leaves)", "안녕히 가세요", {
+      s("선생님, 안녕하세요!", "Hello, teacher!", "안녕하세요", [c("선생님", "선생님", "teacher", "noun", "seonsaengnim"), c("안녕하세요", "안녕하세요", "hello (polite)", "phrase", "annyeonghaseyo")], {
+        romanization: "Seonsaengnim, annyeonghaseyo!",
+      }),
+      s("민수야, 안녕!", "Hi, Minsu!", "안녕", [n("민수야"), c("안녕", "안녕", "hi (casual)", "interjection", "annyeong")], { romanization: "Minsuya, annyeong!" }),
+      s("정말 감사합니다!", "Thank you so much!", "감사합니다", [c("정말", "정말", "really", "adverb", "jeongmal"), c("감사합니다", "감사합니다", "thank you (polite)", "phrase", "gamsahamnida")], {
+        romanization: "Jeongmal gamsahamnida!",
+      }),
+      s("늦어서 죄송합니다.", "I'm sorry I'm late.", "죄송합니다", [c("늦어서", "늦다", "to be late", "verb", "neutda"), c("죄송합니다", "죄송합니다", "I'm sorry (polite)", "phrase", "joesonghamnida")], {
+        romanization: "Neujeoseo joesonghamnida.",
+      }),
+      s("커피 주세요.", "Coffee, please.", "주세요", [c("커피", "커피", "coffee", "noun", "keopi"), c("주세요", "주세요", "please give me", "verb", "juseyo")], {
+        romanization: "Keopi juseyo.",
+      }),
+      s("민수야, 고마워!", "Thanks, Minsu!", "고마워", [n("민수야"), c("고마워", "고마워", "thanks (casual)", "phrase", "gomawo")], { romanization: "Minsuya, gomawo!" }),
+      s("선생님, 안녕히 가세요!", "Goodbye, teacher! (as the teacher leaves)", "안녕히 가세요", [
+        c("선생님", "선생님", "teacher", "noun", "seonsaengnim"),
+        c("안녕히", "안녕히 가세요", "goodbye (to someone leaving)", "phrase", "annyeonghi gaseyo"),
+        c("가세요", "안녕히 가세요", "goodbye (to someone leaving)", "phrase", "annyeonghi gaseyo"),
+      ], {
         romanization: "Seonsaengnim, annyeonghi gaseyo!",
       }),
     ],
@@ -207,15 +317,36 @@ const STARTER_CONTENT: Record<SupportedLanguageCode, GeneratedLessonContent> = {
       v("من فضلك", "please", "phrase", ["قهوة، من فضلك.", "Coffee, please.", "qahwa, min fadlak."], { romanization: "min fadlak" }),
     ],
     sentences: [
-      s("مرحبًا يا أحمد!", "Hello, Ahmad!", "مرحبًا", { romanization: "marhaban ya Ahmad!" }),
-      s("صباح الخير يا سارة!", "Good morning, Sara!", "صباح الخير", { romanization: "sabah al-khayr ya Sara!" }),
-      s("السلام عليكم! وعليكم السلام.", "Peace be upon you! — And upon you be peace.", "السلام عليكم", {
+      s("مرحبًا يا أحمد!", "Hello, Ahmad!", "مرحبًا", [c("مرحبًا", "مرحبًا", "hello", "interjection", "marhaban"), f("يا"), n("أحمد")], { romanization: "marhaban ya Ahmad!" }),
+      s("صباح الخير يا سارة!", "Good morning, Sara!", "صباح الخير", [
+        c("صباح", "صباح الخير", "good morning", "phrase", "sabah al-khayr"),
+        c("الخير", "صباح الخير", "good morning", "phrase", "sabah al-khayr"),
+        f("يا"),
+        n("سارة"),
+      ], { romanization: "sabah al-khayr ya Sara!" }),
+      s("السلام عليكم! وعليكم السلام.", "Peace be upon you! — And upon you be peace.", "السلام عليكم", [
+        c("السلام", "السلام عليكم", "peace be upon you", "phrase", "as-salamu alaykum"),
+        c("عليكم", "السلام عليكم", "peace be upon you", "phrase", "as-salamu alaykum"),
+        c("وعليكم", "وعليكم السلام", "and upon you be peace", "phrase", "wa alaykum as-salam"),
+        c("السلام", "وعليكم السلام", "and upon you be peace", "phrase", "wa alaykum as-salam"),
+      ], {
         romanization: "as-salamu alaykum! wa alaykum as-salam.",
       }),
-      s("شكرًا! عفوًا.", "Thank you! — You're welcome.", "عفوًا", { romanization: "shukran! afwan." }),
-      s("قهوة، من فضلك.", "Coffee, please.", "من فضلك", { romanization: "qahwa, min fadlak." }),
-      s("مع السلامة يا صديقي!", "Goodbye, my friend!", "مع السلامة", { romanization: "ma'a as-salama ya sadiqi!" }),
-      s("شكرًا يا سارة!", "Thank you, Sara!", "شكرًا", { romanization: "shukran ya Sara!" }),
+      s("شكرًا! عفوًا.", "Thank you! — You're welcome.", "عفوًا", [c("شكرًا", "شكرًا", "thank you", "interjection", "shukran"), c("عفوًا", "عفوًا", "you're welcome", "interjection", "afwan")], {
+        romanization: "shukran! afwan.",
+      }),
+      s("قهوة، من فضلك.", "Coffee, please.", "من فضلك", [
+        c("قهوة", "قهوة", "coffee", "noun", "qahwa"),
+        c("من", "من فضلك", "please", "phrase", "min fadlak"),
+        c("فضلك", "من فضلك", "please", "phrase", "min fadlak"),
+      ], { romanization: "qahwa, min fadlak." }),
+      s("مع السلامة يا صديقي!", "Goodbye, my friend!", "مع السلامة", [
+        c("مع", "مع السلامة", "goodbye", "phrase", "ma'a as-salama"),
+        c("السلامة", "مع السلامة", "goodbye", "phrase", "ma'a as-salama"),
+        f("يا"),
+        c("صديقي", "صديق", "friend", "noun", "sadiq"),
+      ], { romanization: "ma'a as-salama ya sadiqi!" }),
+      s("شكرًا يا سارة!", "Thank you, Sara!", "شكرًا", [c("شكرًا", "شكرًا", "thank you", "interjection", "shukran"), f("يا"), n("سارة")], { romanization: "shukran ya Sara!" }),
     ],
     tip: {
       title: "Answer peace with peace",

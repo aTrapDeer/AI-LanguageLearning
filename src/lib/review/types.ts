@@ -1,5 +1,8 @@
 /** JSON shapes exchanged between the review API routes and the review UI. Client-safe. */
 
+import type { KnowledgeCounts } from "../db/knowledge";
+import type { KnowledgeStatus } from "../knowledge/rules";
+import type { ChoiceOption, TargetText } from "../lesson/types";
 import type { Maturity, ReviewGrade, SrsState } from "../srs";
 
 /** recognize: show the target word, recall the meaning. produce: show the meaning, recall the word. */
@@ -17,6 +20,16 @@ export interface ReviewCardData {
   maturity: Maturity;
   direction: CardDirection;
   srs: SrsState;
+  /** Set for quick checks: a multiple-choice question graded by the server instead of a self-graded card. */
+  check?: ReviewCheck | null;
+}
+
+export interface ReviewCheck {
+  /** toEnglish: pick the meaning of the word. toTarget: pick the word for the meaning. */
+  direction: "toEnglish" | "toTarget";
+  prompt: TargetText;
+  options: ChoiceOption[];
+  answerId: string;
 }
 
 export interface ReviewSessionData {
@@ -37,6 +50,8 @@ export type StartSessionResponse =
 export interface GradeResponse {
   itemId: string;
   grade: ReviewGrade;
+  /** Quick checks only: whether the chosen option was right. */
+  correct?: boolean;
   /** The server keeps the card in this session (it was graded "again" and has tries left). */
   requeue: boolean;
   srs: SrsState;
@@ -82,10 +97,14 @@ export interface VocabularyListItem {
   source: string;
   nextReview: string;
   lapses: number;
+  status: KnowledgeStatus;
+  inDeck: boolean;
 }
 
 export interface VocabularyListResponse {
   counts: { total: number; new: number; learning: number; young: number; mature: number };
+  /** Every tracked word (including ones met only in sentences) by what the learner can be said to know. */
+  knowledge: KnowledgeCounts;
   weakest: VocabularyListItem[];
   items: VocabularyListItem[];
   hasMore: boolean;

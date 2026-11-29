@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
 import {
   buildTravelRealtimeSession,
-  encodePcm16Wav,
   getOpenAIRealtimeConfig,
   RealtimeSpeechError,
   resolveRealtimeVoice,
@@ -84,26 +83,6 @@ describe("realtime config", () => {
   });
 });
 
-describe("encodePcm16Wav", () => {
-  it("writes a 24 kHz mono 16-bit header", () => {
-    const wav = encodePcm16Wav(Buffer.alloc(4800));
-    expect(wav.subarray(0, 4).toString("ascii")).toBe("RIFF");
-    expect(wav.readUInt32LE(4)).toBe(36 + 4800);
-    expect(wav.subarray(8, 16).toString("ascii")).toBe("WAVEfmt ");
-    expect(wav.readUInt16LE(20)).toBe(1);
-    expect(wav.readUInt16LE(22)).toBe(1);
-    expect(wav.readUInt32LE(24)).toBe(24_000);
-    expect(wav.readUInt32LE(28)).toBe(48_000);
-    expect(wav.readUInt16LE(34)).toBe(16);
-    expect(wav.readUInt32LE(40)).toBe(4800);
-    expect(wav.length).toBe(44 + 4800);
-  });
-
-  it("drops a trailing odd byte", () => {
-    expect(encodePcm16Wav(Buffer.alloc(5)).readUInt32LE(40)).toBe(4);
-  });
-});
-
 describe("synthesizeSpeech", () => {
   let sent: Array<Record<string, unknown>>;
   let handlers: SpeechSocketHandlers;
@@ -129,9 +108,9 @@ describe("synthesizeSpeech", () => {
     process.env.OPENAI_API_KEY = "sk-test";
   });
 
-  it("asks the speech model to read the text and returns WAV audio", async () => {
+  it("sends the instructions out of band and returns the PCM with the model's transcript", async () => {
     process.env.OPENAI_BASE_URL = "http://localhost:9999/v1";
-    const pending = synthesizeSpeech({ text: "Guten Morgen!", languageName: "German", slow: true, connect });
+    const pending = synthesizeSpeech({ instructions: "Read this.\n\n# Text\nGuten Morgen!", connect });
 
     await opened();
     expect(connectedTo).toEqual({
@@ -145,30 +124,80 @@ describe("synthesizeSpeech", () => {
       session: {
         type: "realtime",
         output_modalities: ["audio"],
-        audio: { input: { turn_detection: null }, output: { format: { type: "audio/pcm", rate: 24000 }, voice: "marin", speed: 0.75 } },
+        audio: { input: { turn_detection: null }, output: { format: { type: "audio/pcm", rate: 24000 }, voice: "marin" } },
       },
     });
-    expect(sent[1]).toMatchObject({
-      response: { conversation: "none", input: [], output_modalities: ["audio"], audio: { output: { voice: "marin" } } },
+    // Slow playback is done by the browser on the same clip, so no speed is ever requested.
+    expect(JSON.stringify(sent[0])).not.toContain("speed");
+    expect(sent[1]).toEqual({
+      type: "response.create",
+      response: {
+        conversation: "none",
+        input: [],
+        output_modalities: ["audio"],
+        instructions: "Read this.\n\n# Text\nGuten Morgen!",
+        audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice: "marin" } },
+        reasoning: { effort: "minimal" },
+      },
     });
-    const instructions = String((sent[1].response as { instructions: string }).instructions);
-    expect(instructions).toContain("Say exactly the following German text");
-    expect(instructions).toContain("slowly");
-    expect(instructions.endsWith("Guten Morgen!")).toBe(true);
 
     emit({ type: "response.output_audio.delta", delta: Buffer.alloc(960, 1).toString("base64") });
+    emit({ type: "response.output_audio_transcript.delta", delta: "Guten " });
     emit({ type: "response.output_audio.delta", delta: Buffer.alloc(960, 2).toString("base64") });
+    emit({ type: "response.output_audio_transcript.delta", delta: "Morgen!" });
     emit({ type: "response.done", response: { status: "completed" } });
 
-    const wav = await pending;
-    expect(wav.subarray(0, 4).toString("ascii")).toBe("RIFF");
-    expect(wav.readUInt32LE(40)).toBe(1920);
+    const speech = await pending;
+    expect(speech.pcm.length).toBe(1920);
+    expect(speech.pcm[0]).toBe(1);
+    expect(speech.pcm[1919]).toBe(2);
+    expect(speech.transcript).toBe("Guten Morgen!");
+    expect(speech.sampleRate).toBe(24_000);
     expect(closed).toBe(1);
+  });
+
+  it("prefers the final transcript over the deltas", async () => {
+    const pending = synthesizeSpeech({ instructions: "x", connect });
+    await opened();
+    emit({ type: "session.created", session: {} });
+    emit({ type: "response.output_audio.delta", delta: Buffer.alloc(10).toString("base64") });
+    emit({ type: "response.output_audio_transcript.delta", delta: "Gut" });
+    emit({ type: "response.output_audio_transcript.done", transcript: "Guten Tag." });
+    emit({ type: "response.done", response: { status: "completed" } });
+    expect((await pending).transcript).toBe("Guten Tag.");
+  });
+
+  it("does not send reasoning to models without it, and retries once without it when the API rejects it", async () => {
+    process.env.OPENAI_TTS_MODEL = "gpt-realtime-1.5";
+    const plain = synthesizeSpeech({ instructions: "x", connect });
+    await opened();
+    emit({ type: "session.created", session: {} });
+    expect(sent[1].response).not.toHaveProperty("reasoning");
+    emit({ type: "response.output_audio.delta", delta: Buffer.alloc(10).toString("base64") });
+    emit({ type: "response.done", response: { status: "completed" } });
+    await plain;
+
+    process.env.OPENAI_TTS_MODEL = "gpt-realtime-2.9-test";
+    sent = [];
+    connectedTo = null;
+    const retried = synthesizeSpeech({ instructions: "x", connect });
+    await opened();
+    emit({ type: "session.created", session: {} });
+    expect(sent[1].response).toHaveProperty("reasoning");
+    connectedTo = null;
+    emit({ type: "error", error: { message: "Unknown parameter: 'response.reasoning'.", param: "response.reasoning", code: "unknown_parameter" } });
+    await opened();
+    sent = [];
+    emit({ type: "session.created", session: {} });
+    expect(sent[1].response).not.toHaveProperty("reasoning");
+    emit({ type: "response.output_audio.delta", delta: Buffer.alloc(10).toString("base64") });
+    emit({ type: "response.done", response: { status: "completed" } });
+    expect((await retried).pcm.length).toBe(10);
   });
 
   it("rejects with the model and the API's reason on an error event", async () => {
     process.env.OPENAI_TTS_MODEL = "gpt-future-voice";
-    const pending = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect });
+    const pending = synthesizeSpeech({ instructions: "Hola", connect });
     await opened();
     emit({ type: "error", error: { message: "Unknown parameter: 'session.audio.output.speed'.", param: "session.audio.output.speed", code: "unknown_parameter" } });
 
@@ -180,25 +209,25 @@ describe("synthesizeSpeech", () => {
 
   it("rejects when the response does not complete, has no audio, or the socket closes", async () => {
     connectedTo = null;
-    const failed = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect });
+    const failed = synthesizeSpeech({ instructions: "Hola", connect });
     await opened();
     emit({ type: "response.done", response: { status: "failed", status_details: { error: { message: "boom" } } } });
     await expect(failed).rejects.toThrow('response ended with status "failed"');
 
     connectedTo = null;
-    const silent = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect });
+    const silent = synthesizeSpeech({ instructions: "Hola", connect });
     await opened();
     emit({ type: "response.done", response: { status: "completed" } });
     await expect(silent).rejects.toThrow("no audio");
 
     connectedTo = null;
-    const dropped = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect });
+    const dropped = synthesizeSpeech({ instructions: "Hola", connect });
     await opened();
     handlers.onClose(1006, "");
     await expect(dropped).rejects.toThrow("connection closed before the audio finished (code 1006)");
 
     connectedTo = null;
-    const refused = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect });
+    const refused = synthesizeSpeech({ instructions: "Hola", connect });
     await opened();
     handlers.onError('handshake rejected with status 404: The model "x" does not exist');
     await expect(refused).rejects.toThrow("handshake rejected with status 404");
@@ -207,7 +236,7 @@ describe("synthesizeSpeech", () => {
   it("times out", async () => {
     vi.useFakeTimers();
     try {
-      const pending = synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect, timeoutMs: 1000 });
+      const pending = synthesizeSpeech({ instructions: "Hola", connect, timeoutMs: 1000 });
       const rejected = expect(pending).rejects.toThrow("no complete response after 1000 ms");
       await vi.advanceTimersByTimeAsync(1000);
       await rejected;
@@ -219,7 +248,7 @@ describe("synthesizeSpeech", () => {
 
   it("fails without an API key and opens no connection", async () => {
     delete process.env.OPENAI_API_KEY;
-    await expect(synthesizeSpeech({ text: "Hola", languageName: "Spanish", connect })).rejects.toThrow("OPENAI_API_KEY is not set");
+    await expect(synthesizeSpeech({ instructions: "Hola", connect })).rejects.toThrow("OPENAI_API_KEY is not set");
     expect(connectedTo).toBeNull();
   });
 });
@@ -256,9 +285,9 @@ describe("synthesizeSpeech over a real WebSocket", () => {
       socket.send(JSON.stringify({ type: "session.created", session: {} }));
     });
 
-    const wav = await synthesizeSpeech({ text: "Bonjour ".repeat(60), languageName: "French" });
+    const speech = await synthesizeSpeech({ instructions: "Bonjour ".repeat(60) });
     expect(received).toEqual(["session.update", "response.create"]);
-    expect(wav.readUInt32LE(40)).toBe(48_000);
+    expect(speech.pcm.length).toBe(48_000);
   });
 
   it("reports the API's reason when the handshake is rejected", async () => {
@@ -271,7 +300,7 @@ describe("synthesizeSpeech over a real WebSocket", () => {
     process.env.OPENAI_BASE_URL = `http://localhost:${(rejecting.address() as AddressInfo).port}/v1`;
 
     try {
-      await expect(synthesizeSpeech({ text: "Hola", languageName: "Spanish" })).rejects.toThrow(
+      await expect(synthesizeSpeech({ instructions: "Hola" })).rejects.toThrow(
         'Speech with model "gpt-realtime-2.1-mini" failed: handshake rejected with status 400: The model `x` does not exist. (param "model", code model_not_found)'
       );
     } finally {

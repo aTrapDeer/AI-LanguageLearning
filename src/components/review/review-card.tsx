@@ -82,7 +82,7 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
       </button>
       {recognize && (
         <div className="mt-3 flex justify-center">
-          <SpeakButton text={card.word} language={language} surface="light" />
+          <SpeakButton text={card.word} romanization={card.romanization} language={language} surface="light" />
         </div>
       )}
 
@@ -110,7 +110,7 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
               <div className="flex flex-col items-center">
                 <div className="flex items-center gap-3">
                   <TargetText text={card.word} language={language} className="text-3xl font-extrabold sm:text-4xl" />
-                  <SpeakButton text={card.word} language={language} surface="light" />
+                  <SpeakButton text={card.word} romanization={card.romanization} language={language} surface="light" />
                 </div>
                 {romanization}
               </div>
