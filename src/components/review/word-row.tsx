@@ -5,6 +5,7 @@ import { useState } from "react";
 import { getLanguageConfig } from "@/lib/language-config";
 import { formatDueIn } from "@/lib/review/intervals";
 import type { VocabularyListItem } from "@/lib/review/types";
+import type { KnowledgeStatus } from "@/lib/knowledge/rules";
 import type { Maturity } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,12 @@ export const MATURITY_META: Record<Maturity, { label: string; className: string 
   learning: { label: "Learning", className: "bg-rose-100 text-rose-700" },
   young: { label: "Young", className: "bg-sky-100 text-sky-700" },
   mature: { label: "Mature", className: "bg-emerald-100 text-emerald-700" },
+};
+
+export const STATUS_META: Record<KnowledgeStatus, { label: string; className: string; hint: string }> = {
+  known: { label: "Known", className: "bg-emerald-100 text-emerald-800", hint: "Recalled on its own on different days" },
+  learning: { label: "Learning", className: "bg-sky-100 text-sky-800", hint: "Tested on its own, not yet known" },
+  unverified: { label: "Unverified", className: "bg-amber-100 text-amber-800", hint: "Only met inside sentences so far" },
 };
 
 export interface WordRowProps {
@@ -25,8 +32,8 @@ export function WordRow({ item, language, onDelete }: WordRowProps) {
   const config = getLanguageConfig(language);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const meta = MATURITY_META[item.maturity];
-  const due = formatDueIn(item.nextReview, new Date());
+  const meta = STATUS_META[item.status] ?? STATUS_META.learning;
+  const due = item.inDeck ? formatDueIn(item.nextReview, new Date()) : null;
 
   const remove = async () => {
     setDeleting(true);
@@ -72,8 +79,14 @@ export function WordRow({ item, language, onDelete }: WordRowProps) {
       ) : (
         <>
           <div className="flex shrink-0 flex-col items-end gap-0.5">
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", meta.className)}>{meta.label}</span>
-            {due && <span className="text-[11px] text-slate-400">{due === "now" ? "due now" : due}</span>}
+            <span title={meta.hint} className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", meta.className)}>
+              {meta.label}
+            </span>
+            {due ? (
+              <span className="text-[11px] text-slate-400">{due === "now" ? "review due now" : `review ${due}`}</span>
+            ) : (
+              !item.inDeck && <span className="text-[11px] text-slate-400">met in sentences</span>
+            )}
           </div>
           <button
             type="button"

@@ -22,18 +22,42 @@ import {
   nowIso,
   parseJson,
 } from "../db/client";
+import { freshSql } from "../db/knowledge";
 import { normalizeVocabularyKey } from "../exercise-text";
+import type { KnowledgeStatus } from "../knowledge/rules";
 import { addDays, resolveLocalDate } from "../local-date";
 import type { ReviewGrade } from "../srs";
 import { MAX_GRADES_PER_CARD, SESSION_TTL_MS } from "./plan";
 import { scoreSession } from "./scoring";
-import type { CompleteResponse, DailyHistoryEntry } from "./types";
+import type { CardDirection, CompleteResponse, DailyHistoryEntry } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Old sessions are pruned when a learner starts a new one. */
 const SESSION_RETENTION_DAYS = 30;
 
 let tablesPromise: Promise<void> | null = null;
+
+/**
+ * Columns added after review sessions shipped: the card's direction when it was served (a "produce"
+ * card graded right is recall evidence, a "recognize" card recognition) and, for quick checks, the
+ * question and its answer.
+ */
+const REVIEW_ITEM_COLUMNS = [
+  { column: "direction", definition: "TEXT" },
+  { column: "check_data", definition: "TEXT" },
+];
+
+async function addReviewItemColumns() {
+  const existing = new Set((await getRows("PRAGMA table_info(review_session_items)")).map((row) => String(row.name)));
+  for (const { column, definition } of REVIEW_ITEM_COLUMNS) {
+    if (existing.has(column)) continue;
+    try {
+      await execute(`ALTER TABLE review_session_items ADD COLUMN ${column} ${definition}`);
+    } catch (error) {
+      if (!(error instanceof Error && /duplicate column/i.test(error.message))) throw error;
+    }
+  }
+}
 
 /** Review tables are owned by this module and created on first use (idempotent). */
 export async function ensureReviewTables(): Promise<void> {
@@ -61,7 +85,7 @@ export async function ensureReviewTables(): Promise<void> {
       )`,
       `CREATE INDEX IF NOT EXISTS idx_review_sessions_user ON review_sessions(user_id, created_at)`,
     ]).then(
-      () => undefined,
+      () => addReviewItemColumns(),
       (error) => {
         tablesPromise = null;
         throw error;
@@ -76,6 +100,10 @@ export async function createReviewSession(params: {
   userId: string;
   language: string;
   itemIds: string[];
+  /** Each card's direction as served (recorded so its grade is credited at the right strength). */
+  directions?: Record<string, CardDirection>;
+  /** Quick-check questions among the cards, by item id (graded by the server from the option chosen). */
+  checks?: Record<string, StoredCheck>;
   now?: Date;
 }): Promise<string> {
   await ensureReviewTables();
@@ -96,8 +124,15 @@ export async function createReviewSession(params: {
       args: [sessionId, params.userId, params.language, timestamp],
     },
     ...params.itemIds.map((itemId, position) => ({
-      sql: `INSERT INTO review_session_items (session_id, item_id, position, updated_at) VALUES (?, ?, ?, ?)`,
-      args: [sessionId, itemId, position, timestamp],
+      sql: `INSERT INTO review_session_items (session_id, item_id, position, updated_at, direction, check_data) VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [
+        sessionId,
+        itemId,
+        position,
+        timestamp,
+        params.directions?.[itemId] ?? null,
+        params.checks?.[itemId] ? JSON.stringify(params.checks[itemId]) : null,
+      ],
     })),
   ]);
 
@@ -105,8 +140,15 @@ export async function createReviewSession(params: {
 }
 
 export type ClaimGradeResult =
-  | { ok: true; requeue: boolean }
+  | { ok: true; requeue: boolean; direction: CardDirection | null; check: StoredCheck | null }
   | { ok: false; reason: "not_allowed" };
+
+/** A quick check served in a review session: what was asked, and the right option. */
+export interface StoredCheck {
+  direction: "toEnglish" | "toTarget";
+  answerId: string;
+  optionIds: string[];
+}
 
 /**
  * Atomically claims one grade for a card in a session. Succeeds only when the session belongs to the
@@ -129,15 +171,15 @@ export async function claimGrade(params: {
     `UPDATE review_session_items SET
         grade_count = grade_count + 1,
         first_grade = COALESCE(first_grade, ?),
-        status = CASE WHEN ? = 'again' AND grade_count + 1 < ? THEN 'pending' ELSE 'done' END,
+        status = CASE WHEN ? = 'again' AND grade_count + 1 < ? AND check_data IS NULL THEN 'pending' ELSE 'done' END,
         updated_at = ?
       WHERE session_id = ? AND item_id = ? AND status = 'pending'
         AND EXISTS (
           SELECT 1 FROM review_sessions s
           WHERE s.id = ? AND s.user_id = ? AND s.completed_at IS NULL AND s.created_at >= ?)
-        AND (grade_count > 0 OR EXISTS (
+        AND (grade_count > 0 OR check_data IS NOT NULL OR EXISTS (
           SELECT 1 FROM learning l WHERE l.id = ? AND l.user_id = ? AND l.next_review <= ?))
-      RETURNING status`,
+      RETURNING status, direction, check_data`,
     [
       params.grade,
       params.grade,
@@ -159,7 +201,19 @@ export async function claimGrade(params: {
     return { ok: false, reason: "not_allowed" };
   }
 
-  return { ok: true, requeue: String(row.status) === "pending" };
+  const direction = row.direction === "produce" || row.direction === "recognize" ? row.direction : null;
+  return { ok: true, requeue: String(row.status) === "pending", direction, check: parseJson<StoredCheck | null>(row.check_data, null) };
+}
+
+/** The quick check stored for a card in the learner's open session, or null when it is an ordinary card. */
+export async function getSessionCheck(params: { userId: string; sessionId: string; itemId: string }): Promise<StoredCheck | null> {
+  await ensureReviewTables();
+  const row = await getFirstRow(
+    `SELECT i.check_data FROM review_session_items i JOIN review_sessions s ON s.id = i.session_id
+      WHERE i.session_id = ? AND i.item_id = ? AND s.user_id = ? LIMIT 1`,
+    [params.sessionId, params.itemId, params.userId]
+  );
+  return parseJson<StoredCheck | null>(row?.check_data, null);
 }
 
 /** Marks a card finished without a grade (e.g. it was deleted mid-session). */
@@ -174,7 +228,7 @@ export async function closeSessionItem(sessionId: string, itemId: string): Promi
 
 export async function getNextDueAt(userId: string, language: string, now: Date = new Date()): Promise<string | null> {
   const row = await getFirstRow(
-    "SELECT MIN(next_review) AS next_due FROM learning WHERE user_id = ? AND language = ? AND next_review > ?",
+    "SELECT MIN(next_review) AS next_due FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1 AND next_review > ?",
     [userId, language, nowIso(now)]
   );
   return asString(row?.next_due);
@@ -288,7 +342,7 @@ export async function countGeneratedWordsSince(userId: string, language: string,
 }
 
 export async function countVocabulary(userId: string, language: string): Promise<number> {
-  const row = await getFirstRow("SELECT COUNT(*) AS count FROM learning WHERE user_id = ? AND language = ?", [userId, language]);
+  const row = await getFirstRow("SELECT COUNT(*) AS count FROM learning WHERE user_id = ? AND language = ? AND in_deck = 1", [userId, language]);
   return asNumber(row?.count, 0);
 }
 
@@ -301,6 +355,8 @@ export async function searchVocabulary(params: {
   userId: string;
   language: string;
   query?: string;
+  /** Only words with this status (fading known words count as learning, as the learner sees them). */
+  status?: KnowledgeStatus | null;
   limit?: number;
   offset?: number;
 }): Promise<{ items: VocabularyItem[]; hasMore: boolean }> {
@@ -321,6 +377,16 @@ export async function searchVocabulary(params: {
       args.push(`%${escapeLike(normalizedKey)}%`);
     }
     filter = `AND (${clauses.join(" OR ")})`;
+  }
+
+  if (params.status) {
+    const fresh = freshSql();
+    filter += {
+      known: ` AND knowledge = 'known' AND ${fresh}`,
+      learning: ` AND (knowledge = 'learning' OR (knowledge = 'known' AND NOT ${fresh}))`,
+      unverified: ` AND knowledge = 'unverified'`,
+    }[params.status];
+    if (params.status !== "unverified") args.push(nowIso());
   }
 
   const rows = await getRows(

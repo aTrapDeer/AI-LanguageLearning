@@ -1,3 +1,5 @@
+import type { SentenceWord } from "@/lib/knowledge/lemma";
+
 /**
  * Shapes shared by the lesson builder, grader, player and API. Everything here is JSON-serialisable:
  * a built plan is stored with the attempt so a resumed lesson is exactly the one that was started.
@@ -46,10 +48,34 @@ export interface ReviewWordInput {
   imageKey?: string | null;
 }
 
+/** One of the learner's words, as a quick check asks about it. */
+export interface CheckWordInput {
+  /** `learning.id`. */
+  id: string;
+  word: string;
+  translation: string;
+  romanization: string | null;
+  partOfSpeech: string | null;
+  /** The meaning has been recognised correctly before: ask for the word itself (recall) instead. */
+  recognized: boolean;
+}
+
 export type StepRef =
   | { kind: "word"; key: string }
   | { kind: "review"; vocabId: string; word: string }
+  /** A quick check: a stand-alone question about one of the learner's words. */
+  | { kind: "check"; vocabId: string; word: string }
   | { kind: "sentence"; index: number };
+
+/**
+ * The vocabulary words of a sentence exercise, so a correct answer can be credited to each of them.
+ * `untracked`: words without a known dictionary form, credited only if the learner already has them.
+ * Absent in plans built before word tracking (then the lesson's own words are matched instead).
+ */
+export interface SentenceEvidence {
+  words?: SentenceWord[];
+  untracked?: string[];
+}
 
 export interface ChoiceOption {
   id: string;
@@ -90,6 +116,8 @@ export interface ChoiceStep extends GradedBase {
   options: ChoiceOption[];
   answerId: string;
   isReview: boolean;
+  /** A quick check ("Quick check" badge). */
+  quickCheck?: boolean;
   /** Shown with the English prompt of "toTarget" questions only (it would give a "toEnglish" answer away). */
   picture?: PlanPicture | null;
 }
@@ -119,8 +147,12 @@ export interface MatchStep extends GradedBase {
   englishOrder: string[];
 }
 
-export interface FillStep extends GradedBase {
+export interface FillStep extends GradedBase, SentenceEvidence {
   kind: "fill";
+  /** The blanked word (absent in older plans: the ref names it). */
+  blankWord?: SentenceWord;
+  /** Which word each option is, so a chosen wrong word can be noted too. */
+  optionWords?: Record<string, SentenceWord>;
   before: string;
   after: string;
   /** The blanked text exactly as it appears in the sentence. */
@@ -136,7 +168,7 @@ export interface BuildTile {
   text: string;
 }
 
-export interface BuildStep extends GradedBase {
+export interface BuildStep extends GradedBase, SentenceEvidence {
   kind: "build";
   translation: string;
   sentence: TargetText;
@@ -152,6 +184,7 @@ export interface TypeStep extends GradedBase {
   answer: string;
   /** Other spellings accepted as fully correct (e.g. "Obrigada" for "Obrigado"). */
   accepted: string[];
+  quickCheck?: boolean;
 }
 
 export type GradedStep = ChoiceStep | ListenStep | MatchStep | FillStep | BuildStep | TypeStep;
@@ -169,6 +202,8 @@ export interface LessonPlan {
   reviewWords: ReviewWordInput[];
   tip: { title: string; body: string } | null;
   culture: string | null;
+  /** How often a missed exercise comes back (lessons: the session default). */
+  maxRetries?: number;
 }
 
 export type LessonAnswer =

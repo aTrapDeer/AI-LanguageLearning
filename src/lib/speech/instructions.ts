@@ -135,11 +135,21 @@ function comparable(text: string, language: string): string {
   return normalizeForCompare(text, language).replace(/\s+/g, "");
 }
 
+function isHanOnly(value: string): boolean {
+  return value.length > 0 && /^\p{Script=Han}+$/u.test(value);
+}
+
 /** 0..1 similarity of what the model says it said with what it was asked to say. */
 export function transcriptSimilarity(text: string, transcript: string, language: string): number {
   const expected = comparable(text, language);
   const actual = comparable(transcript, language);
   if (!expected && !actual) return 1;
+  // A Mandarin transcript can come back in Traditional characters for Simplified text (or the
+  // reverse). Without a conversion table those look entirely different, so accept a same-length
+  // all-Han transcript; an English answer or extra chatter still fails.
+  if (language === "zh" && isHanOnly(expected) && isHanOnly(actual) && Math.abs(Array.from(expected).length - Array.from(actual).length) <= 1) {
+    return 1;
+  }
   const longest = Math.max(Array.from(expected).length, Array.from(actual).length);
   return longest === 0 ? 1 : 1 - levenshtein(expected, actual) / longest;
 }

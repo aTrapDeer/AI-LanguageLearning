@@ -52,7 +52,8 @@ export function isRetry(progress: LessonProgress, stepId: string): boolean {
   return stepId in progress.results;
 }
 
-export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome): LessonProgress {
+/** `maxRetries`: how often a miss comes back (default MAX_RETRIES; Smart practice brings it back once). */
+export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome, options: { maxRetries?: number } = {}): LessonProgress {
   if (progress.queue[0] !== outcome.stepId) {
     return progress;
   }
@@ -77,7 +78,7 @@ export function applyStepOutcome(progress: LessonProgress, outcome: StepOutcome)
 
   if (!correct && requeue) {
     const retries = progress.retries[outcome.stepId] ?? 0;
-    if (retries < MAX_RETRIES) {
+    if (retries < Math.min(MAX_RETRIES, options.maxRetries ?? MAX_RETRIES)) {
       next.queue = [...rest, outcome.stepId];
       next.retries = { ...progress.retries, [outcome.stepId]: retries + 1 };
     }

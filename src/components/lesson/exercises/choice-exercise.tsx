@@ -24,7 +24,7 @@ export function ChoiceExercise({
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PromptHeader badge={step.isReview ? "review" : undefined}>
+      <PromptHeader badge={step.quickCheck ? "check" : step.isReview ? "review" : undefined}>
         {toEnglish ? "What does this mean?" : "How do you say this?"}
       </PromptHeader>
 

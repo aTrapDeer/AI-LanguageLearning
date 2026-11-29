@@ -170,6 +170,43 @@ describe("validateLessonContent", () => {
     expect(validateStoredContent(content, "ar")).toEqual(content);
     expect(validateStoredContent({ junk: true }, "ar")).toBeNull();
   });
+
+  it("tags every starter sentence word in all six languages, and stored tags (dropped ones too) round-trip", () => {
+    for (const language of SUPPORTED_LANGUAGE_CODES) {
+      const content = starter(language);
+      for (const sentence of content.sentences) {
+        expect(sentence.tags, `${language}: ${sentence.text}`).not.toBeNull();
+        expect(sentence.tags!.length).toBe(tokenizeSentence(sentence.text, language, sentence.words).length);
+        expect(sentence.tags!.every((tag) => tag.kind !== "unknown")).toBe(true);
+      }
+      expect(validateStoredContent(content, language)).toEqual(content);
+    }
+    const withDropped = starter("de");
+    // "Kaffee" in "Einen Kaffee, bitte." is not lesson vocabulary, so nothing restores its tag.
+    const coffee = withDropped.sentences.find((sentence) => sentence.text === "Einen Kaffee, bitte.")!;
+    coffee.tags![1] = { ...coffee.tags![1], kind: "unknown", lemma: "" };
+    const stored = validateStoredContent(withDropped, "de")!;
+    expect(stored.sentences.find((sentence) => sentence.text === coffee.text)!.tags![1].kind).toBe("unknown");
+  });
+
+  it("still plays content stored before word tags (version 2)", () => {
+    const content = starter("pt-BR");
+    const old = {
+      ...content,
+      sentences: content.sentences.map((sentence) => {
+        const copy: Partial<typeof sentence> = { ...sentence };
+        delete copy.tags;
+        return copy;
+      }),
+    };
+    const validated = validateStoredContent(old, "pt-BR");
+    expect(validated?.sentences.every((sentence) => sentence.tags === null)).toBe(true);
+    const built = buildLessonPlan(validated!, { language: "pt-BR", lessonId: "old", unitId: STARTER_UNIT_ID, seed: 7 });
+    const build = built.steps.find((step): step is BuildStep => step.kind === "build")!;
+    // Without tags only the lesson's own words are known by form; everything else is left to match the learner's words.
+    const vocab = new Set(validated!.vocabulary.map((item) => item.word));
+    expect(build.words!.every((word) => vocab.has(word.lemma))).toBe(true);
+  });
 });
 
 describe("text helpers", () => {

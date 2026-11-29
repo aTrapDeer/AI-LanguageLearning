@@ -4,6 +4,7 @@ import { Layers, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { BrandBackground } from "@/components/learn";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
+import type { KnowledgeStatus } from "@/lib/knowledge/rules";
 import { getLanguageConfig } from "@/lib/language-config";
 import type { ReviewSessionData, ReviewStatusResponse } from "@/lib/review/types";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,8 @@ export type ReviewTab = "review" | "words";
 export interface ReviewExperienceProps {
   language: string;
   initialTab?: ReviewTab;
+  /** My words filter to start with. */
+  initialStatus?: KnowledgeStatus | null;
 }
 
 type Phase =
@@ -25,7 +28,7 @@ type Phase =
   | { kind: "session"; session: ReviewSessionData }
   | { kind: "summary"; outcome: SessionOutcome };
 
-export function ReviewExperience({ language, initialTab = "review" }: ReviewExperienceProps) {
+export function ReviewExperience({ language, initialTab = "review", initialStatus = null }: ReviewExperienceProps) {
   const config = getLanguageConfig(language);
   const languageName = config?.name ?? language;
   const [tab, setTab] = useState<ReviewTab>(initialTab);
@@ -154,7 +157,7 @@ export function ReviewExperience({ language, initialTab = "review" }: ReviewExpe
             }}
           />
         ) : (
-          <MyWords language={language} startAdding={addingFromEmpty} onDeckChanged={() => void loadStatus()} />
+          <MyWords language={language} startAdding={addingFromEmpty} initialStatus={initialStatus} onDeckChanged={() => void loadStatus()} />
         )}
       </div>
     </div>

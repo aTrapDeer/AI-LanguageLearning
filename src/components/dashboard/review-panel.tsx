@@ -22,13 +22,16 @@ function DeckStack({ count, empty }: { count: number; empty: boolean }) {
   );
 }
 
-/** Words grouped by how well they're known, as one segmented bar. */
+/**
+ * Review cards by where they are in the schedule, as one segmented bar. Deliberately not "known": that
+ * word belongs to the knowledge status shown in the Words panel.
+ */
 function DeckMaturity({ vocabulary }: { vocabulary: LearnerSummary["vocabulary"] }) {
-  const known = vocabulary.young + vocabulary.mature;
+  const longTerm = vocabulary.young + vocabulary.mature;
   const segments = [
     { label: "New", value: vocabulary.new, className: "bg-ink-200" },
-    { label: "Learning", value: vocabulary.learning, className: "bg-ink-500" },
-    { label: "Known", value: known, className: "bg-emerald-500" },
+    { label: "In review", value: vocabulary.learning, className: "bg-ink-500" },
+    { label: "Long-term", value: longTerm, className: "bg-sky-400" },
   ];
 
   return (

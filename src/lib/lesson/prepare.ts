@@ -16,6 +16,7 @@ import { lessonAudioPrepareEnabled, prepareClips, type PrepareClipsResult, type 
 import type { SpeechClipRequest } from "@/lib/speech/text";
 import { buildLessonPlan } from "./builder";
 import { LESSON_CONTENT_VERSION, MIN_PLAYABLE_CONTENT_VERSION, validateStoredContent, type LessonContent } from "./content";
+import { indexLessonSentences } from "@/lib/practice/pool";
 import { generateLessonContent } from "./generate";
 import { planPictureRequests } from "./pictures";
 import { findAnyLessonForUnit } from "./store";
@@ -151,6 +152,8 @@ export async function generatePooledLesson(params: {
 
     const content = await (deps.generateContent ?? generateLessonContent)({ userId, language, unit });
     const lesson = await insertLesson({ language, unitId: unit.id, content, contentVersion: LESSON_CONTENT_VERSION, createdBy: userId });
+    // Its sentences join the practice pool, for every learner's Smart practice.
+    await indexLessonSentences(lesson, content);
     await completeLessonGeneration({ language, unitId: unit.id, lessonId: lesson.id, now: deps.now?.() });
     return { status: "generated", lesson, content };
   } catch (error) {

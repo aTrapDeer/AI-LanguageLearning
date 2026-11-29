@@ -4,6 +4,7 @@ import { getSupportedLanguageName } from "../language-config";
 import { clampLevel, getLevelInfo, isMaxLevel, type CefrBand } from "../levels";
 import { resolveLocalDate } from "../local-date";
 import { getDailyXp, getDailyXpGoal, getStreak } from "./activity";
+import { countKnowledge, type KnowledgeCounts } from "./knowledge";
 import { getProgress } from "./progress";
 import { getUnitProgress } from "./unit-progress";
 import { countDueVocabulary, countVocabularyByMaturity, type VocabularyCounts } from "./vocabulary";
@@ -40,6 +41,8 @@ export interface LearnerSummary {
     dueCount: number;
   };
   vocabulary: VocabularyCounts;
+  /** Every tracked word by what the learner can be said to know (see knowledge/rules.ts). */
+  knowledge: KnowledgeCounts;
   levelProgress: {
     completedUnitIds: string[];
     completed: number;
@@ -65,7 +68,7 @@ export async function getLearnerSummary(params: {
   const localDate = resolveLocalDate(params.localDate, now);
   const { userId, language } = params;
 
-  const [progress, unitProgress, streak, dailyXp, dailyGoal, dueCount, vocabulary] = await Promise.all([
+  const [progress, unitProgress, streak, dailyXp, dailyGoal, dueCount, vocabulary, knowledge] = await Promise.all([
     getProgress(userId, language),
     getUnitProgress(userId, language),
     getStreak(userId, localDate),
@@ -73,6 +76,7 @@ export async function getLearnerSummary(params: {
     getDailyXpGoal(userId),
     countDueVocabulary(userId, language, now),
     countVocabularyByMaturity(userId, language),
+    countKnowledge(userId, language, now),
   ]);
 
   const level = clampLevel(progress?.level ?? 1);
@@ -101,6 +105,7 @@ export async function getLearnerSummary(params: {
     today: { localDate, xp: goal.xp, goal: goal.goal, ratio: goal.ratio, goalReached: goal.reached },
     review: { dueCount },
     vocabulary,
+    knowledge,
     levelProgress: {
       completedUnitIds: levelProgress.completedUnitIds,
       completed: levelProgress.completed,

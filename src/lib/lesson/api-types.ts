@@ -1,5 +1,6 @@
 import type { CurriculumUnit } from "@/lib/curriculum";
 import type { ActivityResult } from "@/lib/db/activity";
+import type { KnowledgeSessionSummary } from "@/lib/knowledge/evidence";
 import type { LessonProgress } from "./session";
 import type { LessonAnswer, LessonPlan } from "./types";
 
@@ -72,6 +73,8 @@ export interface CompleteLessonResponse {
   activity: ActivityResult | null;
   words: LessonWordResult[];
   reviewedCount: number;
+  /** Words verified, strengthened or needing work in this lesson (empty for lessons completed before tracking). */
+  knowledge: KnowledgeSessionSummary;
   nextUnit: Pick<CurriculumUnit, "id" | "title" | "emoji" | "level"> | null;
 }
 

@@ -171,12 +171,13 @@ export async function isKnownSpeechText(params: { userId: string; language: stri
     `SELECT 1 AS found WHERE
         EXISTS (SELECT 1 FROM lessons WHERE language = ? AND instr(content, ?) > 0)
         OR EXISTS (SELECT 1 FROM learning WHERE user_id = ? AND language = ? AND (word = ? OR instr(example_sentence, ?) > 0))
+        OR EXISTS (SELECT 1 FROM practice_sentences WHERE language = ? AND text = ?)
         OR EXISTS (
           SELECT 1 FROM chat_messages JOIN chat_sessions ON chat_sessions.id = chat_messages.session_id
           WHERE chat_messages.user_id = ? AND chat_messages.role = 'assistant' AND chat_sessions.language = ?
             AND instr(chat_messages.content, ?) > 0
         )`,
-    [params.language, quoted, params.userId, params.language, params.text, params.text, params.userId, params.language, params.text]
+    [params.language, quoted, params.userId, params.language, params.text, params.text, params.language, params.text, params.userId, params.language, params.text]
   );
   return Boolean(row);
 }

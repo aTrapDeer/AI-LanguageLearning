@@ -131,6 +131,10 @@ describe("take assessment", () => {
   it("compares transcripts loosely", () => {
     expect(transcriptSimilarity("Ich bin 20 Jahre alt.", "Ich bin zwanzig Jahre alt.", "de")).toBeGreaterThan(0.6);
     expect(transcriptSimilarity("مَرْحَبًا", "مرحبا", "ar")).toBe(1);
+    // Traditional transcript of Simplified text is the same reading; English is not.
+    expect(transcriptSimilarity("谢谢", "謝謝", "zh")).toBe(1);
+    expect(transcriptSimilarity("谢谢", "Thank you", "zh")).toBeLessThan(0.6);
+    expect(transcriptSimilarity("谢谢", "謝謝你的幫助", "zh")).toBeLessThan(0.6);
     expect(transcriptSimilarity("你好！", "你好", "zh")).toBe(1);
   });
 });

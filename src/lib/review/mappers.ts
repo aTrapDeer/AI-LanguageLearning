@@ -28,5 +28,7 @@ export function toVocabularyListItem(item: VocabularyItem): VocabularyListItem {
     source: item.source,
     nextReview: item.nextReview,
     lapses: item.lapses,
+    status: item.knowledge,
+    inDeck: item.inDeck,
   };
 }

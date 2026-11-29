@@ -56,6 +56,14 @@ export function postGrade(sessionId: string, itemId: string, grade: ReviewGrade)
   });
 }
 
+/** A quick check's answer; the server grades it. */
+export function postCheck(sessionId: string, itemId: string, optionId: string) {
+  return request<GradeResponse>("/api/review/grade", {
+    method: "POST",
+    body: JSON.stringify({ sessionId, itemId, optionId }),
+  });
+}
+
 export function completeReviewSession(sessionId: string) {
   return request<CompleteResponse>("/api/review/complete", {
     method: "POST",
@@ -74,9 +82,10 @@ export function beaconCompleteReviewSession(sessionId: string): void {
   void fetch("/api/review/complete", { method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json" } });
 }
 
-export function fetchVocabulary(params: { language: string; query?: string; offset?: number; signal?: AbortSignal }) {
+export function fetchVocabulary(params: { language: string; query?: string; status?: string | null; offset?: number; signal?: AbortSignal }) {
   const search = new URLSearchParams({ language: params.language });
   if (params.query) search.set("q", params.query);
+  if (params.status) search.set("status", params.status);
   if (params.offset) search.set("offset", String(params.offset));
   return request<VocabularyListResponse>(`/api/vocabulary?${search.toString()}`, { signal: params.signal });
 }

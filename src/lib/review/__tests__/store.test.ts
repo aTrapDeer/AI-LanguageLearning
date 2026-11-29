@@ -58,10 +58,10 @@ describe("review sessions", () => {
     expect((await store.claimGrade({ userId: otherUserId, sessionId, itemId: haus.id, grade: "good", now: NOW })).ok).toBe(false);
 
     // "again" keeps the card in the session; a later pass finishes it.
-    expect(await store.claimGrade({ userId, sessionId, itemId: haus.id, grade: "again", now: NOW })).toEqual({ ok: true, requeue: true });
+    expect(await store.claimGrade({ userId, sessionId, itemId: haus.id, grade: "again", now: NOW })).toMatchObject({ ok: true, requeue: true, direction: null, check: null });
     await db.applyReviewGrade({ userId, itemId: haus.id, grade: "again", now: NOW });
     // Relearning in the same session is allowed although the card is no longer due.
-    expect(await store.claimGrade({ userId, sessionId, itemId: haus.id, grade: "good", now: new Date(NOW.getTime() + MIN) })).toEqual({
+    expect(await store.claimGrade({ userId, sessionId, itemId: haus.id, grade: "good", now: new Date(NOW.getTime() + MIN) })).toMatchObject({
       ok: true,
       requeue: false,
     });
@@ -118,6 +118,33 @@ describe("review sessions", () => {
     expect(result.ok && result.result.xpGained).toBe(0);
     expect(await db.getProgress(otherUserId, "de")).toBeNull();
     expect(await store.completeReviewSession({ userId, sessionId: "missing", now: NOW })).toEqual({ ok: false, reason: "not_found" });
+  });
+});
+
+describe("quick checks in review sessions", () => {
+  it("can be graded although the word is not due, only once, and records the served direction of ordinary cards", async () => {
+    const [stuhl] = await addWords(["Stuhl"], NOW);
+    // Not due for another day.
+    await db.applyReviewGrade({ userId, itemId: stuhl.id, grade: "good", now: NOW });
+    const [lampe] = await addWords(["Lampe"], new Date(NOW.getTime() - 60 * MIN));
+    const check = { direction: "toEnglish" as const, answerId: "o2", optionIds: ["o1", "o2", "o3"] };
+    const sessionId = await store.createReviewSession({
+      userId,
+      language: "de",
+      itemIds: [lampe.id, stuhl.id],
+      directions: { [lampe.id]: "recognize" },
+      checks: { [stuhl.id]: check },
+      now: NOW,
+    });
+
+    expect(await store.getSessionCheck({ userId, sessionId, itemId: stuhl.id })).toEqual(check);
+    expect(await store.getSessionCheck({ userId: otherUserId, sessionId, itemId: stuhl.id })).toBeNull();
+    expect(await store.getSessionCheck({ userId, sessionId, itemId: lampe.id })).toBeNull();
+
+    // A missed check is final: it does not come back in the session.
+    expect(await store.claimGrade({ userId, sessionId, itemId: stuhl.id, grade: "again", now: NOW })).toMatchObject({ ok: true, requeue: false, check });
+    expect((await store.claimGrade({ userId, sessionId, itemId: stuhl.id, grade: "good", now: NOW })).ok).toBe(false);
+    expect(await store.claimGrade({ userId, sessionId, itemId: lampe.id, grade: "good", now: NOW })).toMatchObject({ ok: true, direction: "recognize", check: null });
   });
 });
 

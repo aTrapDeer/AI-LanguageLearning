@@ -27,14 +27,25 @@ Languages: German, Brazilian Portuguese, Chinese (Mandarin), Norwegian, Korean a
   background when you finish a lesson, start one, set up a language, or see "Continue" on the dashboard or
   path. Lessons never wait for pictures; a first-ever lesson for a unit shows what it will teach while it
   is written, and joins a preparation that is already running instead of starting another.
-- **Review** (`/flashcards`) – spaced repetition over your own words (Again / Hard / Good / Easy), plus a
-  "My words" view to search, add and remove vocabulary.
+- **Word knowledge** – every answer is credited to the words in it, by dictionary form ("gatos" counts for
+  "gato"), at the strength of the evidence: building or filling a sentence is weak, picking a meaning is
+  medium, producing or picking the word itself on its own is strong. A word is **known** only after strong
+  answers on two separate days; words only ever met inside sentences are **unverified** and get short
+  "Quick check" questions in lessons and review instead of becoming flashcards straight away. The rules
+  live in `src/lib/knowledge/rules.ts`.
+- **Smart practice** (`/practice?lang=<code>`) – a 4–6 minute session built from your unverified and
+  weakest words: quick checks plus sentences that use several of them together. It reuses stored sentences
+  (from pooled lessons and earlier practice) whose other words you already know, and only asks the model
+  for new ones when none fit; those are stored for every learner with the same gaps. Without a model it
+  is quick checks only.
+- **Review** (`/flashcards`) – spaced repetition over your own words (Again / Hard / Good / Easy), with
+  quick checks mixed in, plus a "My words" view showing each word as known, learning or unverified.
 - **Chat tutor** (`/learn/<language>`) – remembers the conversation, adapts to your level and current unit,
   corrects mistakes gently, suggests replies, and lets you save words to the deck. Audio is generated on demand.
 - **Voice conversation** (`/learn/conversation`) – live speech practice over the OpenAI Realtime API, with
   instructions built from your level and weak words.
 - **Travel mode** (`/travel`) – live speech translation and reply suggestions for real-world situations.
-- **Dashboard** – streak, daily XP goal, level progress, reviews due and the next lesson.
+- **Dashboard** – streak, daily XP goal, level progress, reviews due, words you know and the next lesson.
 
 Without an `OPENAI_API_KEY` the first lesson of each language still works from built-in starter content;
 other AI features show an "unavailable" state.
@@ -100,6 +111,12 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
   `speech` quota. A failed clip is retried after a back-off (5 minutes, doubling, at most 12 hours).
   Configuration: `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE`, `LESSON_AUDIO_PREPARE`, `LESSON_AUDIO_CONCURRENCY`,
   `SPEECH_TRANSCRIPT_CHECK` (see `.env.example`).
+- Smart practice: `POST /api/practice/session { language }` starts or resumes a session,
+  `PATCH /api/practice/sessions/:id` saves progress and `POST /api/practice/sessions/:id/complete` re-grades
+  the answers, pays XP once (`practice` activity) and credits the words. New sentences cost one `text`
+  quota unit per start; `practice_generations` makes sure each word is written for only once at a time
+  across learners, and `practice_sentences` holds the shared pool (lesson sentences join it when a lesson
+  is pooled, or lazily for lessons pooled before it existed). No extra configuration.
 - Lesson preparation (`POST /api/lessons/prepare`, and after starting, completing or setting up a
   language) runs after the response within the route's 60-second limit; `lesson_generations` makes sure
   only one generation per unit runs at a time (a crashed one is taken over after 90 seconds).

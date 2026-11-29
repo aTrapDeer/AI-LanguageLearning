@@ -1,10 +1,12 @@
 import { conceptKeyFor } from "@/lib/images/concept";
+import { sentenceWords, type SentenceWord } from "@/lib/knowledge/lemma";
 import { getLanguageConfig } from "@/lib/language-config";
 import type { LessonContent, LessonSentence } from "./content";
 import { createRng, pickSome, shuffle, type Rng } from "./rng";
 import { containsPhrase, findPhraseSpans, normalizeForCompare, tokenizeSentence, type TextToken } from "./text";
 import type {
   BuildStep,
+  CheckWordInput,
   ChoiceOption,
   ChoiceStep,
   FillStep,
@@ -26,6 +28,8 @@ import type {
  */
 
 export const MAX_GRADED_EXERCISES = 16;
+/** Quick checks per lesson: enough to measure a couple of words, never enough to bloat the lesson. */
+export const MAX_LESSON_CHECKS = 2;
 const MAX_REVIEW_WORDS = 3;
 const MAX_MATCH_PAIRS = 5;
 const MAX_BUILD_TOKENS = 10;
@@ -37,6 +41,10 @@ export interface BuildPlanOptions {
   seed: number;
   /** Due words from the learner's review deck to mix in (at most three are used). */
   reviewWords?: ReviewWordInput[];
+  /** The learner's unverified or shaky words to check on their own (at most MAX_LESSON_CHECKS are used). */
+  checkWords?: CheckWordInput[];
+  /** More of the learner's words, for the checks' wrong options. */
+  distractorWords?: CheckWordInput[];
   maxGraded?: number;
 }
 
@@ -76,7 +84,9 @@ function withOptionIds(options: Array<Omit<ChoiceOption, "id">>, answerIndex: nu
   );
   const withIds = order.map(({ option }, position) => ({ ...option, id: `o${position + 1}` }));
   const answerPosition = order.findIndex(({ index }) => index === answerIndex);
-  return { options: withIds, answerId: `o${answerPosition + 1}` };
+  /** Option id → index of the option in the input. */
+  const sources = Object.fromEntries(order.map(({ index }, position) => [`o${position + 1}`, index]));
+  return { options: withIds, answerId: `o${answerPosition + 1}`, sources };
 }
 
 /** Picks distractors that differ from the answer; prefers ones that do not contain / sit inside it. */
@@ -270,6 +280,12 @@ interface SentenceInfo {
   index: number;
   sentence: LessonSentence;
   tokens: TextToken[];
+  words: SentenceWord[];
+  untracked: string[];
+}
+
+export function planWordAsSentenceWord(word: Pick<PlanWord, "word" | "translation" | "romanization" | "partOfSpeech">): SentenceWord {
+  return { lemma: word.word, gloss: word.translation, romanization: word.romanization, partOfSpeech: word.partOfSpeech || null };
 }
 
 function fillStep(info: SentenceInfo, words: PlanWord[], language: string, rng: Rng): Draft<FillStep> | null {
@@ -309,7 +325,8 @@ function fillStep(info: SentenceInfo, words: PlanWord[], language: string, rng: 
     const blank = sentence.text.slice(start, end);
     // German capitalises nouns mid-sentence, so case would give the answer away: show dictionary forms.
     const dictionaryForms = language === "de";
-    const { options, answerId } = withOptionIds(
+    const choices = [word, ...distractors];
+    const { options, answerId, sources } = withOptionIds(
       [
         { text: dictionaryForms ? word.word : blank, romanization: word.romanization, isTarget: true },
         ...distractors.map((candidate) => ({
@@ -321,10 +338,15 @@ function fillStep(info: SentenceInfo, words: PlanWord[], language: string, rng: 
       0,
       rng
     );
+    const optionWords = Object.fromEntries(options.map((option) => [option.id, planWordAsSentenceWord(choices[sources[option.id]])]));
 
     return {
       kind: "fill",
       graded: true,
+      blankWord: planWordAsSentenceWord(word),
+      optionWords,
+      words: info.words,
+      untracked: info.untracked,
       before: sentence.text.slice(0, start),
       after: sentence.text.slice(end),
       blank,
@@ -390,31 +412,109 @@ function buildStep(info: SentenceInfo, all: SentenceInfo[], words: PlanWord[], l
     sentence: { text: sentence.text, romanization: sentence.romanization },
     tiles: order.map((tile, position) => ({ id: `t${position + 1}`, text: tile.text })),
     solutions,
+    words: info.words,
+    untracked: info.untracked,
     ref: { kind: "sentence", index: info.index },
     explanation: null,
   };
 }
 
-function typeStep(word: PlanWord): Draft<TypeStep> {
+function typeStep(word: Pick<PlanWord, "word" | "translation" | "romanization" | "alternatives"> & { key?: string }): Draft<TypeStep> {
   return {
     kind: "type",
     graded: true,
     prompt: word.translation,
     answer: word.word,
     accepted: word.alternatives,
-    ref: { kind: "word", key: word.key },
+    ref: { kind: "word", key: word.key ?? "" },
     explanation: explainWord(word),
   };
 }
 
-type Quota = "listen" | "review" | "fill" | "build" | "type";
+/**
+ * A quick check on one of the learner's words: its meaning ("What does … mean?") until it has been
+ * recognised once, then the word itself — typed where the script can be typed, otherwise picked from
+ * words. Wrong options are the learner's other words, of the same part of speech where there are enough.
+ */
+export function quickCheckStep(params: {
+  word: CheckWordInput;
+  pool: CheckWordInput[];
+  language: string;
+  rng: Rng;
+  allowTyping?: boolean;
+}): Draft<ChoiceStep> | Draft<TypeStep> | null {
+  const { word, language, rng } = params;
+  const ref = { kind: "check" as const, vocabId: word.id, word: word.word };
+  const seen = new Set<string>();
+  const others = params.pool.filter((candidate) => {
+    const meaning = normalizeForCompare(candidate.translation, "en");
+    if (candidate.id === word.id || seen.has(meaning) || meaningsOverlap(candidate.translation, word.translation)) return false;
+    if (normalizeForCompare(candidate.word, language) === normalizeForCompare(word.word, language)) return false;
+    seen.add(meaning);
+    return true;
+  });
+  const samePos = word.partOfSpeech ? others.filter((candidate) => candidate.partOfSpeech === word.partOfSpeech) : [];
+  const pool = (samePos.length >= 3 ? samePos : others).map((candidate) => ({ word: candidate.word, translation: candidate.translation, romanization: candidate.romanization }));
+
+  if (word.recognized && (params.allowTyping ?? true) && supportsTypedRecall(language) && Array.from(word.word).length <= 24) {
+    return { ...typeStep({ word: word.word, translation: word.translation, romanization: word.romanization, alternatives: [] }), ref, quickCheck: true };
+  }
+  const draft = word.recognized
+    ? choiceToTarget({ item: word, pool, language, rng, ref, isReview: false })
+    : choiceToEnglish({ item: word, pool, language, rng, ref, isReview: false });
+  return draft ? { ...draft, quickCheck: true } : null;
+}
+
+/**
+ * A sentence exercise outside a lesson (Smart practice): fill the blank on `blank` when it appears in the
+ * sentence exactly as given and there are enough wrong options, otherwise build the sentence. `words` are
+ * the sentence's tracked words; `others` the other sentences of the session (for distractor tiles).
+ */
+export function sentenceExercise(params: {
+  sentence: LessonSentence;
+  index: number;
+  others: LessonSentence[];
+  words: SentenceWord[];
+  untracked: string[];
+  blank: { word: PlanWord; target: SentenceWord } | null;
+  distractors: PlanWord[];
+  language: string;
+  rng: Rng;
+}): Draft<FillStep> | Draft<BuildStep> | null {
+  const { language, rng } = params;
+  const info = (sentence: LessonSentence, index: number): SentenceInfo => ({
+    index,
+    sentence,
+    tokens: tokenizeSentence(sentence.text, language, sentence.words),
+    words: params.words,
+    untracked: params.untracked,
+  });
+  const main = info(params.sentence, params.index);
+  if (params.blank) {
+    const fill = fillStep(main, [params.blank.word, ...params.distractors], language, rng);
+    if (fill && fill.ref.kind === "word" && fill.ref.key === params.blank.word.key) {
+      const byLemma = new Map(params.distractors.map((word) => [word.word, word]));
+      const optionWords = Object.fromEntries(
+        Object.entries(fill.optionWords ?? {}).map(([id, word]) => {
+          if (word.lemma === params.blank!.word.word) return [id, params.blank!.target];
+          const source = byLemma.get(word.lemma);
+          return [id, source?.key.startsWith("id:") ? { ...word, vocabId: source.key.slice(3) } : word];
+        })
+      );
+      return { ...fill, blankWord: params.blank.target, optionWords };
+    }
+  }
+  return buildStep(main, [main, ...params.others.map((other, index) => info(other, index + 1000))], params.distractors, language, rng);
+}
+
+type Quota = "listen" | "review" | "fill" | "build" | "type" | "check";
 
 /** Shrinks optional sections (keeping at least one of each first) until the lesson fits the budget. */
 function fitQuotas(fixed: number, available: Record<Quota, number>, max: number): Record<Quota, number> {
   const quotas = { ...available };
   const total = () => fixed + Object.values(quotas).reduce((sum, value) => sum + value, 0);
-  const softOrder: Quota[] = ["listen", "fill", "build", "type", "review"];
-  const hardOrder: Quota[] = ["listen", "type", "review", "fill", "build"];
+  const softOrder: Quota[] = ["listen", "fill", "build", "type", "review", "check"];
+  const hardOrder: Quota[] = ["listen", "type", "check", "review", "fill", "build"];
 
   let changed = true;
   while (total() > max && changed) {
@@ -501,6 +601,7 @@ export function buildLessonPlan(content: LessonContent, options: BuildPlanOption
     index,
     sentence,
     tokens: tokenizeSentence(sentence.text, language, sentence.words),
+    ...sentenceWords({ text: sentence.text, words: sentence.words, tags: sentence.tags ?? null, language, vocabulary: content.vocabulary }),
   }));
 
   // Alternate sentences between fill and build so the two exercises rarely reuse a sentence.
@@ -538,6 +639,18 @@ export function buildLessonPlan(content: LessonContent, options: BuildPlanOption
         .map(typeStep)
     : [];
 
+  const checkPool = [...(options.checkWords ?? []), ...(options.distractorWords ?? [])];
+  const checkCandidates = (options.checkWords ?? [])
+    .filter(
+      (check) =>
+        !lessonKeys.has(normalizeForCompare(check.word, language)) &&
+        !lessonMeanings.has(normalizeForCompare(check.translation, "en")) &&
+        !reviewWords.some((review) => review.id === check.id)
+    )
+    .slice(0, MAX_LESSON_CHECKS)
+    .map((check) => quickCheckStep({ word: check, pool: checkPool, language, rng }))
+    .filter((step): step is Draft<ChoiceStep> | Draft<TypeStep> => Boolean(step));
+
   const fixed = recognitionA.length + recognitionB.length + (match ? 1 : 0);
   const quotas = fitQuotas(
     fixed,
@@ -547,6 +660,7 @@ export function buildLessonPlan(content: LessonContent, options: BuildPlanOption
       fill: Math.min(3, fillCandidates.length),
       build: Math.min(3, buildCandidates.length),
       type: Math.min(2, typeCandidates.length),
+      check: checkCandidates.length,
     },
     options.maxGraded ?? MAX_GRADED_EXERCISES
   );
@@ -562,7 +676,12 @@ export function buildLessonPlan(content: LessonContent, options: BuildPlanOption
     ...reviews.slice(0, 1),
     ...listenCandidates.slice(0, quotas.listen),
     ...(content.tip ? [{ kind: "tip" as const, graded: false as const, title: content.tip.title, body: content.tip.body }] : []),
-    ...interleave<DraftStep>(fillCandidates.slice(0, quotas.fill), buildCandidates.slice(0, quotas.build), reviews.slice(1)),
+    ...interleave<DraftStep>(
+      fillCandidates.slice(0, quotas.fill),
+      buildCandidates.slice(0, quotas.build),
+      reviews.slice(1),
+      checkCandidates.slice(0, quotas.check)
+    ),
     ...typeCandidates.slice(0, quotas.type),
   ];
 

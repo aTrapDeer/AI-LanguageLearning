@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Map as MapIcon, RotateCcw } from "lucide-react";
-import { SessionSummary, type SessionSummaryAction } from "@/components/learn";
+import { BookOpen, Map as MapIcon, RotateCcw, Target } from "lucide-react";
+import { KnowledgeSummary, SessionSummary, type SessionSummaryAction } from "@/components/learn";
 import type { CompleteLessonResponse, StartLessonResponse } from "@/lib/lesson/api-types";
 import { cn } from "@/lib/utils";
 import { TargetText } from "../target-text";
@@ -83,6 +83,7 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
             {missed > 0 && <p className="mt-2 text-xs text-amber-700">Highlighted words come up for review first.</p>}
           </div>
         )}
+        <KnowledgeSummary summary={result.knowledge} language={language} className={result.words.length > 0 ? "mt-4 border-t border-slate-100 pt-4" : undefined} />
       </SessionSummary>
 
       <div className="mt-4 w-full max-w-md space-y-4">
@@ -97,6 +98,12 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
             <BookOpen aria-hidden className="h-4 w-4" />
             {missed > 0 ? `Review ${missed} tricky word${missed === 1 ? "" : "s"}` : "Review words"}
           </Link>
+          {(result.knowledge?.needsWork.length ?? 0) + (result.knowledge?.seenInContext ?? 0) > 0 && (
+            <Link href={`/practice?lang=${encodeURIComponent(language)}`} className="inline-flex items-center gap-1 hover:underline">
+              <Target aria-hidden className="h-4 w-4" />
+              Smart practice
+            </Link>
+          )}
           {passed && (
             <button type="button" onClick={onReplay} className="inline-flex items-center gap-1 hover:underline">
               <RotateCcw aria-hidden className="h-4 w-4" />

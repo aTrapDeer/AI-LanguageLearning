@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, requireUser } from "@/lib/api-auth";
-import { countVocabularyByMaturity, listWeakestVocabulary, upsertVocabulary } from "@/lib/database";
+import { countKnowledge, countVocabularyByMaturity, listWeakestVocabulary, upsertVocabulary } from "@/lib/database";
+import { KNOWLEDGE_STATUSES, type KnowledgeStatus } from "@/lib/knowledge/rules";
 import { isSupportedLanguageCode, SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
 import { toVocabularyListItem } from "@/lib/review/mappers";
 import { searchVocabulary } from "@/lib/review/store";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 30;
 
-/** GET /api/vocabulary?language=de&q=haus&offset=0 → VocabularyListResponse ("My words"). */
+/** GET /api/vocabulary?language=de&q=haus&status=known&offset=0 → VocabularyListResponse ("My words"). */
 export async function GET(req: Request) {
   try {
     const auth = await requireUser();
@@ -25,15 +26,19 @@ export async function GET(req: Request) {
 
     const query = (searchParams.get("q") ?? "").slice(0, 80);
     const offset = Math.max(0, Number.parseInt(searchParams.get("offset") ?? "0", 10) || 0);
+    const rawStatus = searchParams.get("status");
+    const status = (KNOWLEDGE_STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as KnowledgeStatus) : null;
 
-    const [counts, weakest, page] = await Promise.all([
+    const [counts, knowledge, weakest, page] = await Promise.all([
       countVocabularyByMaturity(auth.userId, language),
-      query || offset > 0 ? Promise.resolve([]) : listWeakestVocabulary(auth.userId, language, 5),
-      searchVocabulary({ userId: auth.userId, language, query, limit: PAGE_SIZE, offset }),
+      countKnowledge(auth.userId, language),
+      query || offset > 0 || status ? Promise.resolve([]) : listWeakestVocabulary(auth.userId, language, 5),
+      searchVocabulary({ userId: auth.userId, language, query, status, limit: PAGE_SIZE, offset }),
     ]);
 
     const body: VocabularyListResponse = {
       counts,
+      knowledge,
       // Only words that have actually been forgotten count as "weak".
       weakest: weakest.filter((item) => item.lapses > 0 || item.failureCount > 0).map(toVocabularyListItem),
       items: page.items.map(toVocabularyListItem),

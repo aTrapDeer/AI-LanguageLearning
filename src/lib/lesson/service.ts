@@ -9,18 +9,24 @@ import {
   getProgress,
   getUnitProgress,
   insertLesson,
+  listDistractorVocabulary,
   listDueVocabulary,
+  listPracticeCandidates,
+  recordEvidence,
   recordMistakes,
   saveLessonAttemptState,
   startLessonAttempt,
   upsertVocabulary,
   type LessonAttempt,
   type MistakeInput,
+  toCheckWord,
   type StoredLesson,
 } from "@/lib/database";
 import { clampLevel } from "@/lib/levels";
 import { isOpenAIConfigured } from "@/lib/openai";
 import { normalizeVocabularyKey } from "@/lib/exercise-text";
+import { attributeSession } from "@/lib/knowledge/attribution";
+import { EMPTY_KNOWLEDGE_SUMMARY, summarizeChanges, type KnowledgeSessionSummary } from "@/lib/knowledge/evidence";
 import { gradeFromOutcome } from "@/lib/srs";
 import type {
   CompleteLessonRequest,
@@ -44,6 +50,7 @@ import { preparePlanPictures } from "./pictures";
 import { deadlineFor, generatePooledLesson, prepareLesson, prepareLessonMedia, runAfterResponse, waitForGeneration, type PrepareDeps } from "./prepare";
 import { randomSeed } from "./rng";
 import { sanitizeProgress, type LessonProgress } from "./session";
+import { indexLessonSentences } from "@/lib/practice/pool";
 import { getStarterContent } from "./starter-content";
 import { findAnyLessonForUnit, listInProgressUnits, saveFinalOutcome } from "./store";
 import { isGradedStep, type GradedStep, type LessonPlan, type MatchStep, type PlanWord } from "./types";
@@ -54,7 +61,7 @@ export interface AttemptState {
   v: 1;
   plan: LessonPlan;
   progress: LessonProgress | null;
-  outcome?: { words: LessonWordResult[]; reviewedCount: number } | null;
+  outcome?: { words: LessonWordResult[]; reviewedCount: number; knowledge?: KnowledgeSessionSummary } | null;
 }
 
 export type ServiceResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code: LessonErrorCode };
@@ -155,6 +162,7 @@ async function chooseLesson(params: {
         contentVersion: LESSON_CONTENT_VERSION,
         createdBy: null,
       });
+      await indexLessonSentences(lesson, validation.content);
       return { ok: true, data: { lesson, content: validation.content, source: "starter" } };
     }
   }
@@ -163,8 +171,16 @@ async function chooseLesson(params: {
 }
 
 async function planFor(params: { userId: string; language: string; lesson: StoredLesson; content: LessonContent }): Promise<LessonPlan> {
-  const due = await listDueVocabulary({ userId: params.userId, language: params.language, limit: 12 });
+  const [due, checks, distractors] = await Promise.all([
+    listDueVocabulary({ userId: params.userId, language: params.language, limit: 12 }),
+    // Quick checks are a bonus: a failure to pick them never blocks the lesson.
+    listPracticeCandidates({ userId: params.userId, language: params.language, limit: 6 }).catch(() => []),
+    listDistractorVocabulary(params.userId, params.language, 60).catch(() => []),
+  ]);
+  const dueIds = new Set(due.map((item) => item.id));
   return buildLessonPlan(params.content, {
+    checkWords: checks.filter((item) => !dueIds.has(item.id)).map(toCheckWord),
+    distractorWords: distractors.map(toCheckWord),
     language: params.language,
     lessonId: params.lesson.id,
     unitId: params.lesson.unitId,
@@ -429,6 +445,7 @@ async function alreadyCompleted(userId: string, attempt: LessonAttempt<unknown>)
     activity: null,
     words: state?.outcome?.words ?? [],
     reviewedCount: state?.outcome?.reviewedCount ?? 0,
+    knowledge: state?.outcome?.knowledge ?? EMPTY_KNOWLEDGE_SUMMARY,
     nextUnit: await nextUnitFor(userId, attempt.language, progress?.level ?? attempt.level),
   };
 }
@@ -480,7 +497,7 @@ export async function completeLesson(params: {
     return fail(400, "too_fast", "That was quicker than humanly possible — take your time.");
   }
 
-  const outcomes = graded.map((step) => ({ step, result: gradeStep(step, answers.get(step.id), language) }));
+  const outcomes = graded.map((step) => ({ step, answer: answers.get(step.id), result: gradeStep(step, answers.get(step.id), language) }));
   const correctCount = outcomes.filter((outcome) => outcome.result.correct).length;
 
   const missedKeys = new Set<string>();
@@ -513,6 +530,7 @@ export async function completeLesson(params: {
 
   // XP is recorded; the learning side effects below should not fail the response.
   const newKeys = new Set<string>();
+  let knowledge: KnowledgeSessionSummary = EMPTY_KNOWLEDGE_SUMMARY;
   const createdAt = now.toISOString();
   const collectNew = (items: Array<{ word: string; createdAt: string }>) => {
     for (const item of items) if (item.createdAt === createdAt) newKeys.add(normalizeVocabularyKey(item.word));
@@ -529,6 +547,7 @@ export async function completeLesson(params: {
       unitId: plan.unitId,
       tags: [plan.unitId],
       imageKey: word.picture?.key ?? null,
+      partOfSpeech: word.partOfSpeech,
     });
     if (missed.length > 0) {
       collectNew((await upsertVocabulary({ userId, language, source: "journey", items: missed.map(toInput), now })).items);
@@ -552,6 +571,10 @@ export async function completeLesson(params: {
       }
     }
 
+    // Every answer is credited to its words after the lesson's own words are in the deck.
+    const changes = await recordEvidence({ userId, language, source: "journey", drafts: attributeSession({ plan, outcomes }), now });
+    knowledge = summarizeChanges(changes);
+
     const mistakes = outcomes
       .filter((outcome) => !outcome.result.correct)
       .flatMap((outcome) =>
@@ -569,7 +592,7 @@ export async function completeLesson(params: {
 
   const words = wordsResult(plan, missedKeys, newKeys);
   try {
-    await saveFinalOutcome(userId, attemptId, { ...state, progress: finalProgress, outcome: { words, reviewedCount: reviewOutcomes.length } });
+    await saveFinalOutcome(userId, attemptId, { ...state, progress: finalProgress, outcome: { words, reviewedCount: reviewOutcomes.length, knowledge } });
   } catch (error) {
     console.error("[LESSON_COMPLETE_OUTCOME]", error);
   }
@@ -596,6 +619,7 @@ export async function completeLesson(params: {
       activity: completed.activity,
       words,
       reviewedCount: reviewOutcomes.length,
+      knowledge,
       nextUnit,
     },
   };
