@@ -1,10 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SpeakButton, VocabPicture } from "@/components/learn";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { useSpeech } from "@/hooks/use-speech";
+import { useReadAloud } from "@/hooks/use-read-aloud";
 import { getLanguageConfig } from "@/lib/language-config";
 import { cn } from "@/lib/utils";
 import type { IntroStep } from "@/lib/lesson/types";
@@ -16,14 +16,17 @@ import { PromptHeader } from "./prompt-header";
 export function IntroCard({ step, language, showRomanization }: { step: IntroStep; language: string; showRomanization: boolean }) {
   const { word } = step;
   const reduceMotion = usePrefersReducedMotion();
-  const { supported, speak } = useSpeech(language);
+  const { play } = useReadAloud(language);
   const rtl = Boolean(getLanguageConfig(language)?.rtl);
+  const autoPlayed = useRef<string | null>(null);
 
+  // Say the new word once when the card appears (after the learner's first tap the shared audio element
+  // is allowed to start on its own, also on iOS). If the browser refuses, the speaker button is right there.
   useEffect(() => {
-    if (supported && hasUserActivation()) {
-      speak(word.word);
-    }
-  }, [supported, speak, word.word]);
+    if (autoPlayed.current === step.id || !hasUserActivation()) return;
+    autoPlayed.current = step.id;
+    play({ text: word.word, romanization: word.romanization }, { auto: true });
+  }, [play, step.id, word.romanization, word.word]);
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -48,7 +51,7 @@ export function IntroCard({ step, language, showRomanization }: { step: IntroSte
             className="text-4xl font-extrabold text-indigo-700 sm:text-5xl"
             romanizationClassName="mt-1 text-base text-slate-500"
           />
-          <SpeakButton text={word.word} language={language} label={`Listen to ${word.word}`} />
+          <SpeakButton text={word.word} romanization={word.romanization} language={language} label={`Listen to ${word.word}`} />
         </div>
         <p className="mt-4 text-2xl font-bold">{word.translation}</p>
         {word.partOfSpeech && <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{word.partOfSpeech}</p>}
@@ -69,7 +72,13 @@ export function IntroCard({ step, language, showRomanization }: { step: IntroSte
                 />
                 {word.exampleTranslation && <p className="mt-1 text-sm text-slate-600">{word.exampleTranslation}</p>}
               </div>
-              <SpeakButton text={word.example} language={language} size="sm" label="Listen to the example" />
+              <SpeakButton
+                text={word.example}
+                romanization={word.exampleRomanization}
+                language={language}
+                size="sm"
+                label="Listen to the example"
+              />
             </div>
           </div>
         )}

@@ -96,7 +96,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
       if (graded.correct && !isRetry(playing.progress, step.id)) {
         const nextCombo = playing.progress.combo + 1;
         if (isComboMilestone(nextCombo)) setComboShown(nextCombo);
-      } else if (!graded.correct && !reduceMotion) {
+      } else if (!graded.correct && step.kind !== "match" && !reduceMotion) {
         void shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.4 } });
       }
     },
@@ -110,7 +110,8 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
       return;
     }
     if (result && answer) {
-      advance({ stepId: currentId, graded: true, correct: result.correct, answer, note: result.note });
+      // Matching is finished once all pairs are connected; it is never asked again.
+      advance({ stepId: currentId, graded: true, correct: result.correct, answer, note: result.note, requeue: step.kind !== "match" });
     }
   }, [advance, answer, currentId, result, step]);
 
@@ -217,7 +218,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
   }
 
   const variant = answer?.type === "choice" ? answer.variant : undefined;
-  const willRepeat = Boolean(result && !result.correct && retry < MAX_RETRIES);
+  const willRepeat = Boolean(result && !result.correct && step.kind !== "match" && retry < MAX_RETRIES);
   const footer = step.graded ? (
     result ? (
       <StepFeedback

@@ -124,6 +124,12 @@ export function isCurriculumUnitId(value: unknown): value is string {
   return typeof value === "string" && UNIT_BY_ID.has(value);
 }
 
+/** The unit after `unitId` on the path: the next one in its level, else the first of the next level. */
+export function getFollowingUnit(unitId: string): CurriculumUnit | null {
+  const index = CURRICULUM.findIndex((unit) => unit.id === unitId);
+  return index >= 0 ? (CURRICULUM[index + 1] ?? null) : null;
+}
+
 function toSet(ids: Iterable<string>) {
   return ids instanceof Set ? (ids as Set<string>) : new Set(ids);
 }

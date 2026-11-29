@@ -382,7 +382,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
                   audio={{
                     playing: audio.playingId === message.id,
                     loading: audio.loadingId === message.id,
-                    onToggle: () => audio.toggle(message.id, message.content),
+                    onToggle: () => audio.toggle(message.id, message.content, message.payload?.romanization ?? null),
                   }}
                   getSaveState={(item) => saveStates[normalizeVocabularyKey(item.word)] ?? "idle"}
                   onSaveWord={(item) => void saveWord(item, message.payload)}

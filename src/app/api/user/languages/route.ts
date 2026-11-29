@@ -2,8 +2,13 @@ import { NextResponse } from "next/server";
 import { jsonError, requireUser } from "@/lib/api-auth";
 import { ensureProgress, getUserById, toPublicUser, updateUser } from "@/lib/database";
 import { isSupportedLanguageCode } from "@/lib/language-config";
+import { scheduleLessonPreparation } from "@/lib/lesson/service";
+
+// Bounds the first lesson's preparation, which runs after the response.
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   try {
     const auth = await requireUser();
     if (!auth.ok) return auth.response;
@@ -33,6 +38,7 @@ export async function POST(req: Request) {
     });
 
     await ensureProgress(auth.userId, language, 1);
+    await scheduleLessonPreparation({ userId: auth.userId, language, startedAt }).catch((error) => console.error("[LANGUAGES_PREPARE]", error));
 
     return NextResponse.json(user ? toPublicUser(user) : null);
   } catch (error) {

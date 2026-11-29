@@ -190,35 +190,20 @@ export async function exchangeRealtimeSdp(
   return response.text();
 }
 
+
 // --- Speech generation ------------------------------------------------------------------------------
 
 /** Realtime PCM output: 16-bit little-endian mono at 24 kHz (the only rate the API produces). */
 const PCM_SAMPLE_RATE = 24_000;
 
-/** Wraps raw PCM16 mono samples in a WAV header so `<audio>` can play them. */
-export function encodePcm16Wav(pcm: Buffer, sampleRate = PCM_SAMPLE_RATE): Buffer {
-  const data = pcm.length % 2 === 0 ? pcm : pcm.subarray(0, pcm.length - 1);
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVE", 8, "ascii");
-  header.write("fmt ", 12, "ascii");
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(sampleRate * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36, "ascii");
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
-
 export class RealtimeSpeechError extends Error {
-  constructor(message: string) {
+  /** The API rejected the `reasoning` setting; the request can be repeated without it. */
+  readonly reasoningRejected: boolean;
+
+  constructor(message: string, reasoningRejected = false) {
     super(message);
     this.name = "RealtimeSpeechError";
+    this.reasoningRejected = reasoningRejected;
   }
 }
 
@@ -275,53 +260,53 @@ const connectWithWs: SpeechSocketFactory = async (url, headers, handlers) => {
 };
 
 export interface SynthesizeSpeechOptions {
-  text: string;
-  languageName: string;
-  slow?: boolean;
+  /** Complete instructions, text included (see `@/lib/speech/instructions`). */
+  instructions: string;
   timeoutMs?: number;
   connect?: SpeechSocketFactory;
 }
 
-export function buildSpeechInstructions(text: string, languageName: string, slow: boolean) {
-  return `You are the read-aloud voice of a language-learning app. Say exactly the following ${languageName} text, word for word, with natural native ${languageName} pronunciation${slow ? ", slowly and clearly" : ""}. Do not translate it, answer it, comment on it, or add anything before or after it.
-
-${text}`;
+export interface SynthesizedSpeech {
+  /** 16-bit mono PCM at 24 kHz. */
+  pcm: Buffer;
+  /** What the model reports it said, when it sends a transcript. */
+  transcript: string | null;
+  sampleRate: number;
 }
 
-/**
- * Speaks `text` with the speech model through a one-off Realtime WebSocket session and returns a WAV file.
- * Rejects with {@link RealtimeSpeechError} naming the model and the API's reason on any failure.
- */
-export function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<Buffer> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  const model = getSpeechModel();
-  if (!apiKey) {
-    return Promise.reject(new RealtimeSpeechError("OPENAI_API_KEY is not set"));
-  }
+/** Reasoning models read faster with the least reasoning; a model that rejects the setting is remembered. */
+const modelsWithoutReasoning = new Set<string>();
 
+function supportsReasoning(model: string) {
+  return /^gpt-realtime-2/.test(model) && !modelsWithoutReasoning.has(model);
+}
+
+function speakOnce(options: SynthesizeSpeechOptions, apiKey: string, model: string, withReasoning: boolean): Promise<SynthesizedSpeech> {
   const url = `${getApiBaseUrl().replace(/^http/, "ws")}/realtime?model=${encodeURIComponent(model)}`;
   const voice = resolveRealtimeVoice("OPENAI_TTS_VOICE");
   const format = { type: "audio/pcm" as const, rate: PCM_SAMPLE_RATE };
-  const instructions = buildSpeechInstructions(options.text, options.languageName, options.slow ?? false);
+  const timeoutMs = options.timeoutMs ?? 25_000;
 
-  return new Promise<Buffer>((resolve, reject) => {
+  return new Promise<SynthesizedSpeech>((resolve, reject) => {
     const chunks: Buffer[] = [];
+    let transcript = "";
+    let finalTranscript: string | null = null;
     let settled = false;
     let socket: SpeechSocket | null = null;
 
-    const finish = (error: string | null, audio?: Buffer) => {
+    const finish = (error: string | null, reasoningRejected = false) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       socket?.close();
       if (error) {
-        reject(new RealtimeSpeechError(`Speech with model "${model}" failed: ${error}`));
+        reject(new RealtimeSpeechError(`Speech with model "${model}" failed: ${error}`, reasoningRejected));
       } else {
-        resolve(audio!);
+        resolve({ pcm: Buffer.concat(chunks), transcript: (finalTranscript ?? transcript).trim() || null, sampleRate: PCM_SAMPLE_RATE });
       }
     };
 
-    const timer = setTimeout(() => finish(`no complete response after ${options.timeoutMs ?? 25_000} ms`), options.timeoutMs ?? 25_000);
+    const timer = setTimeout(() => finish(`no complete response after ${timeoutMs} ms`), timeoutMs);
 
     const send = (event: Record<string, unknown>) => {
       try {
@@ -336,6 +321,7 @@ export function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<Buff
         let event: {
           type?: string;
           delta?: string;
+          transcript?: string;
           error?: OpenAIErrorBody["error"];
           response?: { status?: string; status_details?: unknown };
         };
@@ -352,27 +338,30 @@ export function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<Buff
               session: {
                 type: "realtime",
                 output_modalities: ["audio"],
-                instructions,
-                audio: {
-                  input: { turn_detection: null },
-                  output: { format, voice, speed: options.slow ? 0.75 : 1 },
-                },
+                audio: { input: { turn_detection: null }, output: { format, voice } },
               },
             });
-            // No conversation context: the documented pattern for "say exactly this".
+            // Out of band with no input: the model hears nothing but these instructions.
             send({
               type: "response.create",
               response: {
                 conversation: "none",
                 input: [],
                 output_modalities: ["audio"],
-                instructions,
+                instructions: options.instructions,
                 audio: { output: { format, voice } },
+                ...(withReasoning ? { reasoning: { effort: "minimal" } } : {}),
               },
             });
             break;
           case "response.output_audio.delta":
             if (event.delta) chunks.push(Buffer.from(event.delta, "base64"));
+            break;
+          case "response.output_audio_transcript.delta":
+            if (event.delta) transcript += event.delta;
+            break;
+          case "response.output_audio_transcript.done":
+            if (typeof event.transcript === "string") finalTranscript = event.transcript;
             break;
           case "response.done": {
             const status = event.response?.status;
@@ -381,13 +370,16 @@ export function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<Buff
             } else if (chunks.length === 0) {
               finish("the response contained no audio");
             } else {
-              finish(null, encodePcm16Wav(Buffer.concat(chunks)));
+              finish(null);
             }
             break;
           }
-          case "error":
-            finish(describeErrorBody(event.error) || "error event without details");
+          case "error": {
+            const param = event.error?.param ?? "";
+            const rejected = withReasoning && (/reasoning/i.test(param) || /reasoning/i.test(event.error?.message ?? ""));
+            finish(describeErrorBody(event.error) || "error event without details", rejected);
             break;
+          }
         }
       },
       onError(message) {
@@ -406,4 +398,28 @@ export function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<Buff
       })
       .catch((error: unknown) => finish(error instanceof Error ? error.message : String(error)));
   });
+}
+
+/**
+ * Speaks the instructions' text with the speech model through a one-off Realtime WebSocket session and
+ * returns the raw PCM with the model's transcript. Rejects with {@link RealtimeSpeechError} naming the
+ * model and the API's reason on any failure.
+ */
+export async function synthesizeSpeech(options: SynthesizeSpeechOptions): Promise<SynthesizedSpeech> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const model = getSpeechModel();
+  if (!apiKey) {
+    throw new RealtimeSpeechError("OPENAI_API_KEY is not set");
+  }
+
+  const withReasoning = supportsReasoning(model);
+  try {
+    return await speakOnce(options, apiKey, model, withReasoning);
+  } catch (error) {
+    if (withReasoning && error instanceof RealtimeSpeechError && error.reasoningRejected) {
+      modelsWithoutReasoning.add(model);
+      return speakOnce(options, apiKey, model, false);
+    }
+    throw error;
+  }
 }

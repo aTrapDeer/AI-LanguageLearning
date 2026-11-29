@@ -203,6 +203,41 @@ const NEW_TABLES = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // Generated read-aloud audio, one row per (language, text, reading aid, voice version), shared by
+  // every learner. clip_key is a hash of those parts; the rest is kept for diagnosis.
+  `CREATE TABLE IF NOT EXISTS speech_clips (
+    id TEXT PRIMARY KEY,
+    clip_key TEXT NOT NULL UNIQUE,
+    language TEXT NOT NULL,
+    text TEXT NOT NULL,
+    romanization TEXT,
+    voice_version TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'ready', 'failed')),
+    mime_type TEXT,
+    data BLOB,
+    byte_size INTEGER,
+    duration_ms INTEGER,
+    transcript TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    claimed_at TEXT,
+    retry_after TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  // At most one lesson generation in flight per (language, unit), so concurrent triggers share it.
+  `CREATE TABLE IF NOT EXISTS lesson_generations (
+    language TEXT NOT NULL,
+    unit_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'done', 'failed')),
+    lesson_id TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    claimed_at TEXT,
+    retry_after TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (language, unit_id)
+  )`,
 ];
 
 /** Columns added to tables that already exist in production. */
@@ -327,4 +362,6 @@ export const DATABASE_TABLES = [
   "mistakes",
   "ai_usage",
   "concept_images",
+  "speech_clips",
+  "lesson_generations",
 ] as const;

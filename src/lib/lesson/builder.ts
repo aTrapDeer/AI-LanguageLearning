@@ -238,6 +238,7 @@ function matchStep(words: PlanWord[], rng: Rng): Draft<MatchStep> | null {
 
   const pairs = chosen.map((word, index) => ({
     id: `p${index + 1}`,
+    key: word.key,
     target: { text: word.word, romanization: word.romanization },
     english: word.translation,
   }));

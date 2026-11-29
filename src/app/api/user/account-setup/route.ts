@@ -4,6 +4,10 @@ import { jsonError, requireUser } from "@/lib/api-auth";
 import { completeAccountSetup, toPublicUser } from "@/lib/database";
 import { SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
 import { ONBOARDING_PROFICIENCY_OPTIONS } from "@/lib/levels";
+import { scheduleLessonPreparation } from "@/lib/lesson/service";
+
+// Bounds the first lessons' preparation, which runs after the response.
+export const maxDuration = 60;
 
 const ONBOARDING_CHOICES = ONBOARDING_PROFICIENCY_OPTIONS.map((option) => option.choice) as [string, ...string[]];
 
@@ -16,6 +20,7 @@ const AccountSetupSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   try {
     const auth = await requireUser();
     if (!auth.ok) return auth.response;
@@ -39,6 +44,13 @@ export async function POST(req: Request) {
 
     if (!user) {
       return jsonError(404, "User not found");
+    }
+
+    // Get each new language's first lesson at the chosen level ready while the learner looks around.
+    // They run side by side within this request's time limit, the active language first.
+    const ordered = [...learningLanguages].sort((a, b) => Number(b === user.activeLanguage) - Number(a === user.activeLanguage));
+    for (const language of ordered.slice(0, 3)) {
+      await scheduleLessonPreparation({ userId: auth.userId, language, startedAt }).catch((error) => console.error("[ACCOUNT_SETUP_PREPARE]", error));
     }
 
     return NextResponse.json({ success: true, user: toPublicUser(user) });

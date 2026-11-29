@@ -29,31 +29,48 @@ function gradeChoice(step: Pick<ChoiceStep, "options" | "answerId">, optionId: s
   return optionId === step.answerId ? right(expected, chosen.text) : wrong(expected, chosen.text);
 }
 
+/** Most taps a matching answer may report (the client sends every tap; a few dozen is already a lot). */
+const MAX_MATCH_ATTEMPTS = 200;
+
+/**
+ * Matching is complete once every pair is connected; a wrong tap only costs the first-try score. It is
+ * correct when there were no wrong taps; otherwise the distinct mix-ups are returned so they can be
+ * recorded. An answer that names a tile the step does not have is rejected outright.
+ */
 function gradeMatch(step: MatchStep, attempts: Array<[string, string]>): GradeResult {
   const expected = step.pairs.map((pair) => `${pair.target.text} = ${pair.english}`).join(", ");
-  const ids = new Set(step.pairs.map((pair) => pair.id));
-  const matched = new Set<string>();
-  let firstMiss: [string, string] | null = null;
+  const byId = new Map(step.pairs.map((pair) => [pair.id, pair]));
+  if (attempts.length > MAX_MATCH_ATTEMPTS) {
+    return wrong(expected, "");
+  }
 
-  for (const attempt of attempts.slice(0, 50)) {
-    if (!Array.isArray(attempt) || attempt.length !== 2) {
-      continue;
+  const matched = new Set<string>();
+  const mixups: Array<[string, string]> = [];
+  const seen = new Set<string>();
+  for (const attempt of attempts) {
+    if (!Array.isArray(attempt) || attempt.length !== 2 || typeof attempt[0] !== "string" || typeof attempt[1] !== "string") {
+      return wrong(expected, "");
     }
     const [targetId, englishId] = attempt;
-    if (targetId === englishId && ids.has(targetId)) {
+    if (!byId.has(targetId) || !byId.has(englishId)) {
+      return wrong(expected, "");
+    }
+    if (targetId === englishId) {
       matched.add(targetId);
-    } else if (!firstMiss) {
-      firstMiss = [targetId, englishId];
+    } else if (!matched.has(targetId) && !matched.has(englishId) && !seen.has(`${targetId}|${englishId}`)) {
+      seen.add(`${targetId}|${englishId}`);
+      mixups.push([targetId, englishId]);
     }
   }
 
-  if (firstMiss) {
-    const target = step.pairs.find((pair) => pair.id === firstMiss?.[0]);
-    const english = step.pairs.find((pair) => pair.id === firstMiss?.[1]);
-    return wrong(expected, target && english ? `${target.target.text} = ${english.english}` : "");
+  if (matched.size !== byId.size) {
+    return wrong(expected, "");
   }
-
-  return matched.size === ids.size ? right(expected, expected) : wrong(expected, "");
+  if (mixups.length > 0) {
+    const given = mixups.map(([targetId, englishId]) => `${byId.get(targetId)!.target.text} = ${byId.get(englishId)!.english}`).join(", ");
+    return { ...wrong(expected, given), mixups };
+  }
+  return right(expected, expected);
 }
 
 function gradeBuild(step: BuildStep, tileIds: string[], language: string): GradeResult {

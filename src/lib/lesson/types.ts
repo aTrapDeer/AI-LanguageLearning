@@ -105,6 +105,8 @@ export interface ListenStep extends GradedBase {
 
 export interface MatchPair {
   id: string;
+  /** The PlanWord key of the pair's word (absent in plans built before it was recorded). */
+  key?: string;
   target: TargetText;
   english: string;
 }
@@ -185,6 +187,8 @@ export interface GradeResult {
   expected: string;
   /** What the learner gave, as text (for mistake records). */
   given: string;
+  /** Matching only: the wrong taps, as [target pair id, English pair id], each pair of words once. */
+  mixups?: Array<[string, string]>;
 }
 
 export function isGradedStep(step: LessonStep): step is GradedStep {

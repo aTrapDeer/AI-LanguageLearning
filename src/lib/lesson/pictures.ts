@@ -66,9 +66,9 @@ export function attachPictureUrls(plan: LessonPlan, urls: Map<string, string>): 
 }
 
 /**
- * Makes sure the plan's pictures exist or are on their way, then returns the plan with URLs. A newly
- * generated lesson waits briefly so its first learner usually sees the pictures; a pooled or resumed
- * one only fills in what is missing in the background. Never throws.
+ * Makes sure the plan's pictures exist or are on their way, then returns the plan with URLs (a pending
+ * picture's URL answers 202 until it is ready). Only a newly generated lesson may wait, and only if
+ * LESSON_IMAGES_WAIT_MS is set (default 0). Never throws.
  */
 export async function preparePlanPictures(params: {
   userId: string;

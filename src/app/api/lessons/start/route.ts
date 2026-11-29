@@ -5,6 +5,7 @@ import { readJson, respond, serverError } from "../respond";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+// Also bounds the background work after the response: the lesson's clips and the next unit.
 export const maxDuration = 60;
 
 /**
@@ -13,6 +14,7 @@ export const maxDuration = 60;
  * starter lesson. `unitId` defaults to the next unit of the learner's level.
  */
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   try {
     const auth = await requireUser();
     if (!auth.ok) return auth.response;
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
       return jsonError(400, "Invalid unit", { code: "invalid_request" });
     }
 
-    return respond(await startLesson({ userId: auth.userId, language, unitId }));
+    return respond(await startLesson({ userId: auth.userId, language, unitId, startedAt }));
   } catch (error) {
     return serverError("[LESSON_START]", error);
   }

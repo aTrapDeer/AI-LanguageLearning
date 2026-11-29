@@ -89,7 +89,10 @@ describe("learn UI primitives", () => {
     expect(html).toContain("Review mistakes");
   });
 
-  it("SpeakButton renders nothing without a matching voice", () => {
-    expect(renderToStaticMarkup(<SpeakButton text="Hallo" language="de" />)).toBe("");
+  it("SpeakButton offers the generated voice even without a device voice, and nothing for empty text", () => {
+    const html = renderToStaticMarkup(<SpeakButton text="Hallo" language="de" label="Listen to Hallo" />);
+    expect(html).toContain('aria-label="Listen to Hallo"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(renderToStaticMarkup(<SpeakButton text="  " language="de" />)).toBe("");
   });
 });

@@ -337,12 +337,37 @@ describe("grader", () => {
     expect(gradeTyped({ answer: "die Katze", accepted: [] }, "Katze", "de")).toMatchObject({ correct: false, note: "article" });
   });
 
-  it("grades matching on every attempt, not just the end state", () => {
+  it("grades matching on every tap and reports each pair of words that was mixed up", () => {
     const step = plan("de").steps.find((candidate): candidate is MatchStep => candidate.kind === "match")!;
     const perfect = step.pairs.map((pair) => [pair.id, pair.id] as [string, string]);
-    expect(gradeStep(step, { type: "match", attempts: perfect }, "de").correct).toBe(true);
-    expect(gradeStep(step, { type: "match", attempts: [["p1", "p2"], ...perfect] }, "de").correct).toBe(false);
-    expect(gradeStep(step, { type: "match", attempts: perfect.slice(1) }, "de").correct).toBe(false);
+    const clean = gradeStep(step, { type: "match", attempts: perfect }, "de");
+    expect(clean).toMatchObject({ correct: true });
+    expect(clean.mixups).toBeUndefined();
+
+    // Two wrong taps (one repeated) before finishing: not first-try correct, the distinct mix-ups named.
+    const slips = gradeStep(step, { type: "match", attempts: [["p1", "p2"], ["p1", "p2"], ["p3", "p1"], ...perfect] }, "de");
+    expect(slips.correct).toBe(false);
+    expect(slips.mixups).toEqual([
+      ["p1", "p2"],
+      ["p3", "p1"],
+    ]);
+    const byId = new Map(step.pairs.map((pair) => [pair.id, pair]));
+    expect(slips.given).toBe(`${byId.get("p1")!.target.text} = ${byId.get("p2")!.english}, ${byId.get("p3")!.target.text} = ${byId.get("p1")!.english}`);
+
+    // Unfinished, or naming a tile the step does not have: invalid, with nothing to record.
+    expect(gradeStep(step, { type: "match", attempts: perfect.slice(1) }, "de")).toMatchObject({ correct: false, given: "" });
+    const forged = gradeStep(step, { type: "match", attempts: [["p1", "p99"], ...perfect] }, "de");
+    expect(forged).toMatchObject({ correct: false, given: "" });
+    expect(forged.mixups).toBeUndefined();
+    expect(gradeStep(step, { type: "match", attempts: Array.from({ length: 201 }, () => ["p1", "p2"] as [string, string]) }, "de").correct).toBe(false);
+  });
+
+  it("records each match pair's word key", () => {
+    const built = plan("de");
+    const step = built.steps.find((candidate): candidate is MatchStep => candidate.kind === "match")!;
+    for (const pair of step.pairs) {
+      expect(built.newWords.find((word) => word.key === pair.key)?.word).toBe(pair.target.text);
+    }
   });
 
   it("rejects unknown or duplicated tiles and wrong answer types", () => {
@@ -409,6 +434,22 @@ describe("lesson session", () => {
       progress = applyStepOutcome(progress, { stepId: progress.queue[0], graded: true, correct: false, answer: { type: "choice", optionId: "o1" } });
     }
     expect(isFinished(progress)).toBe(true);
+  });
+
+  it("finishes a matching step with slips for good: scored as missed, never re-queued, combo kept", () => {
+    const match = lesson.steps.find((step): step is MatchStep => step.kind === "match")!;
+    const single: Pick<LessonPlan, "steps"> = { steps: [lesson.steps.find((step) => step.graded && step.kind !== "match")!, match] };
+    let progress = createInitialProgress(single);
+    progress = applyStepOutcome(progress, { stepId: progress.queue[0], graded: true, correct: true, answer: { type: "choice", optionId: "o1" } });
+    expect(progress.combo).toBe(1);
+
+    const answer: LessonAnswer = { type: "match", attempts: [["p1", "p2"], ...match.pairs.map((pair) => [pair.id, pair.id] as [string, string])] };
+    progress = applyStepOutcome(progress, { stepId: match.id, graded: true, correct: false, answer, requeue: false });
+    expect(isFinished(progress)).toBe(true);
+    expect(progress.retries[match.id]).toBeUndefined();
+    expect(progress.results[match.id]).toEqual({ correct: false, answer, note: null });
+    expect(progress.combo).toBe(1);
+    expect(firstTryStats(single, progress)).toMatchObject({ correct: 1, total: 2 });
   });
 
   it("ignores outcomes for anything but the current step", () => {

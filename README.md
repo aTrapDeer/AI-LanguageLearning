@@ -16,8 +16,17 @@ Languages: German, Brazilian Portuguese, Chinese (Mandarin), Norwegian, Korean a
   small text-free illustration on their intro card, on "How do you say this?" questions and on the answer
   side of review cards. Each picture is generated once per English concept with the OpenAI Images API,
   stored as a ~512 px WebP in the database and shared by every learner and language ("der Apfel",
-  "a maçã" and "苹果" all use one "apple" picture). Lessons never wait more than a few seconds for them
-  and work the same without them.
+  "a maçã" and "苹果" all use one "apple" picture). Lessons never wait for them and work the same
+  without them.
+- **Native-speaker audio** – every word, example and sentence in lessons and review, and every tutor reply,
+  is read by a generated voice in the language's standard accent (Brazilian Portuguese, Bokmål, Mandarin,
+  Modern Standard Arabic, standard German, Seoul Korean). Each clip is generated once with the OpenAI
+  Realtime API, checked (length and transcript), stored as a small MP3 (48 kbit/s, ~6 KB per second) and
+  shared by every learner; slow playback slows the same clip. The device's own voice is only a fallback.
+- **Lessons ready before you open them** – the next lesson (and its pictures and audio) is prepared in the
+  background when you finish a lesson, start one, set up a language, or see "Continue" on the dashboard or
+  path. Lessons never wait for pictures; a first-ever lesson for a unit shows what it will teach while it
+  is written, and joins a preparation that is already running instead of starting another.
 - **Review** (`/flashcards`) – spaced repetition over your own words (Again / Hard / Good / Easy), plus a
   "My words" view to search, add and remove vocabulary.
 - **Chat tutor** (`/learn/<language>`) – remembers the conversation, adapts to your level and current unit,
@@ -69,6 +78,7 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Run the Vitest suite once (`npm run test:watch` to watch) |
 | `npm run db:init` | Create/migrate the database schema and print table counts |
+| `npm run lessons:seed -- [--languages=de,pt-BR] [--levels=1-2] [--units=id,…] [--limit=N] [--dry-run] [--no-media]` | Pre-build the shared lesson pool (lessons, pictures, audio) from `.env.local`; safe to re-run, only what is missing is generated |
 
 ## Notes
 
@@ -82,13 +92,21 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
   `OPENAI_TRANSCRIPTION_MODEL`, `OPENAI_IMAGE_MODEL` and the `OPENAI_REALTIME_*` variables (defaults in
   `.env.example`). A value OpenAI lists as deprecated or shut down is swapped for its successor with a
   warning in the server log, so an old deployment setting can't keep the app on a retired model.
-- The listen button (`/api/tts`) reads text aloud through a short Realtime API session
-  (`gpt-realtime-2.1-mini`) and returns WAV audio, because every model on OpenAI's speech endpoint is
-  being retired.
+- Read-aloud clips (`GET /api/speech?l=&t=&r=&v=`) are generated through a short Realtime API session
+  (`gpt-realtime-2.1-mini`, because every model on OpenAI's speech endpoint is being retired), keyed by
+  language, normalised text, reading aid (Pinyin etc.) and voice, and stored in `speech_clips`. Stored
+  clips are served with immutable caching and byte ranges; a missing clip is generated only for text the
+  app showed that learner (a pooled lesson, their own words, their tutor replies) and counts against the
+  `speech` quota. A failed clip is retried after a back-off (5 minutes, doubling, at most 12 hours).
+  Configuration: `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE`, `LESSON_AUDIO_PREPARE`, `LESSON_AUDIO_CONCURRENCY`,
+  `SPEECH_TRANSCRIPT_CHECK` (see `.env.example`).
+- Lesson preparation (`POST /api/lessons/prepare`, and after starting, completing or setting up a
+  language) runs after the response within the route's 60-second limit; `lesson_generations` makes sure
+  only one generation per unit runs at a time (a crashed one is taken over after 90 seconds).
 - Vocabulary pictures: `LESSON_IMAGES=off` turns them off completely (nothing generated or shown). By
-  default a newly generated lesson starts up to `LESSON_IMAGES_PER_LESSON` (4) pictures and waits at
-  most `LESSON_IMAGES_WAIT_MS` (10000) for them; the rest finish in the background and later lessons fill
-  in what is missing. Requests use `OPENAI_IMAGE_MODEL` (`gpt-image-2.6-flare`), `OPENAI_IMAGE_QUALITY`
+  default a lesson starts up to `LESSON_IMAGES_PER_LESSON` (4) pictures and does not wait for them
+  (`LESSON_IMAGES_WAIT_MS`, default 0); they appear as they finish and later lessons fill in what is
+  missing. Requests use `OPENAI_IMAGE_MODEL` (`gpt-image-2.6-flare`), `OPENAI_IMAGE_QUALITY`
   (`low`) and `OPENAI_IMAGE_SIZE` (`1024x1024`); `OPENAI_IMAGE_COMPLEXITY` defaults to `low` for 2.6 models (`off` disables it). A failed
   picture is retried later with back-off (10 minutes, doubling, at most daily).
 

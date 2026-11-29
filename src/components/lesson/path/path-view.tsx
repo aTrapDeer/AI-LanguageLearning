@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrandBackground } from "@/components/learn";
 import { useLearnSummary } from "@/hooks/use-learn-summary";
+import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { getSupportedLanguageName } from "@/lib/language-config";
 import type { PathResponse, PathUnit } from "@/lib/lesson/api-types";
 import { PathHeader } from "./path-header";
@@ -55,6 +56,8 @@ export function PathView({ language, notice }: { language: string; notice?: stri
   const { path, error: pathError } = usePath(language, viewLevel);
   const units = useMemo(() => path?.units ?? [], [path]);
   const current = useMemo(() => pickCurrent(units), [units]);
+  // The "Continue"/"Start" stop on the path: have its lesson ready before the learner taps it.
+  usePrepareLesson(language, current && !current.completed ? current.id : null, Boolean(path?.hasProgress));
   const selected = units.find((unit) => unit.id === selectedId) ?? current ?? units[0] ?? null;
 
   useEffect(() => setSelectedId(null), [viewLevel]);
