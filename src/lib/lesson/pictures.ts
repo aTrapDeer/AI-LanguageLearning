@@ -1,3 +1,4 @@
+import { cleanPictureDescription } from "@/lib/images/concept";
 import { ensurePictures, findPictureUrls, pictureWaitMs, type PictureDeps, type PictureRequest } from "@/lib/images/service";
 import type { ChoiceStep, LessonPlan, LessonStep, PlanPicture } from "./types";
 
@@ -19,7 +20,7 @@ export function planPictureRequests(plan: LessonPlan): PictureRequest[] {
     }
   }
   return plan.newWords
-    .flatMap((word) => (word.picture?.key && word.picture.description ? [{ key: word.key, picture: word.picture }] : []))
+    .flatMap((word) => (word.picture?.key && cleanPictureDescription(word.picture.description) ? [{ key: word.key, picture: word.picture }] : []))
     .map((entry, index) => ({ ...entry, order: (rank.get(entry.key) ?? 2) * 100 + index }))
     .sort((a, b) => a.order - b.order)
     .map(({ picture }) => ({ key: picture.key, description: picture.description }));
@@ -39,7 +40,8 @@ function pictureKeys(plan: LessonPlan): string[] {
 }
 
 function withUrl(picture: PlanPicture | null | undefined, urls: Map<string, string>): PlanPicture | null {
-  if (!picture) return null;
+  // A plan saved before placeholder descriptions were rejected may still carry one.
+  if (!picture || !cleanPictureDescription(picture.description)) return null;
   return { ...picture, url: urls.get(picture.key) ?? null };
 }
 

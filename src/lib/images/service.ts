@@ -8,7 +8,7 @@ import {
   releaseConceptImage,
 } from "@/lib/db/images";
 import { getImageModel, isOpenAIConfigured } from "@/lib/openai";
-import { conceptImageUrl } from "./concept";
+import { cleanPictureDescription, conceptImageUrl } from "./concept";
 import { describeImageError, normalisePicture, requestPicture } from "./generate";
 
 /**
@@ -172,7 +172,8 @@ export async function findPictureUrls(conceptKeys: Array<string | null | undefin
     const rows = await findConceptImages(keys);
     const urls = new Map<string, string>();
     for (const [key, row] of rows) {
-      if (row.status !== "failed") urls.set(key, conceptImageUrl(row.id));
+      // Pictures drawn from a placeholder description ("none", "n/a") stay stored but are never shown.
+      if (row.status !== "failed" && cleanPictureDescription(row.description)) urls.set(key, conceptImageUrl(row.id));
     }
     return urls;
   } catch (error) {

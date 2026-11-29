@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cleanPictureDescription, conceptKeyFor } from "@/lib/images/concept";
+import { conceptKeyFor, usablePictureDescription } from "@/lib/images/concept";
 import { GENERATED_TAG_KINDS, validateSentenceTags, type SentenceTag } from "@/lib/knowledge/lemma";
 import { getLanguageConfig } from "@/lib/language-config";
 import { collapseSpaces, isInTargetScript, isLatinText, normalizeForCompare, tokenizeSentence } from "./text";
@@ -196,17 +196,18 @@ export function validateLessonContent(raw: unknown, language: string): ContentVa
 
     seenWords.add(wordKey);
     seenMeanings.add(meaningKey);
+    const partOfSpeech = clean(item.partOfSpeech, 30)?.toLowerCase() ?? "phrase";
     vocabulary.push({
       word,
       translation,
       romanization: cleanRomanization(item.romanization, needsRomanization),
-      partOfSpeech: clean(item.partOfSpeech, 30)?.toLowerCase() ?? "phrase",
+      partOfSpeech,
       alternatives,
       example: exampleOk ? example : null,
       exampleTranslation,
       exampleRomanization: exampleOk ? cleanRomanization(item.exampleRomanization, needsRomanization) : null,
       // A picture needs a concept to be shared under; without one the description is useless.
-      picture: conceptKeyFor(translation) ? cleanPictureDescription(item.picture) : null,
+      picture: conceptKeyFor(translation) ? usablePictureDescription(item.picture, partOfSpeech) : null,
     });
 
     if (vocabulary.length >= MAX_VOCABULARY) {

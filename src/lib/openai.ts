@@ -338,6 +338,33 @@ function stripCodeFence(raw: string) {
 }
 
 /**
+ * The SDK helper writes an optional value as `{ type: "string", nullable: true }`. Structured outputs
+ * document optional values as a union with null (`type: ["string", "null"]`); written the other way a
+ * model can be left unable to answer null and fills the field with a made-up string instead.
+ */
+export function withNullUnions(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withNullUnions);
+  if (!schema || typeof schema !== "object") return schema;
+
+  const source = schema as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (key !== "nullable") result[key] = withNullUnions(value);
+  }
+  if (source.nullable === true) {
+    if (typeof result.type === "string") {
+      result.type = [result.type, "null"];
+    } else if (Array.isArray(result.type) && !result.type.includes("null")) {
+      result.type = [...result.type, "null"];
+    }
+    if (Array.isArray(result.enum) && !result.enum.includes(null)) {
+      result.enum = [...result.enum, null];
+    }
+  }
+  return result;
+}
+
+/**
  * Calls Chat Completions with structured output, validates the reply with `schema`, and retries once
  * (feeding the validation errors back to the model) when the output is not valid.
  * Throws {@link StructuredOutputError} on every failure path.
@@ -360,7 +387,10 @@ export async function generateJson<T>(options: GenerateJsonOptions<T>): Promise<
   if (strict) {
     try {
       const format = zodResponseFormat(options.schema as ZodType, options.schemaName);
-      responseFormat = { type: "json_schema", json_schema: format.json_schema };
+      responseFormat = {
+        type: "json_schema",
+        json_schema: { ...format.json_schema, schema: withNullUnions(format.json_schema.schema) as Record<string, unknown> },
+      };
     } catch (error) {
       throw new StructuredOutputError("config", `Schema "${options.schemaName}" is not strict-compatible`, {
         attempts: 0,

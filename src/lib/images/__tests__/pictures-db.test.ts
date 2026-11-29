@@ -327,7 +327,8 @@ describe("pictures through lessons and review", () => {
     return {
       ...base,
       vocabulary: base.vocabulary.map((item) =>
-        item.translation === "please" ? { ...item, picture: "a hand politely offering a cup of coffee" } : item
+        // Marked as a noun because only drawable word types keep a picture.
+        item.translation === "please" ? { ...item, picture: "a hand politely offering a cup of coffee", partOfSpeech: "noun" } : item
       ),
     };
   }
