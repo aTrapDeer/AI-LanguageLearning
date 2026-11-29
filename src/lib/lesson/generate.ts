@@ -38,7 +38,8 @@ export async function generateLessonContent(params: { userId: string | null; lan
       system: prompt.system,
       user: prompt.user,
       temperature: 0.7,
-      maxTokens: 3000,
+      // Word tags roughly double the reply.
+      maxTokens: 6000,
     });
 
     const validation = validateLessonContent(raw, language);

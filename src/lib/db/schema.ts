@@ -1,5 +1,8 @@
 import type { Client } from "@libsql/client";
 import { normalizeVocabularyKey } from "../exercise-text";
+import { lemmaKey } from "../knowledge/lemma";
+import { KNOWN_MIN_STRONG_DAYS } from "../knowledge/rules";
+import { MATURE_INTERVAL_DAYS, YOUNG_INTERVAL_DAYS } from "../srs";
 
 /**
  * Schema is additive only: production already has users/progress rows. New columns are added with
@@ -225,6 +228,53 @@ const NEW_TABLES = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // Smart practice runs, one row per session (plan, progress and result in `state`/`result`).
+  `CREATE TABLE IF NOT EXISTS practice_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'completed')),
+    state TEXT,
+    correct_count INTEGER NOT NULL DEFAULT 0,
+    total_count INTEGER NOT NULL DEFAULT 0,
+    xp_awarded INTEGER NOT NULL DEFAULT 0,
+    result TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    completed_at TEXT,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`,
+  // Sentences any learner's practice may reuse: every pooled lesson sentence plus generated practice
+  // sentences. Shared, not user data. lemma_keys is "|key|key|" for LIKE lookups by word.
+  `CREATE TABLE IF NOT EXISTS practice_sentences (
+    id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    translation TEXT NOT NULL,
+    romanization TEXT,
+    words TEXT NOT NULL DEFAULT '[]',
+    tags TEXT,
+    lemma_keys TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL CHECK (source IN ('lesson', 'generated')),
+    lesson_id TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(language, text)
+  )`,
+  // At most one practice-sentence generation in flight per (language, word), so learners with the same
+  // gaps share it instead of paying twice.
+  `CREATE TABLE IF NOT EXISTS practice_generations (
+    language TEXT NOT NULL,
+    lemma_key TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'done', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    claimed_at TEXT,
+    retry_after TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (language, lemma_key)
+  )`,
   // At most one lesson generation in flight per (language, unit), so concurrent triggers share it.
   `CREATE TABLE IF NOT EXISTS lesson_generations (
     language TEXT NOT NULL,
@@ -256,6 +306,28 @@ const ADDED_COLUMNS: Array<{ table: string; column: string; definition: string }
   { table: "learning", column: "last_reviewed_at", definition: "TEXT" },
   /** concept_images.concept_key of the word's picture, when it has one. */
   { table: "learning", column: "image_key", definition: "TEXT" },
+  /**
+   * Word knowledge (see src/lib/knowledge/rules.ts). in_deck = 0: met only inside sentences — tracked,
+   * but not a review card until it is checked on its own or formally introduced.
+   */
+  { table: "learning", column: "in_deck", definition: "INTEGER NOT NULL DEFAULT 1" },
+  /** Dictionary-form key (no article, comparison-normal) so "gatos" in a sentence finds "o gato". */
+  { table: "learning", column: "lemma_key", definition: "TEXT" },
+  { table: "learning", column: "part_of_speech", definition: "TEXT" },
+  /** Status from evidence (unverified | learning | known), before fading; NULL until backfilled. */
+  { table: "learning", column: "knowledge", definition: "TEXT" },
+  { table: "learning", column: "context_correct", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "context_wrong", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "recognition_correct", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "recognition_wrong", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "recall_correct", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "recall_wrong", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "strong_days", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "learning", column: "strong_at", definition: "TEXT" },
+  { table: "learning", column: "last_recall_at", definition: "TEXT" },
+  { table: "learning", column: "last_miss_at", definition: "TEXT" },
+  { table: "learning", column: "last_seen_at", definition: "TEXT" },
+  { table: "daily_activity", column: "practice_sessions", definition: "INTEGER NOT NULL DEFAULT 0" },
 ];
 
 const INDEXES = [
@@ -271,6 +343,9 @@ const INDEXES = [
   `CREATE INDEX IF NOT EXISTS idx_chat_sessions_user_language ON chat_sessions(user_id, language, updated_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_mistakes_user_language ON mistakes(user_id, language, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_learning_lemma ON learning(user_id, language, lemma_key)`,
+  `CREATE INDEX IF NOT EXISTS idx_practice_sessions_user ON practice_sessions(user_id, language, status, updated_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_practice_sentences_language ON practice_sentences(language, level)`,
 ];
 
 async function getColumnNames(client: Client, table: string) {
@@ -338,11 +413,52 @@ async function backfillNormalizedWords(client: Client) {
   }
 }
 
+/**
+ * Gives words from before knowledge tracking a starting point from their review history: reviewed
+ * words count their review results as recognition answers; a word the schedule has pushed to a young
+ * interval counts as one spaced correct recall and a mature one as two (known); a word being relearned
+ * after a lapse has an open miss; a never-reviewed lesson word passed the lesson's recognition
+ * exercises; other never-tested words stay unverified. Runs once per row (knowledge IS NULL).
+ */
+async function backfillKnowledge(client: Client) {
+  const reviewed = "(success_count + failure_count) > 0";
+  const strongDays = `CASE WHEN success_count > 0 AND interval_days >= ${MATURE_INTERVAL_DAYS} THEN ${KNOWN_MIN_STRONG_DAYS}
+      WHEN success_count > 0 AND interval_days >= ${YOUNG_INTERVAL_DAYS} THEN 1 ELSE 0 END`;
+  const lastReviewed = "COALESCE(last_reviewed_at, last_recalled, updated_at)";
+  await client.execute(`UPDATE learning SET
+      recognition_correct = CASE WHEN ${reviewed} THEN success_count WHEN source = 'journey' THEN 1 ELSE 0 END,
+      recognition_wrong = CASE WHEN ${reviewed} THEN failure_count ELSE 0 END,
+      strong_days = ${strongDays},
+      strong_at = CASE WHEN success_count > 0 AND interval_days >= ${YOUNG_INTERVAL_DAYS} THEN ${lastReviewed} ELSE NULL END,
+      last_recall_at = CASE WHEN success_count > 0 AND interval_days >= ${YOUNG_INTERVAL_DAYS} THEN ${lastReviewed} ELSE NULL END,
+      last_miss_at = CASE WHEN failure_count > 0 AND interval_days = 0 THEN ${lastReviewed} ELSE NULL END,
+      last_seen_at = CASE WHEN ${reviewed} THEN ${lastReviewed} ELSE NULL END,
+      knowledge = CASE
+        WHEN success_count > 0 AND interval_days >= ${MATURE_INTERVAL_DAYS} THEN 'known'
+        WHEN ${reviewed} OR source = 'journey' THEN 'learning'
+        ELSE 'unverified' END
+    WHERE knowledge IS NULL`);
+}
+
+/** Fills learning.lemma_key for rows written before the column existed. */
+async function backfillLemmaKeys(client: Client) {
+  const result = await client.execute("SELECT id, language, word FROM learning WHERE lemma_key IS NULL");
+  const statements = result.rows.map((row) => {
+    const record = row as Record<string, unknown>;
+    return { sql: "UPDATE learning SET lemma_key = ? WHERE id = ?", args: [lemmaKey(String(record.word ?? ""), String(record.language ?? "")), String(record.id)] };
+  });
+  for (let index = 0; index < statements.length; index += 200) {
+    await client.batch(statements.slice(index, index + 200), "write");
+  }
+}
+
 export async function migrateSchema(client: Client): Promise<void> {
   // Batched to keep cold starts against a remote database to a handful of round-trips.
   await client.batch([...BASE_TABLES, ...NEW_TABLES], "write");
   await addMissingColumns(client);
   await backfillNormalizedWords(client);
+  await backfillKnowledge(client);
+  await backfillLemmaKeys(client);
   await client.batch(INDEXES, "write");
 }
 
@@ -364,4 +480,7 @@ export const DATABASE_TABLES = [
   "concept_images",
   "speech_clips",
   "lesson_generations",
+  "practice_sessions",
+  "practice_sentences",
+  "practice_generations",
 ] as const;
