@@ -6,6 +6,7 @@ import {
   DEFAULT_MODELS,
   describeOpenAIError,
   generateJson,
+  withNullUnions,
   getImageModel,
   getSpeechModel,
   getStaleModelReplacement,
@@ -83,6 +84,7 @@ describe("generateJson", () => {
     });
     expect(calls[0]).not.toHaveProperty("max_tokens");
     expect(calls[0].response_format).toMatchObject({ type: "json_schema", json_schema: { name: "words", strict: true } });
+    expect(JSON.stringify(calls[0].response_format)).not.toContain('"nullable"');
     expect(calls[0].messages[0]).toMatchObject({ role: "developer", content: "You make flashcards." });
   });
 
@@ -275,5 +277,32 @@ describe("model defaults and stale settings", () => {
     expect(getStaleModelReplacement("realtime", "gpt-realtime-mini")).toBe("gpt-realtime-2.1-mini");
     expect(getStaleModelReplacement("realtimeTranscription", "gpt-4o-mini-transcribe")).toBe("gpt-live-transcribe");
     expect(getStaleModelReplacement("transcription", "gpt-4o-mini-transcribe-2025-12-15")).toBe("gpt-transcribe");
+  });
+});
+
+describe("withNullUnions", () => {
+  it("writes optional values as a union with null, the documented structured-output form", () => {
+    const converted = withNullUnions({
+      type: "object",
+      properties: {
+        picture: { type: "string", nullable: true },
+        level: { type: "number", nullable: true },
+        kind: { type: "string", enum: ["a", "b"], nullable: true },
+        words: { type: "array", items: { type: "object", properties: { gloss: { type: "string", nullable: true } } } },
+        nested: { anyOf: [{ type: "object", properties: {} }, { type: "null" }] },
+        plain: { type: "string" },
+      },
+    }) as { properties: Record<string, Record<string, unknown>> };
+
+    expect(converted.properties.picture).toEqual({ type: ["string", "null"] });
+    expect(converted.properties.level).toEqual({ type: ["number", "null"] });
+    expect(converted.properties.kind).toEqual({ type: ["string", "null"], enum: ["a", "b", null] });
+    expect(converted.properties.words).toEqual({
+      type: "array",
+      items: { type: "object", properties: { gloss: { type: ["string", "null"] } } },
+    });
+    expect(converted.properties.nested).toEqual({ anyOf: [{ type: "object", properties: {} }, { type: "null" }] });
+    expect(converted.properties.plain).toEqual({ type: "string" });
+    expect(JSON.stringify(converted)).not.toContain("nullable");
   });
 });

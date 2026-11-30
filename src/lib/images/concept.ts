@@ -63,6 +63,55 @@ export function conceptKeyFor(meaning: string | null | undefined): string | null
   return text;
 }
 
+const PLACEHOLDER_DESCRIPTIONS = new Set([
+  "null",
+  "none",
+  "nil",
+  "na",
+  "n a",
+  "no",
+  "nothing",
+  "empty",
+  "blank",
+  "undefined",
+  "unknown",
+  "abstract",
+  "not applicable",
+  "not available",
+  "not picturable",
+  "no picture",
+  "no image",
+  "no drawing",
+  "no illustration",
+  "no description",
+]);
+
+/** True when a description says "there is no picture" instead of describing one. */
+export function isPlaceholderDescription(value: string): boolean {
+  const text = value
+    .toLowerCase()
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+  if (!text) return true;
+  if (PLACEHOLDER_DESCRIPTIONS.has(text)) return true;
+  return /^(?:no|not|none|null|cannot|can t|nothing)\b/.test(text) && text.split(" ").length <= 6;
+}
+
+/**
+ * Only things that can be drawn get a picture. Time words, pronouns, greetings and other function
+ * or abstract words do not, whatever description came with them. "pronoun" and "adverb" must not
+ * match "noun" and "verb".
+ */
+export function isPicturablePartOfSpeech(partOfSpeech: string | null | undefined): boolean {
+  return typeof partOfSpeech === "string" && /\b(?:noun|verb|adjective)\b/i.test(partOfSpeech);
+}
+
+/** The description to draw for a word, or null when it should have no picture. */
+export function usablePictureDescription(description: string | null | undefined, partOfSpeech?: string | null): string | null {
+  if (partOfSpeech !== undefined && !isPicturablePartOfSpeech(partOfSpeech)) return null;
+  return cleanPictureDescription(description);
+}
+
 /**
  * Cleans a model-written visual description: single line, no quotes or brackets that could break out
  * of the prompt template, bounded length. Returns null when it is empty or not plain English text.
@@ -76,6 +125,8 @@ export function cleanPictureDescription(value: string | null | undefined): strin
     .trim()
     .replace(/[.\s]+$/, "");
   if (!cleaned || cleaned.length > MAX_PICTURE_DESCRIPTION_LENGTH) return null;
+  // "none", "null", "n/a" and the like mean "no picture"; drawn literally they come out as a ghost.
+  if (isPlaceholderDescription(cleaned)) return null;
   // English only: anything in another script would invite the model to draw lettering.
   if (!/^[\p{Script=Latin}\p{N}\p{P}\p{Zs}'’-]+$/u.test(cleaned)) return null;
   return cleaned;

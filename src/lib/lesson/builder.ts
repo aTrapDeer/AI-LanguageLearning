@@ -1,4 +1,4 @@
-import { conceptKeyFor } from "@/lib/images/concept";
+import { conceptKeyFor, usablePictureDescription } from "@/lib/images/concept";
 import { sentenceWords, type SentenceWord } from "@/lib/knowledge/lemma";
 import { getLanguageConfig } from "@/lib/language-config";
 import type { LessonContent, LessonSentence } from "./content";
@@ -52,8 +52,10 @@ type Draft<T extends LessonStep> = Omit<T, "id">;
 type DraftStep = LessonStep extends infer S ? (S extends LessonStep ? Draft<S> : never) : never;
 
 function pictureFor(item: LessonContent["vocabulary"][number]): PlanPicture | null {
-  const key = item.picture ? conceptKeyFor(item.translation) : null;
-  return key && item.picture ? { key, description: item.picture } : null;
+  // Checked again here because pooled lessons stored earlier may hold descriptions that are not drawable.
+  const description = usablePictureDescription(item.picture, item.partOfSpeech);
+  const key = description ? conceptKeyFor(item.translation) : null;
+  return key && description ? { key, description } : null;
 }
 
 export function toPlanWord(item: LessonContent["vocabulary"][number], language: string): PlanWord {

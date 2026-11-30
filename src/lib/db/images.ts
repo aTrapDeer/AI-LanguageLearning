@@ -12,6 +12,8 @@ export interface ConceptImageRef {
   id: string;
   conceptKey: string;
   status: ConceptImageStatus;
+  /** What the picture was drawn from; absent when the row was read without it. */
+  description?: string | null;
 }
 
 export interface ConceptImageData {
@@ -36,7 +38,12 @@ function toStatus(value: unknown): ConceptImageStatus {
 }
 
 function mapRef(row: DbRow): ConceptImageRef {
-  return { id: String(row.id), conceptKey: String(row.concept_key), status: toStatus(row.status) };
+  return {
+    id: String(row.id),
+    conceptKey: String(row.concept_key),
+    status: toStatus(row.status),
+    description: typeof row.description === "string" ? row.description : null,
+  };
 }
 
 function toBytes(value: unknown): Uint8Array | null {
@@ -129,7 +136,7 @@ export async function findConceptImages(conceptKeys: string[]): Promise<Map<stri
   const keys = Array.from(new Set(conceptKeys.filter(Boolean))).slice(0, 200);
   if (keys.length === 0) return new Map();
   const rows = await getRows(
-    `SELECT id, concept_key, status FROM concept_images WHERE concept_key IN (${keys.map(() => "?").join(", ")})`,
+    `SELECT id, concept_key, status, description FROM concept_images WHERE concept_key IN (${keys.map(() => "?").join(", ")})`,
     keys
   );
   return new Map(rows.map((row) => [String(row.concept_key), mapRef(row)]));

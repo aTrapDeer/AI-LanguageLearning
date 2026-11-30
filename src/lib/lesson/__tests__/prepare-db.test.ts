@@ -347,7 +347,7 @@ describe("startLesson in the background", () => {
     const unit = getUnitsForLevel(3)[2];
     const withPicture = (): LessonContent => ({
       ...baseContent(),
-      vocabulary: baseContent().vocabulary.map((item, index) => (index === 0 ? { ...item, picture: "a hand waving hello" } : item)),
+      vocabulary: baseContent().vocabulary.map((item, index) => (index === 0 ? { ...item, picture: "a hand waving hello", partOfSpeech: "noun" } : item)),
     });
     const png = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: "#3498db" } }).png().toBuffer());
     const slowPicture = vi.fn(async () => {

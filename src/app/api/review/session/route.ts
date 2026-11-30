@@ -6,6 +6,7 @@ import { quickCheckStep } from "@/lib/lesson/builder";
 import { createRng, randomSeed } from "@/lib/lesson/rng";
 import type { ReviewCardData } from "@/lib/review/types";
 import { SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
+import { isPicturablePartOfSpeech } from "@/lib/images/concept";
 import { findPictureUrls } from "@/lib/images/service";
 import { isOpenAIConfigured } from "@/lib/openai";
 import { generateReviewWords } from "@/lib/review/generate-words";
@@ -117,7 +118,10 @@ export async function POST(req: Request) {
     if (cards.length > 0) {
       const checks = await quickChecks(userId, language, cards);
       const pictures = await findPictureUrls(cards.map((card) => card.imageKey));
-      const served: ReviewCardData[] = cards.map((card) => toReviewCard(card, (card.imageKey && pictures.get(card.imageKey)) || null));
+      const pictureFor = (card: (typeof cards)[number]) =>
+        // Words that cannot be drawn (time words, pronouns…) never show a picture, even a stored one.
+        card.imageKey && (card.partOfSpeech === null || isPicturablePartOfSpeech(card.partOfSpeech)) ? pictures.get(card.imageKey) ?? null : null;
+      const served: ReviewCardData[] = cards.map((card) => toReviewCard(card, pictureFor(card)));
       checks.forEach((check, index) => served.splice(Math.min(served.length, (index + 1) * CHECK_EVERY + index), 0, check.card));
       const sessionId = await createReviewSession({
         userId,

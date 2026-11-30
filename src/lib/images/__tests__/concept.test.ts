@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildImagePrompt, cleanPictureDescription, conceptKeyFor, sniffImageFormat } from "../concept";
+import {
+  buildImagePrompt,
+  cleanPictureDescription,
+  conceptKeyFor,
+  isPicturablePartOfSpeech,
+  isPlaceholderDescription,
+  sniffImageFormat,
+  usablePictureDescription,
+} from "../concept";
 
 describe("conceptKeyFor", () => {
   it("gives the same key to the same meaning however it is written", () => {
@@ -86,5 +94,38 @@ describe("sniffImageFormat", () => {
   it("rejects anything else", () => {
     expect(sniffImageFormat(new TextEncoder().encode('{"error":"nope"}'))).toBeNull();
     expect(sniffImageFormat(new Uint8Array())).toBeNull();
+  });
+});
+
+describe("placeholder descriptions and drawable word types", () => {
+  it("treats 'no picture' answers as no description", () => {
+    for (const value of ["null", "None", "N/A", "n/a.", "nothing", "no picture", "Not applicable", "cannot be pictured", "-", "none (abstract)"]) {
+      expect(isPlaceholderDescription(value)).toBe(true);
+      expect(cleanPictureDescription(value)).toBeNull();
+    }
+  });
+
+  it("keeps real descriptions, including ones that mention absence", () => {
+    for (const value of ["a red apple", "coffee", "a woman drinking a cup of coffee", "a no entry road sign shape without lettering on a street"]) {
+      expect(isPlaceholderDescription(value)).toBe(false);
+    }
+    expect(cleanPictureDescription("a red apple")).toBe("a red apple");
+  });
+
+  it("only draws nouns, verbs and adjectives", () => {
+    expect(isPicturablePartOfSpeech("noun")).toBe(true);
+    expect(isPicturablePartOfSpeech("noun (feminine)")).toBe(true);
+    expect(isPicturablePartOfSpeech("verb")).toBe(true);
+    expect(isPicturablePartOfSpeech("adjective")).toBe(true);
+    for (const value of ["adverb", "pronoun", "phrase", "preposition", "interjection", "numeral", "", null, undefined]) {
+      expect(isPicturablePartOfSpeech(value)).toBe(false);
+    }
+  });
+
+  it("gives a time word no picture whatever description came with it", () => {
+    expect(usablePictureDescription("a sunrise over hills", "adverb")).toBeNull();
+    expect(usablePictureDescription("none", "noun")).toBeNull();
+    expect(usablePictureDescription("a red apple", "noun")).toBe("a red apple");
+    expect(usablePictureDescription("a red apple")).toBe("a red apple");
   });
 });

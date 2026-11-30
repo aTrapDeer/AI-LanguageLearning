@@ -519,10 +519,18 @@ describe("vocabulary pictures", () => {
     "excuse me": "a person raising a hand",
   };
 
-  function withPictures(): LessonContent {
+  function withPictures(includePictures = true): LessonContent {
     const raw = getStarterContent("de", STARTER_UNIT_ID)!;
     const result = validateLessonContent(
-      { ...raw, vocabulary: raw.vocabulary.map((item) => ({ ...item, picture: PICTURES[item.translation] ?? null })) },
+      {
+        ...raw,
+        // Only drawable word types get pictures, so the pictured starter words stand in as nouns here.
+        vocabulary: raw.vocabulary.map((item) => ({
+          ...item,
+          picture: includePictures ? PICTURES[item.translation] ?? null : null,
+          partOfSpeech: item.translation in PICTURES ? "noun" : item.partOfSpeech,
+        })),
+      },
       "de"
     );
     if (!result.ok) throw new Error(result.errors.join("; "));
@@ -536,7 +544,9 @@ describe("vocabulary pictures", () => {
         ...raw,
         vocabulary: raw.vocabulary.map((item, index) => ({
           ...item,
-          picture: ["  a red\napple.  ", "eine Hand", "x".repeat(200), "苹果", null][index] ?? null,
+          picture: ["  a red\napple.  ", "eine Hand", "x".repeat(200), "苹果", null, "N/A", "a sunrise over hills"][index] ?? null,
+          // The last word is a time word: no picture whatever description comes with it.
+          partOfSpeech: index === 6 ? "adverb" : "noun",
         })),
       },
       "de"
@@ -580,7 +590,7 @@ describe("vocabulary pictures", () => {
     const strip = (built: LessonPlan) =>
       JSON.parse(JSON.stringify(built, (key, value) => (key === "picture" ? undefined : value))) as LessonPlan;
     const options = { language: "de", lessonId: "l", unitId: STARTER_UNIT_ID, seed: 11 };
-    expect(strip(buildLessonPlan(withPictures(), options))).toEqual(strip(buildLessonPlan(starter("de"), options)));
+    expect(strip(buildLessonPlan(withPictures(), options))).toEqual(strip(buildLessonPlan(withPictures(false), options)));
   });
 
   it("shows a review word's existing picture on its English-prompt question", () => {
