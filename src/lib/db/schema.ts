@@ -328,6 +328,9 @@ const ADDED_COLUMNS: Array<{ table: string; column: string; definition: string }
   { table: "learning", column: "last_miss_at", definition: "TEXT" },
   { table: "learning", column: "last_seen_at", definition: "TEXT" },
   { table: "daily_activity", column: "practice_sessions", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "daily_activity", column: "stories", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "daily_activity", column: "scenarios", definition: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "daily_activity", column: "placement_tests", definition: "INTEGER NOT NULL DEFAULT 0" },
 ];
 
 const INDEXES = [

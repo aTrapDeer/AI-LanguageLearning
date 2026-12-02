@@ -9,7 +9,7 @@ import { getNextUnit, getUnitsForLevel, type CurriculumUnit } from "./curriculum
 import { clampLevel, isMaxLevel } from "./levels";
 import { addDays, diffDays, isValidLocalDate } from "./local-date";
 
-export const ACTIVITY_KINDS = ["lesson", "review", "chat", "voice", "flashcards", "practice"] as const;
+export const ACTIVITY_KINDS = ["lesson", "review", "chat", "voice", "flashcards", "practice", "story", "scenario", "placement"] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 export function isActivityKind(value: unknown): value is ActivityKind {
