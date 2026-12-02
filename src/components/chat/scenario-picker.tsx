@@ -1,6 +1,8 @@
 "use client";
 
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { MissionPickerSection } from "@/components/mission/mission-entry";
+import { SUPPORTED_LANGUAGES } from "@/lib/language-config";
 import { ROLE_PLAY_SCENARIOS, getTutorScenario, type TutorScenarioId } from "@/lib/tutor/scenarios";
 import type { TutorUnitDto } from "@/lib/tutor/types";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,8 @@ function ScenarioCard({
 export function ScenarioPicker({ languageName, levelLabel, currentUnit, starting, onPick, onBack }: ScenarioPickerProps) {
   const busy = starting !== null;
   const free = getTutorScenario("free");
+  // The picker only receives the display name; it maps one-to-one to a language code.
+  const languageCode = SUPPORTED_LANGUAGES.find((language) => language.name === languageName)?.code ?? null;
 
   return (
     <section aria-labelledby="scenario-title" className="flex flex-col gap-5 pb-6">
@@ -105,6 +109,8 @@ export function ScenarioPicker({ languageName, levelLabel, currentUnit, starting
           onClick={() => onPick("free")}
         />
       </div>
+
+      {languageCode && <MissionPickerSection language={languageCode} />}
 
       <div>
         <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-100/70">Role-plays</h2>

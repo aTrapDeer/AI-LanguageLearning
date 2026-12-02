@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, MessageCircle, Mic, Plane, type LucideIcon } from "lucide-react";
+import { MissionPracticeLink } from "@/components/mission/mission-entry";
 import { cn } from "@/lib/utils";
 import { Panel } from "./panel";
 
@@ -11,7 +12,7 @@ interface Mode {
   tone: string;
 }
 
-/** Free practice outside the path: tutor chat, live voice, travel interpreter. */
+/** Practice outside the path: graded missions, tutor chat, live voice, travel interpreter. */
 export function PracticePanel({ language, className }: { language: string; className?: string }) {
   const lang = encodeURIComponent(language);
   const modes: Mode[] = [
@@ -44,6 +45,9 @@ export function PracticePanel({ language, className }: { language: string; class
         Practise your way
       </h2>
       <ul className="divide-y divide-ink-900/[0.06]">
+        <li>
+          <MissionPracticeLink language={language} />
+        </li>
         {modes.map((mode) => (
           <li key={mode.title}>
             <Link
