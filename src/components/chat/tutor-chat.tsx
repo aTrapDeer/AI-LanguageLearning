@@ -65,9 +65,9 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
   const [toast, setToast] = useState<Toast | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [showTranslation, setShowTranslation] = useLocalPreference("laingfy:tutor:show-translation", false);
-  const [showRomanization, setShowRomanization] = useLocalPreference("laingfy:tutor:show-romanization", false);
-  const [slowAudio, setSlowAudio] = useLocalPreference("laingfy:tutor:slow-audio", false);
+  const [showTranslation, setShowTranslation] = useLocalPreference("flucent:tutor:show-translation", false);
+  const [showRomanization, setShowRomanization] = useLocalPreference("flucent:tutor:show-romanization", false);
+  const [slowAudio, setSlowAudio] = useLocalPreference("flucent:tutor:slow-audio", false);
 
   const audio = useTutorAudio(languageCode, slowAudio ? "slow" : "normal");
   const inputRef = useRef<HTMLTextAreaElement | null>(null);

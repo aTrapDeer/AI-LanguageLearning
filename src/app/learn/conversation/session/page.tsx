@@ -4,7 +4,7 @@ import { isCurriculumUnitId } from "@/lib/curriculum";
 import { firstParam, requireLearner, resolveLearnerLanguage, toQueryString } from "@/lib/tutor/page-auth";
 import { isVoiceMode } from "@/lib/tutor/voice-prompt";
 
-export const metadata: Metadata = { title: "Voice practice · Laingfy" };
+export const metadata: Metadata = { title: "Voice practice · Flucent" };
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

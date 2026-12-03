@@ -1,5 +1,5 @@
 /**
- * Single source of truth for the languages Laingfy teaches.
+ * Single source of truth for the languages Flucent teaches.
  * Safe to import from both server and client code (no I/O).
  */
 

@@ -46,7 +46,7 @@ export function HowItWorks() {
           id="how-title"
           eyebrow="How it works"
           title="A system, not a word list."
-          lede="Laingfy keeps track of what you know, what you're learning and what keeps tripping you up — and plans your next step around it."
+          lede="Flucent keeps track of what you know, what you're learning and what keeps tripping you up — and plans your next step around it."
         />
 
         <ol className="relative mt-14 md:mt-20">

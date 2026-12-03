@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2">
           <Image src="/favicon/LOGO1.png" alt="" width={22} height={22} />
-          <span className="font-display text-lg font-extrabold tracking-tight text-white">Laingfy</span>
+          <span className="font-display text-lg font-extrabold tracking-tight text-white">Flucent</span>
           <span className="text-sm">· Learn a language that sticks</span>
         </p>
         <nav aria-label="Legal" className="-mx-3 flex text-sm">

@@ -14,7 +14,7 @@ let store: Store;
 const TODAY = "2026-06-15";
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-tutor-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-tutor-"));
   process.env.TURSO_DATABASE_URL = `file:${path.join(dir, "test.db")}`;
   delete process.env.TURSO_AUTH_TOKEN;
   db = await import("../../database");

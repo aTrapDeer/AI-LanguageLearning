@@ -143,7 +143,7 @@ const levelOf = async (userId: string) => Number((await raw.execute({ sql: "SELE
 const count = async (sql: string, args: Array<string | number> = []) => Number((await raw.execute({ sql, args })).rows[0].n);
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-level-test-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-level-test-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createPreviousDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

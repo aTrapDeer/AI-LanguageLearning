@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { lang } = await params;
   const config = getLanguageConfig(decodeURIComponent(lang));
   return config
-    ? { title: `${config.name} tutor · Laingfy`, description: `Practise ${config.name} conversation with a tutor that adapts to your level.` }
-    : { title: "Tutor · Laingfy" };
+    ? { title: `${config.name} tutor · Flucent`, description: `Practise ${config.name} conversation with a tutor that adapts to your level.` }
+    : { title: "Tutor · Flucent" };
 }
 
 export default async function TutorChatPage({ params, searchParams }: PageProps) {

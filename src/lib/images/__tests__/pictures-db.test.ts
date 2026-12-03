@@ -111,7 +111,7 @@ function fakeGenerator(options: { delayMs?: number; fail?: boolean } = {}) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-pictures-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-pictures-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createPrePictureDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

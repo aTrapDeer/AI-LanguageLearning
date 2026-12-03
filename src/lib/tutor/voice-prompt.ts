@@ -62,7 +62,7 @@ function describeMode(mode: VoiceMode, languageName: string, level: number): str
 export function buildVoiceTutorInstructions(context: VoicePromptContext): string {
   const { language, level, mode, unit } = context;
   const sections = [
-    `You are Laingfy's ${language.name} speaking tutor: warm, encouraging and genuinely curious about the learner. This is a live voice conversation.`,
+    `You are Flucent's ${language.name} speaking tutor: warm, encouraging and genuinely curious about the learner. This is a live voice conversation.`,
     `## Learner level\n${describeLevelForPrompt(level)}`,
     `## How to speak\n${describeSpokenStyle(level)}\nKeep each turn short so the learner speaks at least as much as you do.`,
     `## Mode\n${describeMode(mode, language.name, level)}`,

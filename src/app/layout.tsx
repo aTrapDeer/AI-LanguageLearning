@@ -46,7 +46,7 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
-  title: "Laingfy - Learn a language that sticks",
+  title: "Flucent - Learn a language that sticks",
   description: DESCRIPTION,
   icons: {
     icon: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
   },
   manifest: "/site.webmanifest",
   openGraph: {
-    title: "Laingfy - Learn a language that sticks",
+    title: "Flucent - Learn a language that sticks",
     description: DESCRIPTION,
     images: [{ url: "/favicon/LOGO1.png", width: 512, height: 512 }],
   },
   twitter: {
     card: "summary",
-    title: "Laingfy - Learn a language that sticks",
+    title: "Flucent - Learn a language that sticks",
     description: DESCRIPTION,
     images: ["/favicon/LOGO1.png"],
   },

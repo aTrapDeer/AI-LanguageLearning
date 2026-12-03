@@ -1,6 +1,6 @@
 # Turso Setup
 
-Laingfy stores all application data in Turso (libSQL): users and NextAuth records, per-language
+Flucent stores all application data in Turso (libSQL): users and NextAuth records, per-language
 progress, vocabulary with spaced-repetition state, pooled lessons and lesson attempts, daily activity
 (XP and streaks), tutor chat sessions, recorded mistakes, per-user AI usage counters, and the shared
 vocabulary pictures.

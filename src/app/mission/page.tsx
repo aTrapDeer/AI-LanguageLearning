@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Missions · Laingfy",
+  title: "Missions · Flucent",
   description: "Goal-directed role-play conversations, graded at the end.",
 };
 

@@ -135,7 +135,7 @@ const lessonsFor = async (unitId: string) =>
   Number((await raw.execute({ sql: "SELECT COUNT(*) AS n FROM lessons WHERE language = 'de' AND unit_id = ?", args: [unitId] })).rows[0].n);
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-prepare-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-prepare-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createPreviousDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

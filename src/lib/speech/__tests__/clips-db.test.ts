@@ -93,7 +93,7 @@ async function seedRows() {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-clips-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-clips-"));
   const url = `file:${path.join(dir, "test.db")}`;
   process.env.TURSO_DATABASE_URL = url;
   delete process.env.TURSO_AUTH_TOKEN;
