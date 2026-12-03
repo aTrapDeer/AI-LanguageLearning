@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrandBackground } from "@/components/learn";
+import { useLevelTestStatus } from "@/components/level-test/level-test-api";
+import { LevelTestEntry } from "@/components/level-test/level-test-entry";
 import { useLearnSummary } from "@/hooks/use-learn-summary";
 import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { getSupportedLanguageName } from "@/lib/language-config";
@@ -55,6 +57,7 @@ export function PathView({ language, notice }: { language: string; notice?: stri
   }, [summary, viewLevel]);
 
   const { path, error: pathError } = usePath(language, viewLevel);
+  const levelTest = useLevelTestStatus(summary?.hasProgress ? language : null, summary?.level);
   const units = useMemo(() => path?.units ?? [], [path]);
   const current = useMemo(() => pickCurrent(units), [units]);
   // The "Continue"/"Start" stop on the path: have its lesson ready before the learner taps it.
@@ -111,6 +114,7 @@ export function PathView({ language, notice }: { language: string; notice?: stri
           completedInView={units.filter((unit) => unit.completed).length}
           totalInView={units.length}
           onLevelChange={setViewLevel}
+          testEntry={<LevelTestEntry status={levelTest.status} surface="dark" />}
         />
         {notice && (
           <p role="status" className="mt-3 rounded-2xl bg-amber-300/20 px-4 py-2 text-center text-sm font-semibold text-amber-100">

@@ -45,3 +45,14 @@ export async function setLearnerLevel(userId: string, language: string, level: n
 
   return result.rowsAffected > 0 ? getProgress(userId, language) : null;
 }
+
+/**
+ * Moves a learner down (or keeps them) at `level`; never raises. Raising a level only happens through
+ * the curriculum or by passing the level test. Returns null when the language isn't set up or the
+ * learner is below `level`.
+ */
+export async function lowerLearnerLevel(userId: string, language: string, level: number): Promise<DatabaseProgress | null> {
+  const target = clampLevel(level);
+  const result = await execute("UPDATE progress SET level = ?, updated_at = ? WHERE user_id = ? AND language = ? AND level >= ?", [target, nowIso(), userId, language, target]);
+  return result.rowsAffected > 0 ? getProgress(userId, language) : null;
+}

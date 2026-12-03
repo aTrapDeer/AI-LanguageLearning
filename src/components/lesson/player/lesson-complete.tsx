@@ -87,7 +87,7 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
       </SessionSummary>
 
       <div className="mt-4 w-full max-w-md space-y-4">
-        {passed && (
+        {passed && result.storyAvailable !== false && (
           <Link
             href={`/learn/story?lang=${encodeURIComponent(language)}&unit=${encodeURIComponent(lesson.unit.id)}`}
             className="flex items-center gap-3 rounded-3xl bg-amber-300 p-4 text-left text-amber-950 shadow-lg transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-100"

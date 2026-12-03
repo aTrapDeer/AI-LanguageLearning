@@ -48,7 +48,7 @@ export interface BuildPlanOptions {
   maxGraded?: number;
 }
 
-type Draft<T extends LessonStep> = Omit<T, "id">;
+export type Draft<T extends LessonStep> = Omit<T, "id">;
 type DraftStep = LessonStep extends infer S ? (S extends LessonStep ? Draft<S> : never) : never;
 
 function pictureFor(item: LessonContent["vocabulary"][number]): PlanPicture | null {
@@ -133,20 +133,22 @@ function explainWord(word: { word: string; romanization: string | null; translat
   return `${word.word}${word.romanization ? ` (${word.romanization})` : ""} means “${word.translation}”.`;
 }
 
-interface Meaning {
+export interface Meaning {
   word: string;
   romanization: string | null;
   translation: string;
   picture?: PlanPicture | null;
 }
 
-function choiceToEnglish(params: {
+/** Meaning choice, target word → English. `distractors` (default 3) sets how many wrong options to offer. */
+export function choiceToEnglish(params: {
   item: Meaning;
   pool: Meaning[];
   language: string;
   rng: Rng;
   ref: ChoiceStep["ref"];
   isReview: boolean;
+  distractors?: number;
 }): Draft<ChoiceStep> | null {
   const answerKey = normalizeForCompare(params.item.translation, "en");
   const wordKey = normalizeForCompare(params.item.word, params.language);
@@ -155,10 +157,10 @@ function choiceToEnglish(params: {
     candidates: params.pool.filter((candidate) => !meaningsOverlap(candidate.translation, params.item.translation)),
     keyOf: (candidate) => normalizeForCompare(candidate.translation, "en"),
     overlaps: (candidate) => overlapsText(normalizeForCompare(candidate.word, params.language), wordKey),
-    count: 3,
+    count: params.distractors ?? 3,
     rng: params.rng,
   });
-  if (distractors.length < 2) {
+  if (distractors.length < Math.min(2, params.distractors ?? 3)) {
     return null;
   }
 
@@ -181,13 +183,15 @@ function choiceToEnglish(params: {
   };
 }
 
-function choiceToTarget(params: {
+/** English → pick the target word. `distractors` (default 3) sets how many wrong options to offer. */
+export function choiceToTarget(params: {
   item: Meaning;
   pool: Meaning[];
   language: string;
   rng: Rng;
   ref: ChoiceStep["ref"];
   isReview: boolean;
+  distractors?: number;
 }): Draft<ChoiceStep> | null {
   const answerKey = normalizeForCompare(params.item.word, params.language);
   const distractors = pickDistractors({
@@ -195,10 +199,10 @@ function choiceToTarget(params: {
     candidates: params.pool.filter((candidate) => !meaningsOverlap(candidate.translation, params.item.translation)),
     keyOf: (candidate) => normalizeForCompare(candidate.word, params.language),
     overlaps: (candidate) => overlapsText(normalizeForCompare(candidate.word, params.language), answerKey),
-    count: 3,
+    count: params.distractors ?? 3,
     rng: params.rng,
   });
-  if (distractors.length < 2) {
+  if (distractors.length < Math.min(2, params.distractors ?? 3)) {
     return null;
   }
 
@@ -421,7 +425,7 @@ function buildStep(info: SentenceInfo, all: SentenceInfo[], words: PlanWord[], l
   };
 }
 
-function typeStep(word: Pick<PlanWord, "word" | "translation" | "romanization" | "alternatives"> & { key?: string }): Draft<TypeStep> {
+export function typeStep(word: Pick<PlanWord, "word" | "translation" | "romanization" | "alternatives"> & { key?: string }): Draft<TypeStep> {
   return {
     kind: "type",
     graded: true,

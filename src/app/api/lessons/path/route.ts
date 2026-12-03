@@ -5,6 +5,8 @@ import { isSupportedLanguageCode } from "@/lib/language-config";
 import { deadlineFor, runAfterResponse } from "@/lib/lesson/prepare";
 import { getPath } from "@/lib/lesson/service";
 import type { StoryPathResponse } from "@/lib/story/api-types";
+import { listMissionSummaries } from "@/lib/mission/path";
+import { isOpenAIConfigured } from "@/lib/openai";
 import { listUnitStoryStatuses, prepareUnitStory, unitsNeedingStories } from "@/lib/story/service";
 import { serverError } from "../respond";
 
@@ -15,7 +17,7 @@ export const maxDuration = 60;
 
 /**
  * GET /api/lessons/path?language=de&level=2 — units of a level with stars, locks and unfinished attempts,
- * and for each passed unit its listening story's status.
+ * for each passed unit its listening story's status, and for each unit the mission passing it unlocks.
  */
 export async function GET(req: Request) {
   const startedAt = Date.now();
@@ -46,6 +48,27 @@ export async function GET(req: Request) {
     } catch (error) {
       // Stories are an extra: the path still loads without them.
       console.error("[LESSON_PATH_STORIES]", error);
+    }
+    if (isOpenAIConfigured()) {
+      try {
+        // Missions need the text model to play, so without one they are not offered here.
+        const missions = await listMissionSummaries(auth.userId, language);
+        const byUnit = new Map(missions.filter((mission) => mission.unlockUnit).map((mission) => [mission.unlockUnit!.id, mission]));
+        response = {
+          ...response,
+          units: response.units.map((unit) => {
+            const mission = byUnit.get(unit.id);
+            return {
+              ...unit,
+              mission: mission
+                ? { id: mission.id, title: mission.title, emoji: mission.emoji, unlocked: mission.unlocked, passed: mission.passed, bestStars: mission.bestStars, lockReason: mission.lockReason, href: mission.href }
+                : null,
+            };
+          }),
+        };
+      } catch (error) {
+        console.error("[LESSON_PATH_MISSIONS]", error);
+      }
     }
     return NextResponse.json(response, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

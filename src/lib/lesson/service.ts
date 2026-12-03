@@ -53,6 +53,8 @@ import { sanitizeProgress, type LessonProgress } from "./session";
 import { indexLessonSentences } from "@/lib/practice/pool";
 import { getStarterContent } from "./starter-content";
 import { findAnyLessonForUnit, listInProgressUnits, saveFinalOutcome } from "./store";
+import { listTestedOutLevels } from "@/lib/level-test/store";
+import { findUnitStory } from "@/lib/story/service";
 import { isGradedStep, type GradedStep, type LessonPlan, type MatchStep, type PlanWord } from "./types";
 
 /** Lesson orchestration for the /api/lessons routes. Server-only. */
@@ -428,6 +430,12 @@ async function nextUnitFor(userId: string, language: string, level: number): Pro
   return next ? { id: next.id, title: next.title, emoji: next.emoji, level: next.level } : null;
 }
 
+/** Whether to offer the unit's story after its lesson: stored or hand-written, or a model can write it. */
+async function storyAvailable(language: string, unitId: string): Promise<boolean> {
+  if (isOpenAIConfigured()) return true;
+  return Boolean(await findUnitStory(language, unitId).catch(() => null));
+}
+
 async function alreadyCompleted(userId: string, attempt: LessonAttempt<unknown>): Promise<CompleteLessonResponse> {
   const state = isAttemptState(attempt.state) ? attempt.state : null;
   const progress = await getProgress(userId, attempt.language);
@@ -447,6 +455,7 @@ async function alreadyCompleted(userId: string, attempt: LessonAttempt<unknown>)
     reviewedCount: state?.outcome?.reviewedCount ?? 0,
     knowledge: state?.outcome?.knowledge ?? EMPTY_KNOWLEDGE_SUMMARY,
     nextUnit: await nextUnitFor(userId, attempt.language, progress?.level ?? attempt.level),
+    storyAvailable: await storyAvailable(attempt.language, attempt.unitId),
   };
 }
 
@@ -621,16 +630,18 @@ export async function completeLesson(params: {
       reviewedCount: reviewOutcomes.length,
       knowledge,
       nextUnit,
+      storyAvailable: await storyAvailable(language, plan.unitId),
     },
   };
 }
 
 export async function getPath(params: { userId: string; language: string; level?: number | null }): Promise<PathResponse> {
   const { userId, language } = params;
-  const [progress, unitProgress, inProgress] = await Promise.all([
+  const [progress, unitProgress, inProgress, testedOutLevels] = await Promise.all([
     getProgress(userId, language),
     getUnitProgress(userId, language),
     listInProgressUnits(userId, language),
+    listTestedOutLevels(userId, language),
   ]);
   const learnerLevel = progress?.level ?? 1;
   const level = clampLevel(params.level ?? learnerLevel);
@@ -647,6 +658,7 @@ export async function getPath(params: { userId: string; language: string; level?
       completed: passed.has(unit.id),
       unlocked: isPlayable(unit, learnerLevel, unitProgress.completedUnitIds),
       inProgress: unit.id in inProgress ? inProgress[unit.id] : null,
+      testedOut: !passed.has(unit.id) && unit.level < learnerLevel && testedOutLevels.has(unit.level),
     })),
   };
 }

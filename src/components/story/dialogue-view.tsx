@@ -57,8 +57,8 @@ export interface DialogueViewProps {
   speakers: [StorySpeakerView, StorySpeakerView];
   activeIndex: number | null;
   status: ClipStatus;
-  /** Show the lines' text (otherwise a placeholder per line that can still be replayed). */
-  showText: boolean;
+  /** Show the lines' text (otherwise a placeholder per line that can still be replayed); per line when a function. */
+  showText: boolean | ((index: number) => boolean);
   showRomanization: boolean;
   /** "tap": a tap on a line shows its English; "all": every line shows it; "none": hidden. */
   translations: "tap" | "all" | "none";
@@ -93,6 +93,7 @@ export function DialogueView({
         const marked = highlight?.has(line.index) ?? false;
         const showTranslation = translations === "all" || (translations === "tap" && openTranslations.has(line.index));
         const right = line.speaker === 1;
+        const textShown = typeof showText === "function" ? showText(line.index) : showText;
         return (
           <li key={line.index} className={cn("flex items-end gap-2", right && "flex-row-reverse")}>
             <SpeakerAvatar speaker={speaker} index={line.speaker} speaking={active && status === "playing"} size="sm" />
@@ -108,9 +109,9 @@ export function DialogueView({
               <div className={cn("flex items-center gap-2 text-xs font-bold", tone.label, right && "flex-row-reverse")}>
                 <span>{speakerLabel(speaker)}</span>
                 {active && status !== "idle" && <SpeakingBars active={status === "playing"} className="text-white" />}
-                {!showText && <span className="font-semibold text-white/50">Line {line.index + 1}</span>}
+                {!textShown && <span className="font-semibold text-white/50">Line {line.index + 1}</span>}
               </div>
-              {showText ? (
+              {textShown ? (
                 <button
                   type="button"
                   disabled={translations !== "tap"}

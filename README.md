@@ -48,6 +48,18 @@ Languages: German, Brazilian Portuguese, Chinese (Mandarin), Norwegian, Korean a
   clip per line; grading is done by the server, XP is paid once per story (a replay only pays for beating
   your best), and the words of correctly answered lines count as weak "seen in context" evidence. The first
   unit has hand-written stories in every language, so it works without a model.
+- **Level test** (`/level-test?lang=<code>`) – "Test out of Level N" from the dashboard, the level dialog and the
+  path header. A sitting runs level by level from the learner's level: each level is a stage of about 16 questions
+  from all six of its units (typed words, sentence building, "how do you say" and "what does it mean" with six
+  options, listening, and every question of one of the level's stories; Chinese, Korean and Arabic build sentences
+  instead of typing). 85% passes a stage, moves the learner up at once and offers the next level; the learner lands
+  one level above the last stage passed in a row and never moves down. No right/wrong until the end, no going back,
+  "I don't know" counts as wrong; the answer key stays on the server, and passing by guessing is impossible for
+  typed languages and about 10⁻¹⁷ for the others. One sitting per language per rolling week, claimed atomically when
+  it starts; a stage times out after 30 minutes. The results show each stage by skill and unit, what was missed and
+  the next test date. Material comes from the pooled lessons and stories (anything missing is written once, text
+  only, and shared); preparing never uses the weekly attempt. Units of a level passed this way show as "tested out"
+  on the path. Moving down in the level dialog stays free; moving up is only by finishing units or by the test.
 - **Review** (`/flashcards`) – spaced repetition over your own words (Again / Hard / Good / Easy), with
   quick checks mixed in, plus a "My words" view showing each word as known, learning or unverified.
 - **Chat tutor** (`/learn/<language>`) – remembers the conversation, adapts to your level and current unit,
@@ -146,6 +158,18 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
   activity) is paid once per attempt, at most the improvement over the best already paid for that mission.
   Conversations are stored as `chat_sessions` with mode `mission`, so the character's lines get read-aloud
   clips like tutor replies. `MISSION_DAILY_ATTEMPTS` (default 10 per UTC day) caps starts per learner.
+- Level test: `GET /api/level-test?language=` (status: available with content readiness, in progress, weekly wait or
+  top level), `POST /api/level-test/prepare { language }` (writes what the learner's level is missing; call again
+  while it says `preparing`), `POST /api/level-test/sittings { language }` (start; returns the running sitting if
+  there is one), `GET /api/level-test/sittings/:id`, `POST …/:id/answer { itemId, answer }` (`answer: null` is "I
+  don't know"), `POST …/:id/continue`, `POST …/:id/finish`, and `GET …/:id/audio?item=|line=` (stored clips by
+  reference, so listening items never name their text). Tables `level_test_sittings`, `level_test_locks` and
+  `level_test_placements` are created by `src/lib/level-test/store.ts`. XP (`placement` activity) is paid once per
+  sitting: 10 plus 10 per stage passed, at most 40. Correct stand-alone answers credit their words (typed and "how
+  do you say" as recall, meanings and listening as recognition, built sentences and story answers as context); a
+  miss only counts against words the learner already has. `LEVEL_TEST_PASS_MARK` (default 0.85; 50–100% accepted)
+  and `LEVEL_TEST_COOLDOWN_DAYS` (default 7; 0 lets a new sitting start as soon as one ends) change the rules.
+  `PATCH /api/user/progress` only moves a learner down (`403 level_test_required` for up).
 - Lesson preparation (`POST /api/lessons/prepare`, and after starting, completing or setting up a
   language) runs after the response within the route's 60-second limit; `lesson_generations` makes sure
   only one generation per unit runs at a time (a crashed one is taken over after 90 seconds).

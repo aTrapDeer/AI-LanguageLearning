@@ -112,5 +112,17 @@ export interface UnitStoryStatus {
   bestTotal: number | null;
 }
 
-export type StoryPathUnit = PathUnit & { story?: UnitStoryStatus | null };
+/** The role-play mission that passing a unit unlocks, as the path shows it. */
+export interface UnitMissionLink {
+  id: string;
+  title: string;
+  emoji: string;
+  unlocked: boolean;
+  passed: boolean;
+  bestStars: number;
+  lockReason: string | null;
+  href: string;
+}
+
+export type StoryPathUnit = PathUnit & { story?: UnitStoryStatus | null; mission?: UnitMissionLink | null };
 export type StoryPathResponse = Omit<PathResponse, "units"> & { units: StoryPathUnit[] };

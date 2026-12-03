@@ -56,8 +56,15 @@ function lineKey(storyKey: string, index: number) {
  * (iOS only allows that); each next line starts from the previous clip's `ended` event on the same,
  * already unlocked element, so a sequence never relies on autoplay.
  */
-export function useStoryAudio(params: { storyKey: string; language: string; lines: StoryLineView[]; speakers: StorySpeakerView[] }): StoryAudio {
-  const { storyKey, language, lines, speakers } = params;
+export function useStoryAudio(params: {
+  storyKey: string;
+  language: string;
+  lines: StoryLineView[];
+  speakers: StorySpeakerView[];
+  /** Where a line's clip is (default: the shared speech route); null when the line has none. */
+  clipUrl?: (line: StoryLineView) => string | null;
+}): StoryAudio {
+  const { storyKey, language, lines, speakers, clipUrl } = params;
   const { supported: deviceVoice, speak, cancel } = useSpeech(language);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -73,11 +80,17 @@ export function useStoryAudio(params: { storyKey: string; language: string; line
 
   useEffect(() => installAudioUnlock(), []);
 
-  const urlFor = useCallback((line: StoryLineView) => speechClipUrl({ language, text: line.text, romanization: line.romanization, voice: line.voice }), [language]);
+  const urlFor = useCallback(
+    (line: StoryLineView) => (clipUrl ? clipUrl(line) : speechClipUrl({ language, text: line.text, romanization: line.romanization, voice: line.voice })),
+    [clipUrl, language]
+  );
 
   // Lines whose clips already exist are downloaded now, so the first tap plays at once.
   useEffect(() => {
-    lines.forEach((line) => prefetchClip(urlFor(line)));
+    lines.forEach((line) => {
+      const url = urlFor(line);
+      if (url) prefetchClip(url);
+    });
   }, [lines, urlFor]);
 
   const clearTimer = () => {
@@ -115,7 +128,8 @@ export function useStoryAudio(params: { storyKey: string; language: string; line
       };
       const device = () => {
         if (run.current !== token) return;
-        if (!deviceVoice) {
+        // Without its text (a hidden line) the device can't read a line either.
+        if (!deviceVoice || !line.text) {
           setFallback("text");
           finish(token);
           return;
@@ -134,7 +148,7 @@ export function useStoryAudio(params: { storyKey: string; language: string; line
         });
       };
       const url = urlFor(line);
-      if (!canPlayClip(url)) {
+      if (!url || !canPlayClip(url)) {
         device();
         return;
       }

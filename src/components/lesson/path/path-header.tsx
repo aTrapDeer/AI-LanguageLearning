@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { DailyGoalRing, ProgressBar, StreakBadge, XpPill } from "@/components/learn";
 import type { LearnerSummary } from "@/hooks/use-learn-summary";
 import { getLanguageConfig } from "@/lib/language-config";
@@ -13,10 +14,12 @@ export interface PathHeaderProps {
   completedInView: number;
   totalInView: number;
   onLevelChange: (level: number) => void;
+  /** "Test out of Level N", shown on the learner's own level. */
+  testEntry?: ReactNode;
 }
 
 /** Language, level + CEFR, level progress, streak, XP, today's goal and the level switcher. */
-export function PathHeader({ language, summary, viewLevel, completedInView, totalInView, onLevelChange }: PathHeaderProps) {
+export function PathHeader({ language, summary, viewLevel, completedInView, totalInView, onLevelChange, testEntry }: PathHeaderProps) {
   const config = getLanguageConfig(language);
   const info = getLevelInfo(viewLevel);
   const isCurrent = viewLevel === summary.level;
@@ -76,8 +79,9 @@ export function PathHeader({ language, summary, viewLevel, completedInView, tota
         </span>
       </div>
       {viewLevel > summary.level && (
-        <p className="mt-2 text-center text-xs text-white/70">Just peeking — finish level {summary.level} to unlock these units.</p>
+        <p className="mt-2 text-center text-xs text-white/70">Just peeking — finish level {summary.level} or pass its level test to unlock these units.</p>
       )}
+      {isCurrent && testEntry && <div className="mt-3">{testEntry}</div>}
     </header>
   );
 }
