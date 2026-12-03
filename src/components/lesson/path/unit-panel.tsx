@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, MessageCircle, Play, RotateCcw } from "lucide-react";
+import { CheckCircle2, Headphones, Lock, MessageCircle, Play, RotateCcw } from "lucide-react";
 import { StarRating } from "@/components/learn";
-import type { PathUnit } from "@/lib/lesson/api-types";
+import type { StoryPathUnit } from "@/lib/story/api-types";
 import { cn } from "@/lib/utils";
 
 export interface UnitPanelProps {
-  unit: PathUnit;
+  unit: StoryPathUnit;
   language: string;
   learnerLevel: number;
   previousTitle: string | null;
@@ -23,6 +23,8 @@ export function UnitPanel({ unit, language, learnerLevel, previousTitle }: UnitP
 
   const label = unit.inProgress !== null ? "Continue lesson" : unit.completed ? "Replay with a new lesson" : "Start lesson";
   const Icon = unit.completed && unit.inProgress === null ? RotateCcw : Play;
+  const story = unit.story?.available ? unit.story : null;
+  const storyHref = `/learn/story?lang=${encodeURIComponent(language)}&unit=${encodeURIComponent(unit.id)}`;
 
   return (
     <section aria-labelledby="unit-panel-title" className="rounded-3xl bg-white p-4 text-slate-900 shadow-2xl sm:p-5">
@@ -70,6 +72,22 @@ export function UnitPanel({ unit, language, learnerLevel, previousTitle }: UnitP
           </Link>
         )}
       </div>
+
+      {story && (
+        <Link
+          href={storyHref}
+          className="mt-2 flex h-12 items-center gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 px-3 text-amber-900 transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
+        >
+          <Headphones aria-hidden className="h-5 w-5 shrink-0 text-amber-600" />
+          <span className="flex-1 text-sm font-extrabold">{story.completed ? "Listen to the story again" : "Listen to the story"}</span>
+          {story.completed && story.bestCorrect !== null && story.bestTotal !== null && (
+            <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700" aria-label={`Done, best score ${story.bestCorrect} of ${story.bestTotal}`}>
+              <CheckCircle2 aria-hidden className="h-4 w-4" />
+              {story.bestCorrect}/{story.bestTotal}
+            </span>
+          )}
+        </Link>
+      )}
     </section>
   );
 }

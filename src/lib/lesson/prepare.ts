@@ -14,6 +14,7 @@ import { ensurePictures, picturesPerLesson, type PictureDeps } from "@/lib/image
 import { isOpenAIConfigured } from "@/lib/openai";
 import { lessonAudioPrepareEnabled, prepareClips, type PrepareClipsResult, type SpeechDeps } from "@/lib/speech/service";
 import type { SpeechClipRequest } from "@/lib/speech/text";
+import { prepareUnitStory, type PrepareStoryResult, type StoryDeps } from "@/lib/story/service";
 import { buildLessonPlan } from "./builder";
 import { LESSON_CONTENT_VERSION, MIN_PLAYABLE_CONTENT_VERSION, validateStoredContent, type LessonContent } from "./content";
 import { indexLessonSentences } from "@/lib/practice/pool";
@@ -32,6 +33,8 @@ export interface PrepareDeps {
   generateContent?: (params: { userId: string | null; language: string; unit: CurriculumUnit }) => Promise<LessonContent>;
   speech?: SpeechDeps;
   pictures?: PictureDeps;
+  /** The unit's listening story, prepared alongside its lesson. */
+  story?: StoryDeps;
   now?: () => Date;
   /** Milliseconds between checks while waiting for another generation. */
   pollMs?: number;
@@ -45,6 +48,8 @@ export type PrepareResult =
       source: "pool" | "generated";
       clips: PrepareClipsResult | null;
       picturesStarted: number;
+      /** The unit's story (written if missing and there was time, with its clips); null when not prepared. */
+      story: PrepareStoryResult | null;
     }
   /** Someone else is generating this unit right now. */
   | { status: "in_flight" }
@@ -74,7 +79,20 @@ function picturesFor(lesson: StoredLesson, content: LessonContent) {
   return planPictureRequests(plan);
 }
 
-/** Pictures and clips for a lesson, within the time left. */
+/**
+ * The story deps to use, or null to leave the story alone: a caller that substitutes the lesson model
+ * but not the story model (tests, scripts) must not reach a real model through the story.
+ */
+function storyDepsFor(deps: PrepareDeps): StoryDeps | null {
+  if (deps.story) return deps.story;
+  return deps.generateContent ? null : {};
+}
+
+/**
+ * Pictures and clips for a lesson, and the unit's listening story (written from this lesson's words if
+ * it is missing, with a clip per line), within the time left. Runs when a lesson is prepared ahead and
+ * again when the learner starts it, so the story is usually ready by the time the lesson is passed.
+ */
 export async function prepareLessonMedia(params: {
   userId: string | null;
   lesson: StoredLesson;
@@ -83,10 +101,11 @@ export async function prepareLessonMedia(params: {
   /** false: clips only (a foreground start already asked for the pictures). */
   pictures?: boolean;
   deps?: PrepareDeps;
-}): Promise<{ clips: PrepareClipsResult | null; picturesStarted: number }> {
+}): Promise<{ clips: PrepareClipsResult | null; picturesStarted: number; story: PrepareStoryResult | null }> {
   const { userId, lesson, content, deadline } = params;
   const deps = params.deps ?? {};
-  const [picturesStarted, clips] = await Promise.all([
+  const storyDeps = storyDepsFor(deps);
+  const [picturesStarted, clips, story] = await Promise.all([
     params.pictures === false
       ? Promise.resolve(0)
       : ensurePictures({
@@ -100,8 +119,9 @@ export async function prepareLessonMedia(params: {
     lessonAudioPrepareEnabled() && (isOpenAIConfigured() || deps.speech?.synthesize)
       ? prepareClips({ userId, requests: lessonSpeechRequests(content, lesson.language), deadline, deps: deps.speech })
       : Promise.resolve(null),
+    storyDeps ? prepareUnitStory({ userId, language: lesson.language, unitId: lesson.unitId, deadline, unitLesson: content, deps: storyDeps }) : Promise.resolve(null),
   ]);
-  return { clips, picturesStarted };
+  return { clips, picturesStarted, story };
 }
 
 async function findPlayable(userId: string | null, language: string, unitId: string): Promise<{ lesson: StoredLesson; content: LessonContent } | null> {
@@ -218,7 +238,7 @@ export async function prepareLesson(params: {
     }
 
     const media =
-      params.media === false ? { clips: null, picturesStarted: 0 } : await prepareLessonMedia({ userId, ...ready, deadline, deps });
+      params.media === false ? { clips: null, picturesStarted: 0, story: null } : await prepareLessonMedia({ userId, ...ready, deadline, deps });
     return { status: "ready", lessonId: ready.lesson.id, source, ...media };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

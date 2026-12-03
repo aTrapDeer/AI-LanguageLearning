@@ -6,7 +6,8 @@ import { BrandBackground } from "@/components/learn";
 import { useLearnSummary } from "@/hooks/use-learn-summary";
 import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { getSupportedLanguageName } from "@/lib/language-config";
-import type { PathResponse, PathUnit } from "@/lib/lesson/api-types";
+import type { PathUnit } from "@/lib/lesson/api-types";
+import type { StoryPathResponse } from "@/lib/story/api-types";
 import { PathHeader } from "./path-header";
 import { UnitNode } from "./unit-node";
 import { UnitPanel } from "./unit-panel";
@@ -14,7 +15,7 @@ import { UnitPanel } from "./unit-panel";
 const OFFSETS = [0, 56, 84, 56, 0, -56, -84, -56];
 
 function usePath(language: string, level: number | null) {
-  const [path, setPath] = useState<PathResponse | null>(null);
+  const [path, setPath] = useState<StoryPathResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ function usePath(language: string, level: number | null) {
     fetch(`/api/lessons/path?${new URLSearchParams({ language, level: String(level) })}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Couldn't load your path.");
-        setPath((await response.json()) as PathResponse);
+        setPath((await response.json()) as StoryPathResponse);
       })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Couldn't load your path.");

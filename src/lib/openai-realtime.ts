@@ -262,6 +262,8 @@ const connectWithWs: SpeechSocketFactory = async (url, headers, handlers) => {
 export interface SynthesizeSpeechOptions {
   /** Complete instructions, text included (see `@/lib/speech/instructions`). */
   instructions: string;
+  /** A built-in voice for this clip; defaults to `OPENAI_TTS_VOICE`. */
+  voice?: RealtimeVoice;
   timeoutMs?: number;
   connect?: SpeechSocketFactory;
 }
@@ -283,7 +285,7 @@ function supportsReasoning(model: string) {
 
 function speakOnce(options: SynthesizeSpeechOptions, apiKey: string, model: string, withReasoning: boolean): Promise<SynthesizedSpeech> {
   const url = `${getApiBaseUrl().replace(/^http/, "ws")}/realtime?model=${encodeURIComponent(model)}`;
-  const voice = resolveRealtimeVoice("OPENAI_TTS_VOICE");
+  const voice = options.voice ?? resolveRealtimeVoice("OPENAI_TTS_VOICE");
   const format = { type: "audio/pcm" as const, rate: PCM_SAMPLE_RATE };
   const timeoutMs = options.timeoutMs ?? 25_000;
 

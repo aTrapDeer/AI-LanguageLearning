@@ -2,6 +2,8 @@ import { jsonError, requireUser } from "@/lib/api-auth";
 import { getSpeechClipData, isKnownSpeechText } from "@/lib/database";
 import { isOpenAIConfigured } from "@/lib/openai";
 import { ensureClip, resolveClipRequest } from "@/lib/speech/service";
+import { isKnownStoryLine } from "@/lib/story/store";
+import { isStoryVoice } from "@/lib/story/voices";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -53,8 +55,9 @@ function serve(request: Request, bytes: Uint8Array, mimeType: string): Response 
 }
 
 /**
- * GET /api/speech?l=<language>&t=<text>&r=<reading aid>&v=<format>
- * A read-aloud clip (MP3) of a text from a lesson, review card or tutor reply. Stored clips are served
+ * GET /api/speech?l=<language>&t=<text>&r=<reading aid>&vo=<voice>&v=<format>
+ * A read-aloud clip (MP3) of a text from a lesson, review card or tutor reply; with `vo`, a story line
+ * in its speaker's voice (only the two story voices, only for lines of a stored story). Stored clips are served
  * straight away; a missing one is generated for the signed-in learner (charged to their `speech` quota)
  * while the request waits, then stored for everyone. Requests marked `X-Clip-Prefetch: 1` never generate
  * (204 when the clip is not stored yet).
@@ -67,10 +70,15 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const rawText = url.searchParams.get("t") ?? "";
+    const voice = url.searchParams.get("vo");
+    if (voice !== null && !isStoryVoice(voice)) {
+      return jsonError(400, "Invalid clip request");
+    }
     const clip = resolveClipRequest({
       language: url.searchParams.get("l") ?? "",
       text: rawText,
       romanization: url.searchParams.get("r"),
+      ...(voice !== null ? { voice } : {}),
     });
     if (!clip) {
       return jsonError(400, "Invalid clip request");
@@ -90,9 +98,10 @@ export async function GET(request: Request) {
 
     // Only text the app showed this learner may be generated: no general text-to-speech service.
     if (!stored || stored.status === "failed") {
-      const known =
-        (await isKnownSpeechText({ userId: auth.userId, language: clip.language, text: rawText.trim() })) ||
-        (rawText.trim() !== clip.text && (await isKnownSpeechText({ userId: auth.userId, language: clip.language, text: clip.text })));
+      const known = clip.voice
+        ? await isKnownStoryLine({ language: clip.language, text: clip.text, voice: clip.voice })
+        : (await isKnownSpeechText({ userId: auth.userId, language: clip.language, text: rawText.trim() })) ||
+          (rawText.trim() !== clip.text && (await isKnownSpeechText({ userId: auth.userId, language: clip.language, text: clip.text })));
       if (!known) {
         return noStore(404);
       }

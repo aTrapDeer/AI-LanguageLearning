@@ -38,10 +38,29 @@ Languages: German, Brazilian Portuguese, Chinese (Mandarin), Norwegian, Korean a
   (from pooled lessons and earlier practice) whose other words you already know, and only asks the model
   for new ones when none fit; those are stored for every learner with the same gaps. Without a model it
   is quick checks only.
+- **Listening stories** (`/learn/story?lang=<code>&unit=<unitId>`) – after passing a unit's lesson, a short
+  dialogue between two named people on the unit's topic, built mostly from that lesson's words and voiced
+  in two different voices (a woman and a man), followed by 4–5 multiple-choice comprehension questions.
+  Transcript support fades with level: shown with tap-to-translate at levels 1–2, shown with English after
+  the questions at 3–4, hidden but one tap away at 5–6, and hidden until the questions are done from 7.
+  After each answer the line that answers it is shown with its English. One story per unit and language is
+  written once (prepared in the background with the unit's lesson) and shared by everyone, with one stored
+  clip per line; grading is done by the server, XP is paid once per story (a replay only pays for beating
+  your best), and the words of correctly answered lines count as weak "seen in context" evidence. The first
+  unit has hand-written stories in every language, so it works without a model.
 - **Review** (`/flashcards`) – spaced repetition over your own words (Again / Hard / Good / Easy), with
   quick checks mixed in, plus a "My words" view showing each word as known, learning or unverified.
 - **Chat tutor** (`/learn/<language>`) – remembers the conversation, adapts to your level and current unit,
   corrects mistakes gently, suggests replies, and lets you save words to the deck. Audio is generated on demand.
+- **Missions** (`/mission?lang=<code>`) – short, graded role-plays with a goal: the briefing (in English) says
+  who you're talking to, where, and the 3–5 things you must get done in the language (e.g. greet → ask for a
+  one-way ticket to Munich → ask the price → pay and say goodbye). Two per level, each unlocked by passing a
+  unit (`src/lib/mission/catalogue.ts`). You speak (mic → transcription) or type; the character answers in
+  the language at the mission's level, the goal checklist ticks off as you go, a hint shows a line you could
+  say (the goal then counts a little less), and the mission ends when every goal is met or the turns run out.
+  The grade (`src/lib/mission/grading.ts`): 60 % goals (hinted 0.6, missed 0), 30 % language (corrections and
+  lines that weren't understood cost), 10 % pace; passing means reaching the end, stars come with a pass.
+  The tutor's scenario picker and the dashboard link to them.
 - **Voice conversation** (`/learn/conversation`) – live speech practice over the OpenAI Realtime API, with
   instructions built from your level and weak words.
 - **Travel mode** (`/travel`) – live speech translation and reply suggestions for real-world situations.
@@ -117,6 +136,16 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
   quota unit per start; `practice_generations` makes sure each word is written for only once at a time
   across learners, and `practice_sentences` holds the shared pool (lesson sentences join it when a lesson
   is pooled, or lazily for lessons pooled before it existed). No extra configuration.
+- Missions: `GET /api/missions?language=` (list, or `&id=` for one mission and its running attempt),
+  `POST /api/missions/attempts { language, missionId, restart? }`, then `POST /api/missions/attempts/:id/turn
+  { message }`, `/hint` and `/end`. One `text` call per learner turn (the character's opening line is
+  generated once per language and mission and pooled in `mission_openings`); the server decides which goals
+  a line met (only open, known goals whose prerequisites are met, and nothing for a line that wasn't
+  understandable target language), so the model's claims are never taken as-is. A failed call saves nothing
+  and costs no turn; state changes are compare-and-set so two tabs can't spend the same turn. XP (`scenario`
+  activity) is paid once per attempt, at most the improvement over the best already paid for that mission.
+  Conversations are stored as `chat_sessions` with mode `mission`, so the character's lines get read-aloud
+  clips like tutor replies. `MISSION_DAILY_ATTEMPTS` (default 10 per UTC day) caps starts per learner.
 - Lesson preparation (`POST /api/lessons/prepare`, and after starting, completing or setting up a
   language) runs after the response within the route's 60-second limit; `lesson_generations` makes sure
   only one generation per unit runs at a time (a crashed one is taken over after 90 seconds).
