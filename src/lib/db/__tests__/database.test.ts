@@ -64,7 +64,7 @@ async function columns(table: string) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-db-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-db-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createLegacyDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

@@ -48,7 +48,7 @@ const graded = (plan: LessonPlan) => plan.steps.filter((step): step is GradedSte
 const wordRow = async (word: string) => (await raw.execute({ sql: "SELECT * FROM learning WHERE user_id = 'u1' AND word = ?", args: [word] })).rows[0] as Record<string, unknown> | undefined;
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-evidence-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-evidence-"));
   const url = `file:${path.join(dir, "test.db")}`;
   process.env.TURSO_DATABASE_URL = url;
   delete process.env.TURSO_AUTH_TOKEN;

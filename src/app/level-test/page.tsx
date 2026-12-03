@@ -7,7 +7,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Level test · Laingfy",
+  title: "Level test · Flucent",
   description: "Test out of your level: pass and move up, a level at a time.",
 };
 

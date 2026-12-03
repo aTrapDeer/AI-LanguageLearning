@@ -86,7 +86,7 @@ async function say(attemptId: string, message: string, userId = learner) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-mission-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-mission-"));
   process.env.TURSO_DATABASE_URL = `file:${path.join(dir, "test.db")}`;
   delete process.env.TURSO_AUTH_TOKEN;
   db = await import("../../database");

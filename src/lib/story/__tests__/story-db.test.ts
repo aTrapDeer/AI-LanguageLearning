@@ -137,7 +137,7 @@ const count = async (sql: string, args: Array<string | number> = []) => Number((
 const xpOf = async (userId: string) => count("SELECT xp AS n FROM progress WHERE user_id = ? AND language = 'de'", [userId]);
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-story-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-story-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createPreviousDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

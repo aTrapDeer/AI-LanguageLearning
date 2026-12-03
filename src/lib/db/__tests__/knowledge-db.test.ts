@@ -91,7 +91,7 @@ async function row(id: string) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-knowledge-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-knowledge-"));
   const url = `file:${path.join(dir, "test.db")}`;
   await createPreviousDatabase(url);
   process.env.TURSO_DATABASE_URL = url;

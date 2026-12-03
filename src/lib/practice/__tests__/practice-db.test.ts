@@ -112,7 +112,7 @@ const generatedCount = async () => Number((await raw.execute("SELECT COUNT(*) AS
 const later = () => new Date(Date.now() + 10 * 60 * 1000);
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(tmpdir(), "laingfy-practice-"));
+  dir = mkdtempSync(path.join(tmpdir(), "flucent-practice-"));
   const url = `file:${path.join(dir, "test.db")}`;
   process.env.TURSO_DATABASE_URL = url;
   delete process.env.TURSO_AUTH_TOKEN;

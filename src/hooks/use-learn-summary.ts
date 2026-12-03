@@ -7,7 +7,7 @@ import { getLocalDateString } from "@/lib/local-date";
 
 export type { LearnerSummary } from "@/lib/db/summary";
 
-const SUMMARY_CHANGED_EVENT = "laingfy:learn-summary-changed";
+const SUMMARY_CHANGED_EVENT = "flucent:learn-summary-changed";
 
 /**
  * Tell every mounted `useLearnSummary` to refetch (e.g. after a lesson or review session saves XP),

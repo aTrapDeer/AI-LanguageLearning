@@ -1,6 +1,6 @@
-# Laingfy - AI-Powered Language Learning
+# Flucent - AI-Powered Language Learning
 
-Laingfy is a language-learning web app (mobile-first) that uses OpenAI models to generate practice
+Flucent is a language-learning web app (mobile-first) that uses OpenAI models to generate practice
 content and hold conversations in the language you are learning.
 
 Languages: German, Brazilian Portuguese, Chinese (Mandarin), Norwegian, Korean and Arabic
@@ -182,4 +182,4 @@ The database schema is created automatically on first use; see [TURSO-SETUP.md](
 
 ## License
 
-Copyright © 2024 Laingfy. All rights reserved.
+Copyright © 2024 Flucent. All rights reserved.

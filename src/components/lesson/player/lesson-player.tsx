@@ -19,7 +19,7 @@ import { LessonError, LessonLoading } from "./lesson-status";
 import { StepFeedback } from "./step-feedback";
 import { useLessonRunner } from "./use-lesson-runner";
 
-const ROMANIZATION_KEY = "laingfy:lesson-romanization";
+const ROMANIZATION_KEY = "flucent:lesson-romanization";
 
 function useRomanizationPreference(language: string) {
   const [show, setShow] = useState(true);

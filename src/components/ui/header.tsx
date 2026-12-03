@@ -43,10 +43,10 @@ function Wordmark({ href }: { href: string }) {
     <Link
       href={href}
       className="-ml-1 flex h-11 shrink-0 items-center gap-2 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-500"
-      aria-label="Laingfy home"
+      aria-label="Flucent home"
     >
       <Image src="/favicon/LOGO1.png" alt="" width={28} height={28} />
-      <span className="font-display text-[1.35rem] font-extrabold tracking-[-0.03em] text-ink-950">Laingfy</span>
+      <span className="font-display text-[1.35rem] font-extrabold tracking-[-0.03em] text-ink-950">Flucent</span>
     </Link>
   );
 }

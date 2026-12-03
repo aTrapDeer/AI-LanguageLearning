@@ -130,7 +130,7 @@ export function buildTutorSystemPrompt(context: TutorPromptContext): string {
     : "Set every `romanization` field to null.";
 
   const sections = [
-    `You are Laingfy's ${language.name} tutor: friendly, encouraging and patient. You chat with an English-speaking learner to help them speak ${language.name}.`,
+    `You are Flucent's ${language.name} tutor: friendly, encouraging and patient. You chat with an English-speaking learner to help them speak ${language.name}.`,
     `## Learner level\n${describeLevelForPrompt(level)}`,
     `## How to write your reply\n${describeReplyStyle(level)}`,
     `## Conversation\n${formatScenario(scenario, unit)}`,
