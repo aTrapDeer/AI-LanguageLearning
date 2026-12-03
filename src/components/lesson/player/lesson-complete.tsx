@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Map as MapIcon, RotateCcw, Target } from "lucide-react";
+import { BookOpen, Headphones, Map as MapIcon, RotateCcw, Target } from "lucide-react";
 import { KnowledgeSummary, SessionSummary, type SessionSummaryAction } from "@/components/learn";
 import type { CompleteLessonResponse, StartLessonResponse } from "@/lib/lesson/api-types";
 import { cn } from "@/lib/utils";
@@ -87,6 +87,20 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
       </SessionSummary>
 
       <div className="mt-4 w-full max-w-md space-y-4">
+        {passed && result.storyAvailable !== false && (
+          <Link
+            href={`/learn/story?lang=${encodeURIComponent(language)}&unit=${encodeURIComponent(lesson.unit.id)}`}
+            className="flex items-center gap-3 rounded-3xl bg-amber-300 p-4 text-left text-amber-950 shadow-lg transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-100"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-950/10">
+              <Headphones aria-hidden className="h-6 w-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold">Listen to the story</span>
+              <span className="block text-sm text-amber-900">A short conversation that uses these words</span>
+            </span>
+          </Link>
+        )}
         {lesson.plan.culture && (
           <div className="rounded-3xl bg-white/10 p-4 text-left backdrop-blur-sm">
             <p className="text-xs font-bold uppercase tracking-wide text-amber-200">Did you know?</p>

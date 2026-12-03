@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Star } from "lucide-react";
+import { LevelTestEntry } from "@/components/level-test/level-test-entry";
 import type { LearnerSummary } from "@/hooks/use-learn-summary";
+import type { LevelTestStatus } from "@/lib/level-test/types";
 import type { DailyHistoryEntry } from "@/lib/review/types";
 import { cn } from "@/lib/utils";
 import { CefrScale } from "./cefr-scale";
@@ -14,11 +16,13 @@ import { WeekChart } from "./week-chart";
 export function ProgressPanel({
   summary,
   history,
+  testStatus,
   onChangeLevel,
   className,
 }: {
   summary: LearnerSummary;
   history: DailyHistoryEntry[] | null;
+  testStatus: LevelTestStatus | null;
   onChangeLevel: () => void;
   className?: string;
 }) {
@@ -42,6 +46,7 @@ export function ProgressPanel({
         Level {summary.level} <span className="text-ink-300">·</span> {summary.levelLabel}
       </h2>
       <CefrScale current={summary.cefr} />
+      <LevelTestEntry status={testStatus} surface="light" className="mt-4" />
 
       <div className="mt-6 border-t border-ink-900/[0.07] pt-5">
         <div className="flex items-center justify-between gap-3">

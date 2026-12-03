@@ -76,6 +76,8 @@ export interface CompleteLessonResponse {
   /** Words verified, strengthened or needing work in this lesson (empty for lessons completed before tracking). */
   knowledge: KnowledgeSessionSummary;
   nextUnit: Pick<CurriculumUnit, "id" | "title" | "emoji" | "level"> | null;
+  /** The unit's listening story can be had (it exists, is hand-written, or can be written now). */
+  storyAvailable?: boolean;
 }
 
 export interface PathUnit extends CurriculumUnit {
@@ -85,6 +87,8 @@ export interface PathUnit extends CurriculumUnit {
   unlocked: boolean;
   /** 0..1 when there is an unfinished attempt. */
   inProgress: number | null;
+  /** Not passed, but open because the learner passed this level's stage of the level test. */
+  testedOut: boolean;
 }
 
 export interface PathResponse {

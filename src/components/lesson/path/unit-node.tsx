@@ -19,7 +19,7 @@ export interface UnitNodeProps {
 export function UnitNode({ unit, isCurrent, isSelected, offset, onSelect }: UnitNodeProps) {
   const reduceMotion = usePrefersReducedMotion();
   const locked = !unit.unlocked;
-  const status = locked ? "locked" : unit.completed ? "completed" : unit.inProgress !== null ? "in progress" : "not started";
+  const status = locked ? "locked" : unit.completed ? "completed" : unit.inProgress !== null ? "in progress" : unit.testedOut ? "tested out" : "not started";
 
   return (
     <div className="flex flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
@@ -64,7 +64,11 @@ export function UnitNode({ unit, isCurrent, isSelected, offset, onSelect }: Unit
         )}
       </button>
       <div className="mt-2 flex h-10 flex-col items-center">
-        {unit.completed ? <StarRating stars={unit.stars} size="sm" surface="dark" /> : null}
+        {unit.completed ? (
+          <StarRating stars={unit.stars} size="sm" surface="dark" />
+        ) : unit.testedOut ? (
+          <span className="rounded-full bg-white/15 px-2 text-[10px] font-extrabold uppercase tracking-wide text-amber-100">Tested out</span>
+        ) : null}
         <span className={cn("max-w-[9rem] truncate text-center text-sm font-semibold", locked ? "text-white/50" : "text-white/90")}>{unit.title}</span>
       </div>
     </div>

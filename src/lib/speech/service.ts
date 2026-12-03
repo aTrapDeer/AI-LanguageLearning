@@ -11,10 +11,10 @@ import {
 import { consumeAiQuota } from "@/lib/db/quota";
 import { isSupportedLanguageCode } from "@/lib/language-config";
 import { getSpeechModel, isOpenAIConfigured } from "@/lib/openai";
-import { resolveRealtimeVoice, synthesizeSpeech, type SynthesizedSpeech } from "@/lib/openai-realtime";
+import { REALTIME_VOICES, resolveRealtimeVoice, synthesizeSpeech, type SynthesizedSpeech } from "@/lib/openai-realtime";
 import { pcmToClip, type EncodedSpeech } from "./audio";
 import { assessTake, buildSpeechInstructions } from "./instructions";
-import { normaliseRomanization, normaliseSpeechText, SPEECH_CLIP_FORMAT, SPEECH_MAX_CHARS, type SpeechClipRequest } from "./text";
+import { normaliseRomanization, normaliseSpeechText, normaliseVoice, SPEECH_CLIP_FORMAT, SPEECH_MAX_CHARS, type SpeechClipRequest } from "./text";
 
 /**
  * Read-aloud clips: generated once per clip key, stored and shared by every learner (like the vocabulary
@@ -23,17 +23,20 @@ import { normaliseRomanization, normaliseSpeechText, SPEECH_CLIP_FORMAT, SPEECH_
  */
 
 export interface SpeechDeps {
-  /** Raw speech for a set of instructions (tests inject a fake instead of the Realtime API). */
-  synthesize?: (instructions: string) => Promise<SynthesizedSpeech>;
+  /** Raw speech for a set of instructions, in `voice` when one is asked for (tests inject a fake instead of the Realtime API). */
+  synthesize?: (instructions: string, voice?: string | null) => Promise<SynthesizedSpeech>;
   now?: () => Date;
   /** Milliseconds between checks while another request generates the same clip. */
   pollMs?: number;
 }
 
-/** Model, voice and processing version: a change produces new clips instead of mixing voices. */
-export function speechVoiceVersion(): string {
-  const voice = resolveRealtimeVoice("OPENAI_TTS_VOICE");
-  return `${getSpeechModel()}|${typeof voice === "string" ? voice : voice.id}|${SPEECH_CLIP_FORMAT}`;
+/**
+ * Model, voice and processing version: a change produces new clips instead of mixing voices. A clip asked
+ * for in a named voice that happens to be the read-aloud voice gets the same version, so it is shared.
+ */
+export function speechVoiceVersion(voice?: string | null): string {
+  const resolved = voice ?? resolveRealtimeVoice("OPENAI_TTS_VOICE");
+  return `${getSpeechModel()}|${typeof resolved === "string" ? resolved : resolved.id}|${SPEECH_CLIP_FORMAT}`;
 }
 
 export interface ResolvedClipRequest {
@@ -42,6 +45,8 @@ export interface ResolvedClipRequest {
   romanization: string | null;
   clipKey: string;
   voiceVersion: string;
+  /** The built-in voice asked for, or null for the read-aloud voice. */
+  voice: string | null;
 }
 
 /** Validates and normalises a clip request; null when it is not something the app reads aloud. */
@@ -50,12 +55,17 @@ export function resolveClipRequest(request: SpeechClipRequest): ResolvedClipRequ
   const text = normaliseSpeechText(request.text ?? "");
   if (!text || text.length > SPEECH_MAX_CHARS || !/\p{L}/u.test(text)) return null;
   const romanization = normaliseRomanization(request.language, request.romanization);
-  const voiceVersion = speechVoiceVersion();
+  let voice: string | null = null;
+  if (request.voice !== undefined && request.voice !== null) {
+    voice = normaliseVoice(request.voice);
+    if (!voice || !(REALTIME_VOICES as readonly string[]).includes(voice)) return null;
+  }
+  const voiceVersion = speechVoiceVersion(voice);
   const clipKey = createHash("sha256")
     .update([request.language, text, romanization ?? "", voiceVersion].join("\u0000"))
     .digest("hex")
     .slice(0, 40);
-  return { language: request.language, text, romanization, clipKey, voiceVersion };
+  return { language: request.language, text, romanization, clipKey, voiceVersion, voice };
 }
 
 function transcriptCheckEnabled(): boolean {
@@ -73,12 +83,12 @@ type Generated = { ok: true; clip: EncodedSpeech; transcript: string | null } | 
  */
 async function generate(request: ResolvedClipRequest, deps: SpeechDeps): Promise<Generated> {
   const instructions = buildSpeechInstructions(request);
-  const synthesize = deps.synthesize ?? ((value: string) => synthesizeSpeech({ instructions: value }));
+  const synthesize = deps.synthesize ?? ((value: string, voice?: string | null) => synthesizeSpeech({ instructions: value, ...(voice ? { voice } : {}) }));
   let error = "no take";
   let transcript: string | null = null;
   for (let take = 1; take <= MAX_TAKES; take += 1) {
     try {
-      const result = await synthesize(instructions);
+      const result = await (request.voice ? synthesize(instructions, request.voice) : synthesize(instructions));
       if (result.transcript) transcript = result.transcript;
       const clip = pcmToClip(result.pcm);
       if (!clip) {

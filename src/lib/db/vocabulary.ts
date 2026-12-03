@@ -26,7 +26,7 @@ import {
 
 /** Vocabulary items live in the `learning` table (one row per user, language and normalised word). */
 
-export const VOCABULARY_SOURCES = ["journey", "chat", "flashcards", "manual", "practice"] as const;
+export const VOCABULARY_SOURCES = ["journey", "chat", "flashcards", "manual", "practice", "placement"] as const;
 export type VocabularySource = (typeof VOCABULARY_SOURCES)[number];
 
 export interface VocabularyItem {

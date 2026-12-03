@@ -22,6 +22,11 @@ export interface PlayOptions {
   onFail?: () => void;
   /** The browser refused to start audio without a tap (autoplay); called once. */
   onBlocked?: () => void;
+  /**
+   * The clip played to its end (not stopped or replaced). Starting the next clip from here keeps using
+   * the element a tap already unlocked, which is how a sequence plays on iOS.
+   */
+  onEnded?: () => void;
 }
 
 /** Long enough for a first-time generation (a few seconds) on a slow connection. */
@@ -105,10 +110,11 @@ function getElement(): HTMLAudioElement {
   });
   audio.addEventListener("ended", () => {
     if (!current) return;
-    const url = current.url;
+    const { url, options } = current;
     current = null;
     setSnapshot({ key: null, status: "idle" });
     void keepForReplay(url);
+    options.onEnded?.();
   });
   audio.addEventListener("error", () => {
     if (current && audio.src && audio.src === (blobs.get(current.url) ?? absolute(current.url))) fail(current.token);

@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useLevelTestStatus } from "@/components/level-test/level-test-api";
 import { LanguageSelect } from "@/components/ui/language-select";
 import { useLanguage } from "@/contexts/language-context";
 import { notifyLearnSummaryChanged, useLearnSummary } from "@/hooks/use-learn-summary";
@@ -37,6 +38,7 @@ export function DashboardView() {
   const { summary, error, refresh } = useLearnSummary(language, { enabled: Boolean(language), refreshOnFocus: true });
   const goal = useDailyGoal();
   const [levelOpen, setLevelOpen] = useState(false);
+  const levelTest = useLevelTestStatus(summary?.hasProgress ? summary.language : null, summary?.level);
   const [greetingText, setGreetingText] = useState("Welcome back");
   const name = session?.user?.name;
 
@@ -97,6 +99,7 @@ export function DashboardView() {
               <ProgressPanel
                 summary={summary}
                 history={goal.data?.history ?? null}
+                testStatus={levelTest.status}
                 onChangeLevel={() => setLevelOpen(true)}
                 className="lg:col-start-1 lg:row-span-3 lg:row-start-2"
               />
@@ -109,6 +112,7 @@ export function DashboardView() {
               language={summary.language}
               languageName={summary.languageName}
               currentLevel={summary.level}
+              testStatus={levelTest.status}
               onChanged={notifyLearnSummaryChanged}
             />
           </>

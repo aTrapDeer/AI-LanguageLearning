@@ -1,8 +1,10 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LevelTestEntry } from "@/components/level-test/level-test-entry";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { LevelTestStatus } from "@/lib/level-test/types";
 import { LEVELS } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
@@ -12,11 +14,15 @@ export interface LevelDialogProps {
   language: string;
   languageName: string;
   currentLevel: number;
+  testStatus: LevelTestStatus | null;
   onChanged: () => void;
 }
 
-/** Lets a learner move their level, with a confirmation step before anything changes. */
-export function LevelDialog({ open, onOpenChange, language, languageName, currentLevel, onChanged }: LevelDialogProps) {
+/**
+ * Lets a learner move their level down, with a confirmation step before anything changes. Levels above
+ * theirs are shown locked: the way up is the level test (or finishing the level's units).
+ */
+export function LevelDialog({ open, onOpenChange, language, languageName, currentLevel, testStatus, onChanged }: LevelDialogProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +68,8 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
           </DialogTitle>
           <DialogDescription className="text-ink-600">
             {target
-              ? `You'll go from level ${currentLevel} to level ${target.level} (${target.cefr} ${target.label}). Your XP, streak and saved words stay; your path will show level ${target.level}'s units.`
-              : "Lessons feel too easy or too hard? Pick the level that fits. You can change it again any time."}
+              ? `You'll go from level ${currentLevel} to level ${target.level} (${target.cefr} ${target.label}). Your XP, streak and saved words stay; your path will show level ${target.level}'s units. Coming back up takes finishing the units or passing the level test.`
+              : "Lessons too hard? Move down any time. Too easy? Pass the level test to move up."}
           </DialogDescription>
         </DialogHeader>
 
@@ -93,25 +99,29 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
             </button>
           </div>
         ) : (
+          <>
+          <LevelTestEntry status={testStatus} surface="light" className="mt-1" />
           <ul className="mt-2 grid gap-1.5">
             {LEVELS.map((level) => {
               const isCurrent = level.level === currentLevel;
+              const above = level.level > currentLevel;
               return (
                 <li key={level.level}>
                   <button
                     type="button"
-                    disabled={isCurrent}
+                    disabled={isCurrent || above}
+                    aria-describedby={above ? "level-dialog-locked" : undefined}
                     onClick={() => setSelected(level.level)}
                     aria-current={isCurrent ? "true" : undefined}
                     className={cn(
                       "flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-500",
-                      isCurrent ? "border-ink-900 bg-ink-50" : "border-ink-900/[0.08] hover:border-ink-900/25 hover:bg-paper"
+                      isCurrent ? "border-ink-900 bg-ink-50" : above ? "border-ink-900/[0.06] text-ink-500" : "border-ink-900/[0.08] hover:border-ink-900/25 hover:bg-paper"
                     )}
                   >
                     <span
                       className={cn(
                         "inline-flex h-9 w-11 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-semibold",
-                        isCurrent ? "bg-ember-400 text-ink-950" : "bg-ink-900 text-white"
+                        isCurrent ? "bg-ember-400 text-ink-950" : above ? "bg-ink-100 text-ink-500" : "bg-ink-900 text-white"
                       )}
                     >
                       {level.cefr}
@@ -120,11 +130,18 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
                       Level {level.level} · {level.label}
                     </span>
                     {isCurrent && <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-600">Current</span>}
+                    {above && <Lock aria-hidden className="h-4 w-4 shrink-0 text-ink-400" />}
                   </button>
                 </li>
               );
             })}
           </ul>
+          {currentLevel < LEVELS.length && (
+            <p id="level-dialog-locked" className="text-xs text-ink-600">
+              Higher levels open when you finish your level&apos;s units or pass the level test.
+            </p>
+          )}
+          </>
         )}
       </DialogContent>
     </Dialog>

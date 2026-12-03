@@ -22,6 +22,9 @@ const COUNT_COLUMN: Record<ActivityKind, string> = {
   voice: "voice_sessions",
   flashcards: "flashcards",
   practice: "practice_sessions",
+  story: "stories",
+  scenario: "scenarios",
+  placement: "placement_tests",
 };
 
 export interface RecordActivityInput {
@@ -74,7 +77,8 @@ export async function getStreak(userId: string, today: string): Promise<StreakIn
   const rows = await getRows(
     `SELECT DISTINCT local_date FROM daily_activity
       WHERE user_id = ? AND local_date <= ?
-        AND (xp > 0 OR lessons > 0 OR reviews > 0 OR chat_messages > 0 OR voice_sessions > 0 OR flashcards > 0 OR practice_sessions > 0)
+        AND (xp > 0 OR lessons > 0 OR reviews > 0 OR chat_messages > 0 OR voice_sessions > 0 OR flashcards > 0 OR practice_sessions > 0
+             OR stories > 0 OR scenarios > 0 OR placement_tests > 0)
       ORDER BY local_date DESC
       LIMIT 3660`,
     [userId, today]

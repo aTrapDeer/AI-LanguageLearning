@@ -2,7 +2,7 @@ import { createClient, type Client } from "@libsql/client";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { STARTER_UNIT_ID } from "../starter-content";
 import { normalizeForCompare } from "../text";
 import type { GradedStep, LessonAnswer, LessonPlan } from "../types";
@@ -13,6 +13,9 @@ import type { GradedStep, LessonAnswer, LessonPlan } from "../types";
  * mix-up counts against both words, a wrong sentence build penalises nobody, and the next lesson asks a
  * quick check that verifies a sentence word and brings it into the deck.
  */
+
+// Lesson plans are shuffled from a random seed; a fixed one keeps the lesson's shape (and this test) stable.
+vi.mock("../rng", async (importOriginal) => ({ ...(await importOriginal<typeof import("../rng")>()), randomSeed: () => 20261101 }));
 
 type Db = typeof import("../../database");
 type Service = typeof import("../service");

@@ -15,10 +15,12 @@ interface ComposerProps {
   placeholder: string;
   recorder: { state: RecorderState; start: () => void; stop: () => void; cancel: () => void };
   inputRef?: (element: HTMLTextAreaElement | null) => void;
+  /** Character limit; defaults to the tutor's. */
+  maxLength?: number;
 }
 
 /** Text input with auto-grow, Enter to send (Shift+Enter for a new line) and a mic for speech input. */
-export function Composer({ value, onChange, onSend, sending, placeholder, recorder, inputRef }: ComposerProps) {
+export function Composer({ value, onChange, onSend, sending, placeholder, recorder, inputRef, maxLength = MAX_LEARNER_MESSAGE_LENGTH }: ComposerProps) {
   const { textareaRef, adjustHeight } = useAutoResizeTextarea({ minHeight: 48, maxHeight: 140 });
   const recording = recorder.state === "recording";
   const transcribing = recorder.state === "transcribing";
@@ -55,7 +57,7 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
           value={recording ? "" : value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
-          maxLength={MAX_LEARNER_MESSAGE_LENGTH}
+          maxLength={maxLength}
           rows={1}
           dir="auto"
           placeholder={recording ? "Listening…" : transcribing ? "Transcribing…" : placeholder}
