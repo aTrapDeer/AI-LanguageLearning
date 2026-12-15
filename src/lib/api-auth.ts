@@ -1,7 +1,9 @@
 import { getServerSession, type Session } from "next-auth";
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { authOptions } from "./auth";
 import { consumeAiQuota, type AiQuotaKind } from "./db/quota";
+import { getMobileSession } from "./mobile-auth";
 
 export type AuthResult =
   | { ok: true; userId: string; session: Session; response?: never }
@@ -11,15 +13,34 @@ export function jsonError(status: number, error: string, extra?: Record<string, 
   return NextResponse.json({ error, ...extra }, { status });
 }
 
+async function authorizationHeader(): Promise<string | null> {
+  try {
+    return (await headers()).get("authorization");
+  } catch {
+    // Called outside a request (scripts, tests): there is no header to read.
+    return null;
+  }
+}
+
 /**
- * Resolves the signed-in user for an API route. Identity always comes from the session cookie,
- * never from the request body or query.
+ * Resolves the signed-in user for an API route. Identity always comes from the session cookie or,
+ * for the iOS app, an `Authorization: Bearer` token (see ./mobile-auth); never from the request
+ * body or query.
  *
  *   const auth = await requireUser();
  *   if (!auth.ok) return auth.response;
  *   auth.userId // string
  */
 export async function requireUser(): Promise<AuthResult> {
+  const authorization = await authorizationHeader();
+  if (authorization && /^Bearer\s/i.test(authorization)) {
+    const mobile = await getMobileSession(authorization);
+    if (!mobile) {
+      return { ok: false, response: jsonError(401, "Unauthorized") };
+    }
+    return { ok: true, userId: mobile.userId, session: mobile.session };
+  }
+
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
 

@@ -1,1 +1,3 @@
 # Vercel deployment configuration 
+# Native iOS app: not part of the web deploy
+ios/

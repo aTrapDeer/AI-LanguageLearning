@@ -38,6 +38,11 @@ export default async function PostLoginPage({
     redirect("/dashboard");
   }
 
+  // Web sign-in for the iOS app: the app runs its own onboarding, so hand straight back to it.
+  if (targetPath.startsWith("/api/mobile/auth/complete?")) {
+    redirect(targetPath);
+  }
+
   const isAccountSetupComplete = await getAccountSetupStatus(session.user.id);
 
   if (!isAccountSetupComplete) {
