@@ -257,6 +257,8 @@ struct LearnTabView: View {
             Text(value).foregroundStyle(.white)
         }
         .font(.caption.weight(.bold).monospacedDigit())
+        // Without this the row squeezes the pill until only the icon is left.
+        .fixedSize()
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(Color.white.opacity(0.12), in: Capsule())
@@ -266,7 +268,7 @@ struct LearnTabView: View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.18), lineWidth: 4)
             Circle()
-                .trim(from: 0, to: max(0.02, min(1, today.ratio)))
+                .trim(from: 0, to: today.xp > 0 ? max(0.02, min(1, today.ratio)) : 0)
                 .stroke(today.goalReached ? LessonColors.emerald400 : Theme.ember400, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Image(systemName: today.goalReached ? "checkmark" : "target")

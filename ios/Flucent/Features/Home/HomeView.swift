@@ -80,7 +80,7 @@ struct HomeView: View {
             ZStack {
                 Circle().stroke(Theme.ink100, lineWidth: 10)
                 Circle()
-                    .trim(from: 0, to: max(0.02, min(1, summary.today.ratio)))
+                    .trim(from: 0, to: summary.today.xp > 0 ? max(0.02, min(1, summary.today.ratio)) : 0)
                     .stroke(summary.today.goalReached ? Theme.success : Theme.ember400, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
