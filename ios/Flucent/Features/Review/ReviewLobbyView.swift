@@ -36,10 +36,10 @@ struct ReviewLobbyView: View {
                     emptyDeck(status)
                 } else if status.dueCount == 0 {
                     caughtUp(status)
-                    practiceLink
+                    practiceLinks
                 } else {
                     ready(status)
-                    practiceLink
+                    practiceLinks
                 }
             } else {
                 skeleton
@@ -175,16 +175,35 @@ struct ReviewLobbyView: View {
         .buttonStyle(.plain)
     }
 
-    /// The way into Smart practice (a web screen for now).
-    private var practiceLink: some View {
-        NavigationLink {
-            WebScreen(title: "Smart practice", path: "/practice?lang=\(language.code)")
+    /// The ways into practice besides reviewing cards.
+    private var practiceLinks: some View {
+        VStack(spacing: 10) {
+            practiceButton(
+                "Word workout",
+                "Your starred and weakest words, a few times each, until you can type them.",
+                icon: "dumbbell.fill",
+                tint: ReviewPalette.emerald,
+                request: .words(language)
+            )
+            practiceButton(
+                "Smart practice",
+                "Quick checks and fresh sentences for the words you've only met in context or keep missing.",
+                icon: "scope",
+                tint: Theme.ink500,
+                request: .smart(language)
+            )
+        }
+    }
+
+    private func practiceButton(_ title: String, _ detail: String, icon: String, tint: Color, request: PracticeRequest) -> some View {
+        Button {
+            appState.startPractice(request, language: language)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "scope").font(.title3).foregroundStyle(Theme.ink500).frame(width: 28)
+                Image(systemName: icon).font(.title3).foregroundStyle(tint).frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Smart practice").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink950)
-                    Text("Quick checks and fresh sentences for the words you've only met in context or keep missing.")
+                    Text(title).font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink950)
+                    Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink600)
                         .multilineTextAlignment(.leading)

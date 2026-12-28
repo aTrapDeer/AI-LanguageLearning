@@ -15,7 +15,7 @@ import type { StagePlan, StageStory, TestItem, TestItemFormat } from "./types";
  * Builds one stage of the level test from the level's pooled lessons and one of its stories. Pure and
  * deterministic for a seed (each sitting draws its own seed, so two sittings differ).
  *
- * Every stage has twelve word and sentence items, two from each of the level's six units, followed by
+ * Every stage has twelve word and sentence items, spread evenly over the level's units, followed by
  * every question of one of the level's listening stories (three to five):
  *
  *   German, Portuguese, Norwegian   4 typed words · 3 sentence builds · 2 "how do you say" · 1 "what does it mean" · 2 listening
@@ -246,7 +246,7 @@ export function composeStage(input: ComposeInput, startedAt: string): StagePlan 
     (Object.entries(composition) as Array<[SlotFormat, number]>).flatMap(([format, count]) => Array.from({ length: count }, () => format)),
     rng
   );
-  // Two slots per unit, units in a fresh order each round.
+  // Slots shared out evenly, units in a fresh order each round.
   const unitOrder = Array.from({ length: Math.ceil(slots.length / pools.length) }, () => shuffle(pools, rng)).flat();
   const perUnit = new Map(pools.map((pool) => [pool.unitId, 0]));
   const context: PickContext = { allWords, usedWords: new Set(), usedSentences: new Set(), language, rng, hasWordClip: input.hasWordClip };

@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		03C7A08625863450A8215A91 /* ReviewSessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8813286E88333F3CD51C7C /* ReviewSessionModel.swift */; };
+		0546B689A1607195AA45EA8F /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */; };
+		092B8E6F492276FF1EF2D92E /* PracticePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77EABAFB236E11D08D2FE9A /* PracticePlayerView.swift */; };
 		09529578680FC9B68C8068EB /* Languages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99A253017874EED3844270A /* Languages.swift */; };
 		11BB1657CE18CD47745CA986 /* LessonCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CA74C752D61F6B50F11460 /* LessonCompleteView.swift */; };
 		1CBA9DC298CE3DABE34B7298 /* LessonUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D163810F9C0512E1B20C5100 /* LessonUI.swift */; };
@@ -15,6 +17,7 @@
 		2B88E048BFF5DCA3753917A7 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91948AD45E8CBA18A374454C /* OnboardingView.swift */; };
 		32EF57F62F500A75F74355A7 /* AuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8AC4B4979EA1A160F59E72 /* AuthStore.swift */; };
 		3962A48F16C782FF8D853A5E /* LearnTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDC5A290566430D61AE5022E /* LearnTabView.swift */; };
+		39C41F4902F5B04F18CEEB93 /* PracticeCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBEE483EA3A6FBE11306EA9F /* PracticeCompleteView.swift */; };
 		3E964FF1B29E5322324B131D /* TutorChatModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECDCC31C61F8E4842161EDD /* TutorChatModel.swift */; };
 		3EA7570E13284456F4537908 /* ReviewLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38898D2759476801C15029D9 /* ReviewLogic.swift */; };
 		3FB9D68DC644929BBF22BC85 /* TutorAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00F7DE39150729BBD4D07BE9 /* TutorAPI.swift */; };
@@ -25,12 +28,14 @@
 		480482819BD09DA47D6EFBC5 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F913013A433CACB806AD1C98 /* Recorder.swift */; };
 		4A4C70A4B49F4643FEF156D1 /* ReviewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8223A3BEECC5FC54E1CFA9BB /* ReviewModels.swift */; };
 		4C17C8E2EF611EA4AE8C4199 /* FlucentApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7EC31DA00F18D5F8C27983 /* FlucentApp.swift */; };
+		5A30D907B31AF7BA22AAFC37 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A93046489D9BF303806620 /* WordDetailView.swift */; };
 		5B39DE966736280E2B68CBB3 /* TutorScenarioPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED811D33224B45B1DEEF164 /* TutorScenarioPickerView.swift */; };
 		5CEB6E243B45B81DEEF90F56 /* ReviewLobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7635CAFF8A73CFE8DBA1F8E /* ReviewLobbyView.swift */; };
 		615CF840C67828DF9800C43A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE40F56A05A7ECC676D4E8C /* Theme.swift */; };
 		69041B9E93B0DAC88F9468C0 /* LessonEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37986FA3E77DF17788BDBAA1 /* LessonEngine.swift */; };
 		6B5F41570AE1C81A68E2A1FA /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9CE96DA98CFE4DA36C47041 /* SignInView.swift */; };
 		7176BC32E5A5D6291310633D /* SpeechPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A754162F590ADC413E3763 /* SpeechPlayer.swift */; };
+		7DA19AB356E353374671E1CE /* PracticeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CE2E3DA76DDA695348386A /* PracticeModels.swift */; };
 		875E4B30392725B8027D8740 /* ReviewSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E56896B85BD2DB3933C2C7F3 /* ReviewSessionView.swift */; };
 		96E4E51CD35F6E5701852FA3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C99FE5AD480260DDBC535665 /* Assets.xcassets */; };
 		9B731A151B1BA15AD47B5DF5 /* LessonPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782DCBE5B5854F9E38021F2C /* LessonPlayerView.swift */; };
@@ -63,8 +68,10 @@
 		23F1D7CC900E518046B96484 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		2ED811D33224B45B1DEEF164 /* TutorScenarioPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorScenarioPickerView.swift; sourceTree = "<group>"; };
 		3535AF60F0A37C2B08C1C6B8 /* WebSessionBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSessionBridge.swift; sourceTree = "<group>"; };
+		36CE2E3DA76DDA695348386A /* PracticeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeModels.swift; sourceTree = "<group>"; };
 		37986FA3E77DF17788BDBAA1 /* LessonEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonEngine.swift; sourceTree = "<group>"; };
 		38898D2759476801C15029D9 /* ReviewLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewLogic.swift; sourceTree = "<group>"; };
+		38A93046489D9BF303806620 /* WordDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailView.swift; sourceTree = "<group>"; };
 		47DC108846E20CE6C4BC39C6 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		4C08F26DB18ACAE0AC30E91E /* LessonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonRunner.swift; sourceTree = "<group>"; };
 		4DFFEEF1392098BBFD58F186 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -93,6 +100,7 @@
 		C99FE5AD480260DDBC535665 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C9CE96DA98CFE4DA36C47041 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		CAEFDAE299A7BBEF2F6A7CD4 /* LessonExercises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonExercises.swift; sourceTree = "<group>"; };
+		CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
 		D163810F9C0512E1B20C5100 /* LessonUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonUI.swift; sourceTree = "<group>"; };
 		D36BB76D85A2CD3CF29CFB5C /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		D68A7A2E00CF440AA5BE99C9 /* ReviewCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewCardView.swift; sourceTree = "<group>"; };
@@ -102,9 +110,11 @@
 		E7635CAFF8A73CFE8DBA1F8E /* ReviewLobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewLobbyView.swift; sourceTree = "<group>"; };
 		E99A253017874EED3844270A /* Languages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Languages.swift; sourceTree = "<group>"; };
 		F4556394EED32A26C5884DB1 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		F77EABAFB236E11D08D2FE9A /* PracticePlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePlayerView.swift; sourceTree = "<group>"; };
 		F913013A433CACB806AD1C98 /* Recorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorder.swift; sourceTree = "<group>"; };
 		F9904D24D25900F79873B91F /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		FA8813286E88333F3CD51C7C /* ReviewSessionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSessionModel.swift; sourceTree = "<group>"; };
+		FBEE483EA3A6FBE11306EA9F /* PracticeCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeCompleteView.swift; sourceTree = "<group>"; };
 		FC19DC0F915738F17BFA0CD9 /* ReviewAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewAPI.swift; sourceTree = "<group>"; };
 		FE68B6E9168E37FF3F4B764F /* MyWordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyWordsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -167,6 +177,7 @@
 				E56896B85BD2DB3933C2C7F3 /* ReviewSessionView.swift */,
 				B3252194DF5D9DFECD8F2DDE /* ReviewSummaryView.swift */,
 				71FE3D53FD427369AC6E6DE6 /* ReviewTabView.swift */,
+				38A93046489D9BF303806620 /* WordDetailView.swift */,
 			);
 			path = Review;
 			sourceTree = "<group>";
@@ -195,6 +206,16 @@
 			path = Auth;
 			sourceTree = "<group>";
 		};
+		9673623D216004A2FE2C00E7 /* Practice */ = {
+			isa = PBXGroup;
+			children = (
+				FBEE483EA3A6FBE11306EA9F /* PracticeCompleteView.swift */,
+				36CE2E3DA76DDA695348386A /* PracticeModels.swift */,
+				F77EABAFB236E11D08D2FE9A /* PracticePlayerView.swift */,
+			);
+			path = Practice;
+			sourceTree = "<group>";
+		};
 		A1E9E950B53F615CD7155C72 /* Core */ = {
 			isa = PBXGroup;
 			children = (
@@ -216,6 +237,7 @@
 				656280E632ADEEF8C2A771B1 /* Home */,
 				40E11EE3B24AA1DBBE5277BC /* Learn */,
 				5C617C16DD4255D8CA034DC5 /* Onboarding */,
+				9673623D216004A2FE2C00E7 /* Practice */,
 				6279972CE7AD60204B8A9CFA /* Review */,
 				6903296C90EB18C8573A839C /* Settings */,
 				B5F3F1B49C4F419B2AAC4021 /* Tutor */,
@@ -250,6 +272,7 @@
 			isa = PBXGroup;
 			children = (
 				F9904D24D25900F79873B91F /* AppState.swift */,
+				CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */,
 				7E7EC31DA00F18D5F8C27983 /* FlucentApp.swift */,
 				0C757851763A64DB42A8761D /* MainTabView.swift */,
 			);
@@ -353,6 +376,7 @@
 				E13563D93FFAF8B92A3AFED4 /* AppConfig.swift in Sources */,
 				1D52D5ABE1149997FFC1ACC2 /* AppState.swift in Sources */,
 				32EF57F62F500A75F74355A7 /* AuthStore.swift in Sources */,
+				0546B689A1607195AA45EA8F /* BackgroundRefresh.swift in Sources */,
 				4C17C8E2EF611EA4AE8C4199 /* FlucentApp.swift in Sources */,
 				E2DE192F5CC7ABBFE7D72EF5 /* HomeView.swift in Sources */,
 				4400E4A8B013F40CECA4BA3A /* Keychain.swift in Sources */,
@@ -370,6 +394,9 @@
 				AF44D9098C0708AD1448C353 /* MyWordsView.swift in Sources */,
 				EF91A06D3C7303C4A0921C5C /* NotificationManager.swift in Sources */,
 				2B88E048BFF5DCA3753917A7 /* OnboardingView.swift in Sources */,
+				39C41F4902F5B04F18CEEB93 /* PracticeCompleteView.swift in Sources */,
+				7DA19AB356E353374671E1CE /* PracticeModels.swift in Sources */,
+				092B8E6F492276FF1EF2D92E /* PracticePlayerView.swift in Sources */,
 				480482819BD09DA47D6EFBC5 /* Recorder.swift in Sources */,
 				DA86034F50E114ADD7562835 /* ReviewAPI.swift in Sources */,
 				D90204E1E2B720C79E1718C4 /* ReviewCardView.swift in Sources */,
@@ -395,6 +422,7 @@
 				5B39DE966736280E2B68CBB3 /* TutorScenarioPickerView.swift in Sources */,
 				448EBBB6439F1CCE5FBC0798 /* TutorTabView.swift in Sources */,
 				DFC1330E415966917793FB6B /* WebSessionBridge.swift in Sources */,
+				5A30D907B31AF7BA22AAFC37 /* WordDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

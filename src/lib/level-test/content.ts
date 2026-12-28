@@ -21,13 +21,16 @@ import type { ContentStatus } from "./types";
  * A level's test material from the shared pools: up to three pooled lessons per unit and the level's
  * stories. Server-only.
  *
- * Minimum to run a stage: at least one valid pooled lesson for every one of the level's six units (so
- * the stage covers everything the level teaches) and one ready story for any of its units. Anything
+ * Minimum to run a stage: a valid pooled lesson for MIN_TEST_UNITS of the level's units and one ready
+ * story for any of its units. Every unit that has a pooled lesson is drawn from, so a stage covers more of
+ * the level as its pool fills up, without a test ever having to write all twelve units first. Anything
  * missing is written once (lessons as text only: the test needs no pictures; with a model, also a story's
  * line clips and two words' clips per unit that has none, for listening) and then shared with every
  * other learner, like any pooled lesson or story.
  */
 
+/** Units a stage needs material from: two word and sentence items each for its twelve. */
+export const MIN_TEST_UNITS = 6;
 /** Pooled lessons read per unit: more variety between sittings, bounded work. */
 const LESSONS_PER_UNIT = 3;
 /** A story needs this much of the time budget left to be worth starting. */
@@ -45,6 +48,7 @@ export interface LevelTestDeps {
 
 export interface LevelMaterial {
   units: UnitMaterial[];
+  /** Units still to be written before a stage can run (none once MIN_TEST_UNITS have a lesson). */
   missingUnits: CurriculumUnit[];
   stories: ReadyStory[];
 }
@@ -74,7 +78,7 @@ export async function loadLevelMaterial(language: string, level: number): Promis
   ]);
   return {
     units: units.flatMap((unit, index) => (lessons[index].length > 0 ? [{ unit: { id: unit.id, title: unit.title }, lessons: lessons[index] }] : [])),
-    missingUnits: units.filter((_, index) => lessons[index].length === 0),
+    missingUnits: units.filter((_, index) => lessons[index].length === 0).slice(0, Math.max(0, MIN_TEST_UNITS - lessons.filter((found) => found.length > 0).length)),
     stories: stories.filter((story): story is ReadyStory => Boolean(story)),
   };
 }

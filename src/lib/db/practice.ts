@@ -13,8 +13,14 @@ const SESSION_RETENTION_DAYS = 30;
 /** An unfinished session older than this is not resumed. */
 export const PRACTICE_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
+/** What a session is for: the weakest words, chosen words, or a checkpoint's units. */
+export const PRACTICE_MODES = ["smart", "words", "checkpoint"] as const;
+export type PracticeMode = (typeof PRACTICE_MODES)[number];
+
 export interface PracticeSessionRow<TState = unknown> {
   id: string;
+  mode: PracticeMode;
+  checkpointId: string | null;
   userId: string;
   language: string;
   status: "in_progress" | "completed";
@@ -30,6 +36,8 @@ export interface PracticeSessionRow<TState = unknown> {
 function mapSession<TState>(row: Record<string, unknown>): PracticeSessionRow<TState> {
   return {
     id: String(row.id),
+    mode: (PRACTICE_MODES as readonly string[]).includes(String(row.mode)) ? (row.mode as PracticeMode) : "smart",
+    checkpointId: asString(row.checkpoint_id),
     userId: String(row.user_id),
     language: String(row.language),
     status: row.status === "completed" ? "completed" : "in_progress",
@@ -43,19 +51,39 @@ function mapSession<TState>(row: Record<string, unknown>): PracticeSessionRow<TS
   };
 }
 
-export async function createPracticeSession<TState>(params: { userId: string; language: string; state: TState; totalCount: number; now?: Date }): Promise<string> {
+/** Starts a session. A new word workout or checkpoint replaces the learner's unfinished one of that kind. */
+export async function createPracticeSession<TState>(params: {
+  userId: string;
+  language: string;
+  state: TState;
+  totalCount: number;
+  mode?: PracticeMode;
+  checkpointId?: string | null;
+  now?: Date;
+}): Promise<string> {
   const now = params.now ?? new Date();
+  const mode = params.mode ?? "smart";
+  const checkpointId = params.checkpointId ?? null;
   const id = createId();
   const timestamp = nowIso(now);
   await executeBatch([
     {
-      sql: "DELETE FROM practice_sessions WHERE user_id = ? AND created_at < ?",
+      // Finished checkpoints are kept: their best score is shown on the path.
+      sql: "DELETE FROM practice_sessions WHERE user_id = ? AND created_at < ? AND NOT (mode = 'checkpoint' AND status = 'completed')",
       args: [params.userId, nowIso(new Date(now.getTime() - SESSION_RETENTION_DAYS * DAY_MS))],
     },
+    ...(mode === "smart"
+      ? []
+      : [
+          {
+            sql: "DELETE FROM practice_sessions WHERE user_id = ? AND language = ? AND mode = ? AND checkpoint_id IS ? AND status = 'in_progress'",
+            args: [params.userId, params.language, mode, checkpointId],
+          },
+        ]),
     {
-      sql: `INSERT INTO practice_sessions (id, user_id, language, status, state, total_count, created_at, updated_at)
-        VALUES (?, ?, ?, 'in_progress', ?, ?, ?, ?)`,
-      args: [id, params.userId, params.language, toJson(params.state), params.totalCount, timestamp, timestamp],
+      sql: `INSERT INTO practice_sessions (id, user_id, language, mode, checkpoint_id, status, state, total_count, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 'in_progress', ?, ?, ?, ?)`,
+      args: [id, params.userId, params.language, mode, checkpointId, toJson(params.state), params.totalCount, timestamp, timestamp],
     },
   ]);
   return id;
@@ -66,12 +94,17 @@ export async function getPracticeSession<TState = unknown>(userId: string, sessi
   return row ? mapSession<TState>(row) : null;
 }
 
-/** The learner's latest unfinished, still-fresh session for a language. */
-export async function getOpenPracticeSession<TState = unknown>(userId: string, language: string, now: Date = new Date()): Promise<PracticeSessionRow<TState> | null> {
+/** The learner's latest unfinished, still-fresh session of one kind for a language. */
+export async function getOpenPracticeSession<TState = unknown>(
+  userId: string,
+  language: string,
+  now: Date = new Date(),
+  kind: { mode: PracticeMode; checkpointId?: string | null } = { mode: "smart" }
+): Promise<PracticeSessionRow<TState> | null> {
   const row = await getFirstRow(
-    `SELECT * FROM practice_sessions WHERE user_id = ? AND language = ? AND status = 'in_progress' AND created_at >= ?
+    `SELECT * FROM practice_sessions WHERE user_id = ? AND language = ? AND mode = ? AND checkpoint_id IS ? AND status = 'in_progress' AND created_at >= ?
       ORDER BY created_at DESC LIMIT 1`,
-    [userId, language, nowIso(new Date(now.getTime() - PRACTICE_SESSION_TTL_MS))]
+    [userId, language, kind.mode, kind.checkpointId ?? null, nowIso(new Date(now.getTime() - PRACTICE_SESSION_TTL_MS))]
   );
   return row ? mapSession<TState>(row) : null;
 }

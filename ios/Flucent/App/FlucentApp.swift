@@ -14,9 +14,13 @@ struct FlucentApp: App {
                 .tint(Theme.ink500)
                 .task { await auth.bootstrap() }
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { BackgroundRefresh.schedule() }
                     guard phase == .active, auth.user?.accountSetup == true else { return }
                     Task { await appState.reloadSummary(language: auth.activeLanguage) }
                 }
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await BackgroundRefresh.run(auth: auth, appState: appState)
         }
     }
 }

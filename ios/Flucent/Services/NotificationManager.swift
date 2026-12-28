@@ -16,11 +16,25 @@ final class NotificationManager: NSObject {
     private static let idPrefix = "flucent.reminder."
     private static let daysAhead = 14
 
+    private static let promptDismissedKey = "reminders.promptDismissed"
+    /// A second, later nudge on days a streak is at stake (only when the daily reminder is earlier).
+    private static let streakSaverHour = 21
+    private static let streakSaverMinute = 30
+
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
 
-    var remindersEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? false }
-        set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey) }
+    var remindersEnabled: Bool = UserDefaults.standard.bool(forKey: NotificationManager.enabledKey) {
+        didSet { UserDefaults.standard.set(remindersEnabled, forKey: NotificationManager.enabledKey) }
+    }
+
+    /// The learner tapped "Not now" on Home's reminder card.
+    var reminderPromptDismissed: Bool = UserDefaults.standard.bool(forKey: NotificationManager.promptDismissedKey) {
+        didSet { UserDefaults.standard.set(reminderPromptDismissed, forKey: NotificationManager.promptDismissedKey) }
+    }
+
+    /// Whether Home should offer to turn reminders on (e.g. after signing in to an existing account).
+    var shouldOfferReminders: Bool {
+        !remindersEnabled && !reminderPromptDismissed && authorization != .denied
     }
 
     /// Reminder time (default 7:00 pm).
@@ -67,15 +81,38 @@ final class NotificationManager: NSObject {
         let calendar = Calendar.current
         let time = reminderTime
         let now = Date()
+        let reminderMinutes = (time.hour ?? 19) * 60 + (time.minute ?? 0)
+        let saverMinutes = Self.streakSaverHour * 60 + Self.streakSaverMinute
         for offset in 0..<Self.daysAhead {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)),
-                  let fireDate = calendar.date(bySettingHour: time.hour ?? 19, minute: time.minute ?? 0, second: 0, of: day),
-                  fireDate > now else { continue }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) else { continue }
             if offset == 0 && practisedToday { continue }
+
+            // The streak is on the line today if not practised yet, and tomorrow only if today is done
+            // (otherwise it will have reset by then; the next reschedule picks that up).
+            let streakAtStake = streak > 0 && (offset == 0 ? !practisedToday : offset == 1 && practisedToday)
+
+            if streakAtStake, reminderMinutes < saverMinutes,
+               let saverDate = calendar.date(bySettingHour: Self.streakSaverHour, minute: Self.streakSaverMinute, second: 0, of: day),
+               saverDate > now {
+                let content = UNMutableNotificationContent()
+                content.sound = .default
+                content.title = "Your \(streak)-day streak ends at midnight"
+                content.body = "There's still time. One quick \(languageName) lesson keeps it going."
+                let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: saverDate)
+                let request = UNNotificationRequest(
+                    identifier: "\(Self.idPrefix)saver-\(offset)-\(components.day ?? 0)",
+                    content: content,
+                    trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                )
+                try? await center.add(request)
+            }
+
+            guard let fireDate = calendar.date(bySettingHour: time.hour ?? 19, minute: time.minute ?? 0, second: 0, of: day),
+                  fireDate > now else { continue }
 
             let content = UNMutableNotificationContent()
             content.sound = .default
-            if offset <= 1 && streak > 0 {
+            if streakAtStake {
                 content.title = "Keep your \(streak)-day streak 🔥"
                 content.body = "A five-minute \(languageName) lesson keeps it alive."
             } else if offset == 0 && dueReviews > 0 {

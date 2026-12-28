@@ -62,6 +62,8 @@ export interface VocabularyItem {
   evidence: WordEvidence;
   /** What the learner can be said to know, with fading applied (see knowledge/rules.ts). */
   knowledge: KnowledgeStatus;
+  /** When the learner starred the word to focus on it (ISO), or null. */
+  focusedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -184,6 +186,7 @@ export function mapVocabularyItem(row: DbRow): VocabularyItem {
     partOfSpeech: asString(row.part_of_speech),
     evidence,
     knowledge: knowledgeStatus(evidence, now, intervalDays),
+    focusedAt: asString(row.focused_at),
     createdAt: asRequiredString(row.created_at, "learning.created_at"),
     updatedAt: asRequiredString(row.updated_at, "learning.updated_at"),
   };

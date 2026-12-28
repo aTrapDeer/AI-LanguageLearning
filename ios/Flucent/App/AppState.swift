@@ -15,6 +15,11 @@ final class AppState {
     /// Set to a unit id to have the Learn tab open that unit's lesson (e.g. from Home's "Continue").
     var pendingLessonUnitId: String?
 
+    /// Set to play a practice session (word workout, Smart practice, checkpoint) over the tabs.
+    var practice: PracticeLaunch?
+    /// Goes up when a practice session closes, so open screens reload what it changed.
+    private(set) var practiceRounds = 0
+
     private(set) var summary: LearnerSummary?
     private(set) var summaryError: String?
     private(set) var isLoadingSummary = false
@@ -23,6 +28,13 @@ final class AppState {
         pendingLessonUnitId = unitId
         tab = .learn
     }
+
+    func startPractice(_ request: PracticeRequest, language: Language) {
+        SpeechPlayer.shared.stop()
+        practice = PracticeLaunch(language: language, request: request)
+    }
+
+    func practiceClosed() { practiceRounds += 1 }
 
     /// Reloads the dashboard summary for a language and re-plans practice reminders.
     /// Call after anything that earns XP (a finished lesson, review session, tutor chat…).
@@ -53,6 +65,7 @@ final class AppState {
         summary = nil
         summaryError = nil
         pendingLessonUnitId = nil
+        practice = nil
         tab = .home
     }
 }

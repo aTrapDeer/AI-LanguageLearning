@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(AppState.self) private var appState
+    @State private var notifications = NotificationManager.shared
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,7 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) { streakBadge }
             }
             .refreshable { await appState.reloadSummary(language: auth.activeLanguage) }
+            .task { await notifications.refreshAuthorization() }
         }
     }
 
@@ -27,6 +29,10 @@ struct HomeView: View {
                     greeting(summary)
                     todayCard(summary)
                     continueCard(summary)
+                    if notifications.shouldOfferReminders {
+                        reminderPrompt
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                     reviewCard(summary)
                     practiceLinks
                     levelCard(summary)
@@ -74,7 +80,7 @@ struct HomeView: View {
             ZStack {
                 Circle().stroke(Theme.ink100, lineWidth: 10)
                 Circle()
-                    .trim(from: 0, to: max(0.02, min(1, summary.today.ratio)))
+                    .trim(from: 0, to: summary.today.xp > 0 ? max(0.02, min(1, summary.today.ratio)) : 0)
                     .stroke(summary.today.goalReached ? Theme.success : Theme.ember400, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
@@ -136,6 +142,48 @@ struct HomeView: View {
         }
     }
 
+    /// Offers daily reminders to learners who haven't turned them on (e.g. signed in to an existing account).
+    private var reminderPrompt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "bell.badge.fill")
+                    .font(.title2).foregroundStyle(Theme.ember500)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.ember100, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Get a daily practice reminder").font(.headline).foregroundStyle(Theme.ink950)
+                    Text("A nudge at \(reminderTimeText) on days you haven't practised yet, plus a heads-up before your streak ends.")
+                        .font(.subheadline).foregroundStyle(Theme.ink600)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                Button("Turn on") { Task { await enableReminders() } }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Not now") {
+                    withAnimation { notifications.reminderPromptDismissed = true }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .card()
+    }
+
+    private var reminderTimeText: String {
+        let time = notifications.reminderTime
+        let date = Calendar.current.date(bySettingHour: time.hour ?? 19, minute: time.minute ?? 0, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func enableReminders() async {
+        let granted = await notifications.requestPermission()
+        guard granted else {
+            withAnimation { notifications.reminderPromptDismissed = true }
+            return
+        }
+        await appState.reloadSummary(language: auth.activeLanguage)
+    }
+
     private func reviewCard(_ summary: LearnerSummary) -> some View {
         Button {
             appState.tab = .review
@@ -146,9 +194,9 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .background(Theme.ink50, in: RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(summary.review.dueCount > 0 ? "\(summary.review.dueCount) words to review" : "Reviews done for now")
+                    Text(summary.review.dueCount > 0 ? "\(summary.review.dueCount) \(summary.review.dueCount == 1 ? "word" : "words") to review" : "Reviews done for now")
                         .font(.headline).foregroundStyle(Theme.ink950)
-                    Text("\(summary.vocabulary.total) words in your deck").font(.subheadline).foregroundStyle(Theme.ink600)
+                    Text("\(summary.vocabulary.total) \(summary.vocabulary.total == 1 ? "word" : "words") in your deck").font(.subheadline).foregroundStyle(Theme.ink600)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(Theme.ink300)
@@ -163,7 +211,9 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("More practice").font(.headline).foregroundStyle(Theme.ink950).padding(.leading, 4)
             VStack(spacing: 0) {
-                practiceRow("Smart practice", "Drill your weakest words", "sparkles", path: "/practice?lang=\(lang)")
+                sessionRow("Word workout", "Starred words first, then your weakest", "dumbbell.fill", request: .words(auth.activeLanguage))
+                Divider().padding(.leading, 56)
+                sessionRow("Smart practice", "Shaky words, inside sentences", "sparkles", request: .smart(auth.activeLanguage))
                 Divider().padding(.leading, 56)
                 practiceRow("Missions", "Role-play real situations", "flag.checkered", path: "/mission?lang=\(lang)")
                 Divider().padding(.leading, 56)
@@ -182,19 +232,35 @@ struct HomeView: View {
         NavigationLink {
             WebScreen(title: title, path: path)
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink500).frame(width: 28)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink950)
-                    Text(subtitle).font(.footnote).foregroundStyle(Theme.ink600)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.ink300)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            practiceLabel(title, subtitle, icon)
         }
         .buttonStyle(.plain)
+    }
+
+    /// A practice session the app plays itself.
+    private func sessionRow(_ title: String, _ subtitle: String, _ icon: String, request: PracticeRequest) -> some View {
+        Button {
+            appState.startPractice(request, language: auth.activeLanguage)
+        } label: {
+            practiceLabel(title, subtitle, icon)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func practiceLabel(_ title: String, _ subtitle: String, _ icon: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink500).frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink950)
+                Text(subtitle).font(.footnote).foregroundStyle(Theme.ink600)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.ink300)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private func levelCard(_ summary: LearnerSummary) -> some View {
@@ -213,7 +279,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         Text(unit.emoji).font(.title2).opacity(unit.unlocked ? 1 : 0.4)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(unit.title).font(.subheadline.weight(.semibold)).foregroundStyle(unit.unlocked ? Theme.ink950 : Theme.ink300)
+                            Text(unit.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink950)
                             Text(unit.goal).font(.caption).foregroundStyle(Theme.ink600).lineLimit(1)
                         }
                         Spacer()
@@ -225,7 +291,7 @@ struct HomeView: View {
                                 }
                             }
                         } else if !unit.unlocked {
-                            Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink200)
+                            Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink500)
                         }
                     }
                     .padding(.vertical, 4)

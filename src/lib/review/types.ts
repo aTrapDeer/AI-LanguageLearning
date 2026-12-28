@@ -1,7 +1,9 @@
 /** JSON shapes exchanged between the review API routes and the review UI. Client-safe. */
 
 import type { KnowledgeCounts } from "../db/knowledge";
+import type { WordEvent } from "../db/words";
 import type { KnowledgeStatus } from "../knowledge/rules";
+import type { WordStrength } from "../knowledge/strength";
 import type { ChoiceOption, TargetText } from "../lesson/types";
 import type { Maturity, ReviewGrade, SrsState } from "../srs";
 
@@ -99,9 +101,31 @@ export interface VocabularyListItem {
   lapses: number;
   status: KnowledgeStatus;
   inDeck: boolean;
+  /** Starred by the learner to focus on. */
+  focused: boolean;
+  /** 0 (new) – 5 (solid); see src/lib/knowledge/strength.ts. */
+  strength: WordStrength;
+}
+
+/** GET /api/vocabulary/:id — one word with everything tracked about it. */
+export interface WordDetailResponse {
+  word: VocabularyListItem;
+  exampleTranslation: string | null;
+  addedAt: string;
+  lastSeenAt: string | null;
+  recognition: { correct: number; wrong: number };
+  recall: { correct: number; wrong: number };
+  /** Times it was used correctly inside a sentence. */
+  inSentences: number;
+  /** Separate days it was recalled on (two make it known). */
+  strongDays: number;
+  /** Its latest answers on its own, newest first. Empty for words last answered before history was kept. */
+  history: WordEvent[];
 }
 
 export interface VocabularyListResponse {
+  /** Starred words in this language. */
+  focusCount: number;
   counts: { total: number; new: number; learning: number; young: number; mature: number };
   /** Every tracked word (including ones met only in sentences) by what the learner can be said to know. */
   knowledge: KnowledgeCounts;

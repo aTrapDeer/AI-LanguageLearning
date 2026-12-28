@@ -309,9 +309,9 @@ describe("activity, streaks and lessons", () => {
 
     const summary = await db.getLearnerSummary({ userId: learnerId, language: "de", localDate: TODAY, now: NOW });
     expect(summary).toMatchObject({ hasProgress: true, level: 2, cefr: "A1", levelLabel: "Beginner" });
-    expect(summary.levelProgress).toMatchObject({ completed: 0, total: 6 });
+    expect(summary.levelProgress).toMatchObject({ completed: 0, total: getUnitsForLevel(2).length });
     expect(summary.nextUnit?.id).toBe(getUnitsForLevel(2)[0].id);
-    expect(summary.units).toHaveLength(6);
+    expect(summary.units).toHaveLength(getUnitsForLevel(2).length);
     expect(summary.units[0]).toMatchObject({ unlocked: true, completed: false, stars: 0 });
     expect(summary.units[1].unlocked).toBe(false);
     expect(summary.streak.current).toBe(3);

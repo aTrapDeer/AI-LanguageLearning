@@ -44,29 +44,33 @@ function resolveSiteUrl(): URL {
 const DESCRIPTION =
   "A structured path from A1 to C2 in German, Brazilian Portuguese, Chinese, Norwegian, Korean and Arabic: adaptive lessons, spaced-repetition review, a tutor that remembers you, and live voice practice.";
 
+/** Browsers hold on to favicons for a long time; a new address makes them fetch the new logo. */
+const ICON_VERSION = "?v=2";
+
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
   title: "Flucent - Learn a language that sticks",
   description: DESCRIPTION,
   icons: {
     icon: [
-      { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: `/favicon/icon.svg${ICON_VERSION}`, type: "image/svg+xml" },
+      { url: `/favicon/favicon-16x16.png${ICON_VERSION}`, sizes: "16x16", type: "image/png" },
+      { url: `/favicon/favicon-32x32.png${ICON_VERSION}`, sizes: "32x32", type: "image/png" },
     ],
-    apple: "/favicon/apple-touch-icon.png",
-    shortcut: "/favicon/favicon.ico",
+    apple: `/favicon/apple-touch-icon.png${ICON_VERSION}`,
+    shortcut: `/favicon/favicon.ico${ICON_VERSION}`,
   },
   manifest: "/site.webmanifest",
   openGraph: {
     title: "Flucent - Learn a language that sticks",
     description: DESCRIPTION,
-    images: [{ url: "/favicon/LOGO1.png", width: 512, height: 512 }],
+    images: [{ url: "/favicon/share-512x512.png", width: 512, height: 512 }],
   },
   twitter: {
     card: "summary",
     title: "Flucent - Learn a language that sticks",
     description: DESCRIPTION,
-    images: ["/favicon/LOGO1.png"],
+    images: ["/favicon/share-512x512.png"],
   },
 };
 

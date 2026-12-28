@@ -1,8 +1,9 @@
 import { lemmaKey, sentenceWords, type SentenceWord, type VocabularyRef } from "@/lib/knowledge/lemma";
 import type { KnowledgeStatus } from "@/lib/knowledge/rules";
-import { quickCheckStep, sentenceExercise } from "@/lib/lesson/builder";
+import type { WordStrength } from "@/lib/knowledge/strength";
+import { canTypeWord, quickCheckStep, sentenceExercise, wordQuestionStep, type WordQuestionFormat } from "@/lib/lesson/builder";
 import type { LessonSentence } from "@/lib/lesson/content";
-import { createRng, shuffle } from "@/lib/lesson/rng";
+import { createRng, shuffle, type Rng } from "@/lib/lesson/rng";
 import { normalizeForCompare, tokenizeSentence } from "@/lib/lesson/text";
 import type { CheckWordInput, LessonPlan, LessonStep, PlanWord } from "@/lib/lesson/types";
 import type { PracticeSentence } from "@/lib/db/practice";
@@ -27,6 +28,11 @@ export const PRACTICE_MAX_RETRIES = 1;
 export interface PracticeTarget extends CheckWordInput {
   lemmaKey: string;
   status: KnowledgeStatus;
+  strength: WordStrength;
+  example?: string | null;
+  exampleTranslation?: string | null;
+  /** Concept key of the word's picture and where to load it, when it has one. */
+  picture?: { key: string; url: string | null } | null;
 }
 
 function asVocabulary(targets: PracticeTarget[]): VocabularyRef[] {
@@ -118,26 +124,15 @@ function toLessonSentence(sentence: PracticeSentence): LessonSentence {
   return { text: sentence.text, translation: sentence.translation, romanization: sentence.romanization, words: sentence.words, focusWord: null, alternatives: [], tags: sentence.tags };
 }
 
-export function buildPracticePlan(params: {
-  sessionId: string;
-  language: string;
-  targets: PracticeTarget[];
-  sentences: PracticeSentence[];
-  /** The learner's other words: wrong options for checks and blanks. */
-  pool: CheckWordInput[];
-  seed: number;
-}): LessonPlan {
-  const { language } = params;
-  const rng = createRng(params.seed);
-  const checkPool = [...params.targets, ...params.pool];
-  const checks = params.targets
-    .map((target) => quickCheckStep({ word: target, pool: checkPool, language, rng }))
-    .filter((step): step is NonNullable<typeof step> => Boolean(step));
+type StepDraft = Omit<LessonStep, "id">;
 
+/** Fill-the-blank and build exercises for these sentences, blanking a target where one fits. */
+function sentenceSteps(params: { targets: PracticeTarget[]; sentences: PracticeSentence[]; pool: CheckWordInput[]; language: string; rng: Rng }): StepDraft[] {
+  const { language, rng } = params;
   const vocabulary = asVocabulary(params.targets);
   const targetByKey = new Map(params.targets.map((target) => [target.lemmaKey, target]));
   const lessonSentences = params.sentences.map(toLessonSentence);
-  const sentenceSteps = lessonSentences
+  return lessonSentences
     .map((sentence, index) => {
       const found = sentenceWords({ text: sentence.text, words: sentence.words, tags: sentence.tags ?? null, language, vocabulary });
       const tokens = tokenizeSentence(sentence.text, language, sentence.words);
@@ -168,25 +163,173 @@ export function buildPracticePlan(params: {
       });
     })
     .filter((step): step is NonNullable<typeof step> => Boolean(step));
+}
 
-  const drafts: Array<Omit<LessonStep, "id">> = [];
-  for (let index = 0; index < Math.max(checks.length, sentenceSteps.length); index += 1) {
-    if (index < checks.length) drafts.push(checks[index]);
-    if (index < sentenceSteps.length) drafts.push(sentenceSteps[index]);
-  }
-  const steps = drafts.map((draft, index) => ({ ...draft, id: `p${index + 1}-${draft.kind}` }) as LessonStep);
-
+function toPlan(params: { sessionId: string; language: string; title: string; drafts: StepDraft[]; maxRetries: number }): LessonPlan {
   return {
     version: 1,
     lessonId: params.sessionId,
     unitId: "practice",
-    language,
-    title: "Smart practice",
-    steps,
+    language: params.language,
+    title: params.title,
+    steps: params.drafts.map((draft, index) => ({ ...draft, id: `p${index + 1}-${draft.kind}` }) as LessonStep),
     newWords: [],
     reviewWords: [],
     tip: null,
     culture: null,
-    maxRetries: PRACTICE_MAX_RETRIES,
+    maxRetries: params.maxRetries,
   };
+}
+
+export function buildPracticePlan(params: {
+  sessionId: string;
+  language: string;
+  targets: PracticeTarget[];
+  sentences: PracticeSentence[];
+  /** The learner's other words: wrong options for checks and blanks. */
+  pool: CheckWordInput[];
+  seed: number;
+}): LessonPlan {
+  const { language } = params;
+  const rng = createRng(params.seed);
+  const checkPool = [...params.targets, ...params.pool];
+  const checks = params.targets
+    .map((target) => quickCheckStep({ word: target, pool: checkPool, language, rng }))
+    .filter((step): step is NonNullable<typeof step> => Boolean(step));
+  const sentences = sentenceSteps({ ...params, rng });
+
+  const drafts: StepDraft[] = [];
+  for (let index = 0; index < Math.max(checks.length, sentences.length); index += 1) {
+    if (index < checks.length) drafts.push(checks[index]);
+    if (index < sentences.length) drafts.push(sentences[index]);
+  }
+  return toPlan({ sessionId: params.sessionId, language, title: "Smart practice", drafts, maxRetries: PRACTICE_MAX_RETRIES });
+}
+
+/** Words in one workout when the learner has not picked them, and the most they can pick. */
+export const WORKOUT_WORDS = 6;
+export const MAX_WORKOUT_WORDS = 10;
+export const WORKOUT_MAX_RETRIES = 2;
+/** New words shown before their first questions: few enough to hold in mind. */
+const WORKOUT_BATCH = 3;
+
+/**
+ * The questions one word gets in a workout, easiest first. A new or shaky word is shown again and climbs
+ * from its meaning to producing it; a word already recognised or recalled starts further up.
+ */
+export function workoutLadder(target: Pick<PracticeTarget, "word" | "strength">, language: string): { intro: boolean; formats: WordQuestionFormat[] } {
+  const produce: WordQuestionFormat[] = canTypeWord(target.word, language) ? ["pick", "type"] : ["pick"];
+  if (target.strength <= 1) return { intro: true, formats: ["meaning", "listen", ...produce] };
+  if (target.strength === 2) return { intro: false, formats: ["listen", ...produce] };
+  return { intro: false, formats: ["listen", produce[produce.length - 1]] };
+}
+
+function introDraft(target: PracticeTarget): StepDraft {
+  const word: PlanWord = {
+    key: `id:${target.id}`,
+    word: target.word,
+    translation: target.translation,
+    romanization: target.romanization,
+    partOfSpeech: target.partOfSpeech ?? "",
+    alternatives: [],
+    example: target.example ?? null,
+    exampleTranslation: target.exampleTranslation ?? null,
+    exampleRomanization: null,
+    picture: target.picture ? { key: target.picture.key, description: target.translation, url: target.picture.url } : null,
+  };
+  return { kind: "intro", graded: false, word, again: true } as StepDraft;
+}
+
+/**
+ * A word workout: every word climbs its ladder, one rung per round, with the other words in between so
+ * each question has to be remembered rather than echoed.
+ */
+export function buildWorkoutPlan(params: { sessionId: string; language: string; targets: PracticeTarget[]; pool: CheckWordInput[]; seed: number }): LessonPlan {
+  const { language, targets } = params;
+  const rng = createRng(params.seed);
+  const pool = [...targets, ...params.pool];
+  const ladders = targets.map((target) => {
+    const ladder = workoutLadder(target, language);
+    const questions = ladder.formats
+      .map((format) => wordQuestionStep({ word: target, pool, format, language, rng }))
+      .filter((step): step is NonNullable<typeof step> => Boolean(step));
+    return { target, intro: ladder.intro, questions };
+  });
+
+  const drafts: StepDraft[] = [];
+  const lastWord = () => {
+    const last = drafts[drafts.length - 1] as { ref?: { vocabId?: string }; word?: { key: string } } | undefined;
+    return last?.ref?.vocabId ?? last?.word?.key.slice(3) ?? null;
+  };
+  /** One question per word, never the word that was on screen a moment ago if there is another. */
+  const ask = (group: typeof ladders, round: number) => {
+    let order = shuffle(group.filter((ladder) => ladder.questions[round]), rng);
+    if (order.length > 1 && order[0].target.id === lastWord()) order = [...order.slice(1), order[0]];
+    for (const ladder of order) drafts.push(ladder.questions[round]);
+  };
+
+  // First round in small groups, so a new word is asked about soon after it is shown.
+  for (let start = 0; start < ladders.length; start += WORKOUT_BATCH) {
+    const group = ladders.slice(start, start + WORKOUT_BATCH);
+    for (const ladder of group) if (ladder.intro && ladder.questions.length > 0) drafts.push(introDraft(ladder.target));
+    ask(group, 0);
+  }
+  const rounds = Math.max(0, ...ladders.map((ladder) => ladder.questions.length));
+  for (let round = 1; round < rounds; round += 1) ask(ladders, round);
+
+  return toPlan({ sessionId: params.sessionId, language, title: "Word workout", drafts, maxRetries: WORKOUT_MAX_RETRIES });
+}
+
+export const CHECKPOINT_WORDS = 14;
+export const CHECKPOINT_SENTENCES = 4;
+/** Fewer of the units' words than this and there is nothing worth scoring. */
+export const CHECKPOINT_MIN_WORDS = 8;
+
+/** Words for a checkpoint: an even, random share from each of its units. */
+export function pickCheckpointWords<T extends { unitId: string | null }>(words: T[], seed: number, max = CHECKPOINT_WORDS): T[] {
+  const rng = createRng(seed);
+  const byUnit = new Map<string, T[]>();
+  for (const word of shuffle(words, rng)) byUnit.set(word.unitId ?? "", [...(byUnit.get(word.unitId ?? "") ?? []), word]);
+  const lists = shuffle(Array.from(byUnit.values()), rng);
+  const picked: T[] = [];
+  for (let round = 0; picked.length < max && lists.some((list) => list.length > round); round += 1) {
+    for (const list of lists) if (list.length > round && picked.length < max) picked.push(list[round]);
+  }
+  return picked;
+}
+
+/** A checkpoint: one question per word, in mixed formats, with a few sentences among them. No second tries. */
+export function buildCheckpointPlan(params: {
+  sessionId: string;
+  language: string;
+  title: string;
+  targets: PracticeTarget[];
+  sentences: PracticeSentence[];
+  pool: CheckWordInput[];
+  seed: number;
+}): LessonPlan {
+  const { language } = params;
+  const rng = createRng(params.seed);
+  const pool = [...params.targets, ...params.pool];
+  const mix: WordQuestionFormat[] = ["type", "listen", "pick", "type", "meaning"];
+  const words = shuffle(params.targets, rng)
+    .map((target, index) => {
+      const wanted = mix[index % mix.length];
+      const formats: WordQuestionFormat[] = [wanted, "pick", "meaning"];
+      for (const format of formats) {
+        const step = wordQuestionStep({ word: target, pool, format, language, rng });
+        if (step) return step;
+      }
+      return null;
+    })
+    .filter((step): step is NonNullable<typeof step> => Boolean(step));
+  const sentences = sentenceSteps({ ...params, rng });
+  const drafts: StepDraft[] = [];
+  const every = sentences.length > 0 ? Math.max(1, Math.floor(words.length / sentences.length)) : 0;
+  words.forEach((step, index) => {
+    drafts.push(step);
+    if (every > 0 && (index + 1) % every === 0) drafts.push(...sentences.splice(0, 1));
+  });
+  drafts.push(...sentences);
+  return toPlan({ sessionId: params.sessionId, language, title: params.title, drafts, maxRetries: 0 });
 }

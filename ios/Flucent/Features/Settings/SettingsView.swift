@@ -68,7 +68,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("Skipped on days you've already practised. Mentions your streak when it's at risk.")
+                    Text("Skipped on days you've already practised. While you have a streak going, a second reminder at 9:30 PM warns you before it ends.")
                 }
 
                 Section("About") {
@@ -85,7 +85,11 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Me")
-            .task { await notifications.refreshAuthorization() }
+            .task {
+                await notifications.refreshAuthorization()
+                // Reminders may have been turned on from Home's card since this screen was created.
+                if remindersOn != notifications.remindersEnabled { remindersOn = notifications.remindersEnabled }
+            }
             .sheet(isPresented: $showingServer) {
                 NavigationStack { ServerSettingsView() }
             }

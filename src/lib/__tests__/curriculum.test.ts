@@ -12,12 +12,13 @@ import {
 } from "../curriculum";
 
 describe("curriculum", () => {
-  it("has 6 ordered units for every level with unique, prefixed ids", () => {
+  it("has 12 ordered units per level up to B2 and 6 above, with unique, prefixed ids", () => {
     expect(CURRICULUM_LEVELS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const level of CURRICULUM_LEVELS) {
       const units = getUnitsForLevel(level);
-      expect(units).toHaveLength(6);
-      expect(units.map((unit) => unit.order)).toEqual([1, 2, 3, 4, 5, 6]);
+      const count = level <= 8 ? 12 : 6;
+      expect(units).toHaveLength(count);
+      expect(units.map((unit) => unit.order)).toEqual(Array.from({ length: count }, (_, index) => index + 1));
       for (const unit of units) {
         expect(unit.id.startsWith(`l${level}-`)).toBe(true);
         expect(unit.title && unit.emoji && unit.goal && unit.vocabularyDomain && unit.grammarFocus).toBeTruthy();

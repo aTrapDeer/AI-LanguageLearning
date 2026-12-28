@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, useAnimationControls } from "framer-motion";
-import { Loader2, PartyPopper, Target } from "lucide-react";
+import { Flag, Loader2, PartyPopper, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KnowledgeSummary, LessonShell, SessionSummary } from "@/components/learn";
@@ -15,7 +15,9 @@ import { gradeStep } from "@/lib/lesson/grader";
 import { applyStepOutcome, createInitialProgress, isFinished, isRetry, MAX_RETRIES, progressRatio, type LessonProgress } from "@/lib/lesson/session";
 import type { GradeResult, LessonAnswer, LessonStep } from "@/lib/lesson/types";
 import { getLocalDateString } from "@/lib/local-date";
-import type { CompletePracticeResponse, StartPracticeResponse } from "@/lib/practice/types";
+import { workoutHref } from "@/lib/practice/links";
+import type { CompletePracticeResponse, StartPracticeRequest, StartPracticeResponse } from "@/lib/practice/types";
+import { WordScores } from "./word-scores";
 
 type Ready = Extract<StartPracticeResponse, { status: "ready" }>;
 type State =
@@ -33,21 +35,34 @@ async function post<T>(url: string, body: unknown, method = "POST"): Promise<T> 
   return data;
 }
 
-// React re-runs effects in development; share one in-flight start per language.
+type Mode = NonNullable<StartPracticeRequest["mode"]>;
+const COPY: Record<Mode, { title: string; loading: string; detail: string }> = {
+  smart: { title: "Smart practice", loading: "Picking the words you need most…", detail: "Finding sentences that use them together." },
+  words: { title: "Word workout", loading: "Setting up your words…", detail: "Each one comes back a few times, a little harder each time." },
+  checkpoint: { title: "Checkpoint", loading: "Setting up your checkpoint…", detail: "One question at a time, no second tries." },
+};
+
+// React re-runs effects in development; share one in-flight start per request.
 const inflight = new Map<string, Promise<StartPracticeResponse>>();
-function startRequest(language: string, nonce: number) {
-  const key = `${language}|${nonce}`;
+function startRequest(body: StartPracticeRequest, nonce: number) {
+  const key = `${JSON.stringify(body)}|${nonce}`;
   let request = inflight.get(key);
   if (!request) {
-    request = post<StartPracticeResponse>("/api/practice/session", { language });
+    request = post<StartPracticeResponse>("/api/practice/session", body);
     inflight.set(key, request);
     request.finally(() => inflight.delete(key)).catch(() => undefined);
   }
   return request;
 }
 
-/** Smart practice: the learner's weakest words, checked on their own and used together in sentences. */
-export function PracticePlayer({ language }: { language: string }) {
+/**
+ * Plays a practice session: Smart practice (the weakest words, alone and in sentences), a word workout
+ * (chosen words, from recognising them to typing them) or a checkpoint (scored, no second tries).
+ */
+export function PracticePlayer({ request }: { request: StartPracticeRequest }) {
+  const { language } = request;
+  const mode: Mode = request.mode ?? "smart";
+  const copy = COPY[mode];
   const router = useRouter();
   const reduceMotion = usePrefersReducedMotion();
   const shake = useAnimationControls();
@@ -57,8 +72,9 @@ export function PracticePlayer({ language }: { language: string }) {
   const [answer, setAnswer] = useState<LessonAnswer | null>(null);
   const [result, setResult] = useState<GradeResult | null>(null);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
-  const exitHref = "/dashboard";
   const reviewHref = `/flashcards?lang=${encodeURIComponent(language)}&tab=words`;
+  const pathHref = `/learn/journey?lang=${encodeURIComponent(language)}`;
+  const exitHref = mode === "smart" ? "/dashboard" : mode === "words" ? reviewHref : pathHref;
 
   const complete = useCallback(async (session: Ready, progress: LessonProgress) => {
     setState({ status: "completing", session, progress, error: null });
@@ -78,7 +94,7 @@ export function PracticePlayer({ language }: { language: string }) {
   useEffect(() => {
     let cancelled = false;
     setState({ status: "loading" });
-    startRequest(language, nonce)
+    startRequest(request, nonce)
       .then((response) => {
         if (cancelled) return;
         if (response.status === "empty") return setState({ status: "empty", message: response.message });
@@ -90,7 +106,7 @@ export function PracticePlayer({ language }: { language: string }) {
     return () => {
       cancelled = true;
     };
-  }, [complete, language, nonce]);
+  }, [complete, nonce, request]);
 
   const playing = state.status === "playing" ? state : null;
   const steps = useMemo(() => new Map<string, LessonStep>((playing?.session.plan.steps ?? []).map((step) => [step.id, step])), [playing?.session.plan.steps]);
@@ -143,11 +159,11 @@ export function PracticePlayer({ language }: { language: string }) {
 
   if (state.status === "loading") {
     return (
-      <LessonShell exitHref={exitHref} topBarCenter={<span className="font-bold">Smart practice</span>}>
+      <LessonShell exitHref={exitHref} topBarCenter={<span className="font-bold">{copy.title}</span>}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center" role="status">
           <Loader2 aria-hidden className="h-8 w-8 animate-spin" />
-          <p className="text-lg font-bold">Picking the words you need most…</p>
-          <p className="text-sm text-white/75">Finding sentences that use them together.</p>
+          <p className="text-lg font-bold">{copy.loading}</p>
+          <p className="text-sm text-white/75">{copy.detail}</p>
         </div>
       </LessonShell>
     );
@@ -155,10 +171,10 @@ export function PracticePlayer({ language }: { language: string }) {
 
   if (state.status === "error" || state.status === "empty") {
     return (
-      <LessonShell exitHref={exitHref} topBarCenter={<span className="font-bold">Smart practice</span>}>
+      <LessonShell exitHref={exitHref} topBarCenter={<span className="font-bold">{copy.title}</span>}>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          {state.status === "empty" ? <PartyPopper aria-hidden className="h-12 w-12 text-amber-300" /> : <Target aria-hidden className="h-12 w-12 text-white/70" />}
-          <p className="text-xl font-bold">{state.status === "empty" ? "Nothing to practise right now" : "We couldn't start practice"}</p>
+          {state.status === "empty" ? <PartyPopper aria-hidden className="h-12 w-12 text-amber-300" /> : mode === "checkpoint" ? <Flag aria-hidden className="h-12 w-12 text-white/70" /> : <Target aria-hidden className="h-12 w-12 text-white/70" />}
+          <p className="text-xl font-bold">{state.status === "empty" ? (mode === "smart" ? "Nothing to practise right now" : "Not enough words yet") : "We couldn't start practice"}</p>
           <p className="max-w-sm text-white/80">{state.message}</p>
           <div className="flex flex-wrap justify-center gap-3">
             {state.status === "error" && (
@@ -166,7 +182,7 @@ export function PracticePlayer({ language }: { language: string }) {
                 Try again
               </button>
             )}
-            <Link href={`/learn/journey?lang=${encodeURIComponent(language)}`} className="inline-flex h-12 items-center rounded-xl border-2 border-white/40 px-6 font-bold text-white">
+            <Link href={pathHref} className="inline-flex h-12 items-center rounded-xl border-2 border-white/40 px-6 font-bold text-white">
               Continue your path
             </Link>
           </div>
@@ -199,9 +215,63 @@ export function PracticePlayer({ language }: { language: string }) {
   }
 
   if (state.status === "done") {
-    const { result: done } = state;
+    const { result: done, session } = state;
+    const again = () => setNonce((value) => value + 1);
+    if (done.checkpoint) {
+      const { percent, bestPercent, passPercent, passed, firstPass } = done.checkpoint;
+      const missed = done.words.filter((word) => word.correct < word.total);
+      const trainMissed = {
+        label: `Train the ${missed.length === 1 ? "word" : `${Math.min(10, missed.length)} words`} you missed`,
+        href: workoutHref(language, missed.slice(0, 10).map((word) => word.id)),
+      };
+      const passedBefore = !passed && bestPercent >= passPercent;
+      const scoreNote = passedBefore
+        ? `You already passed with ${bestPercent}%, and that still counts.`
+        : [passed ? "" : `You need ${passPercent}% to pass.`, bestPercent > percent ? `Your best is ${bestPercent}%.` : ""].filter(Boolean).join(" ");
+      const toPath = { label: "Continue your path", href: pathHref };
+      const retake = { label: "Take it again", onClick: again };
+      return (
+        <LessonShell exitHref={exitHref} contentClassName="py-6">
+          <SessionSummary
+            title={firstPass ? "Checkpoint passed!" : passed ? "Passed again" : passedBefore ? "Some words slipped" : "Not quite there yet"}
+            subtitle={`${session.title}. ${scoreNote}`.trim()}
+            emoji={passed ? "🏁" : "💪"}
+            accuracy={percent / 100}
+            xpGained={done.xpAwarded}
+            streak={done.activity?.streak.current}
+            goalJustReached={done.activity?.goalJustReached}
+            dailyXp={done.activity?.dailyXp}
+            dailyGoal={done.activity?.dailyGoal}
+            primaryAction={missed.length > 0 ? trainMissed : passed ? toPath : retake}
+            secondaryAction={passed ? (missed.length > 0 ? toPath : undefined) : missed.length > 0 ? retake : toPath}
+          >
+            <WordScores words={missed} language={language} />
+          </SessionSummary>
+        </LessonShell>
+      );
+    }
+    if (done.mode === "words") {
+      return (
+        <LessonShell exitHref={exitHref} contentClassName="py-6">
+          <SessionSummary
+            title={done.accuracy >= 0.8 ? "Strong workout!" : "Good workout — repetition is how they stick"}
+            subtitle={`${done.correctCount} of ${done.totalCount} right first time. A word becomes known once you recall it on two different days.`}
+            accuracy={done.accuracy}
+            xpGained={done.xpAwarded}
+            streak={done.activity?.streak.current}
+            goalJustReached={done.activity?.goalJustReached}
+            dailyXp={done.activity?.dailyXp}
+            dailyGoal={done.activity?.dailyGoal}
+            primaryAction={request.wordIds?.length ? { label: "Train these again", onClick: again } : { label: "Next workout", onClick: again }}
+            secondaryAction={{ label: "See my words", href: reviewHref }}
+          >
+            <WordScores words={done.words} language={language} />
+          </SessionSummary>
+        </LessonShell>
+      );
+    }
     return (
-      <LessonShell exitHref={exitHref} contentClassName="justify-center py-6">
+      <LessonShell exitHref={exitHref} contentClassName="py-6">
         <SessionSummary
           title={done.accuracy >= 0.8 ? "Words locked in!" : "Good practice — that's how they stick"}
           subtitle={`${done.correctCount} of ${done.totalCount} right first time.${done.remaining > 0 ? ` ${done.remaining} ${done.remaining === 1 ? "word still needs" : "words still need"} work.` : " Every word is on track."}`}
@@ -211,7 +281,7 @@ export function PracticePlayer({ language }: { language: string }) {
           goalJustReached={done.activity?.goalJustReached}
           dailyXp={done.activity?.dailyXp}
           dailyGoal={done.activity?.dailyGoal}
-          primaryAction={done.remaining > 0 ? { label: "Practise more", onClick: () => setNonce((value) => value + 1) } : { label: "Continue your path", href: `/learn/journey?lang=${encodeURIComponent(language)}` }}
+          primaryAction={done.remaining > 0 ? { label: "Practise more", onClick: again } : { label: "Continue your path", href: pathHref }}
           secondaryAction={{ label: "See my words", href: reviewHref }}
         >
           <KnowledgeSummary summary={done.knowledge} language={language} />
@@ -238,7 +308,18 @@ export function PracticePlayer({ language }: { language: string }) {
         </button>
       </div>
     )
-  ) : null;
+  ) : (
+    <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+      <button
+        type="button"
+        onClick={proceed}
+        autoFocus
+        className="h-14 w-full rounded-2xl bg-white text-lg font-extrabold uppercase tracking-wide text-indigo-700 shadow-lg transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+      >
+        Got it
+      </button>
+    </div>
+  );
 
   return (
     <LessonShell
@@ -246,7 +327,7 @@ export function PracticePlayer({ language }: { language: string }) {
       exitLabel="Save and exit"
       progress={progressRatio(playing.progress)}
       progressLabel="Practice progress"
-      topBarEnd={<span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white/90">Smart practice</span>}
+      topBarEnd={<span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white/90">{copy.title}</span>}
       footer={footer}
     >
       {playing.session.notice && playing.progress.done === 0 && (

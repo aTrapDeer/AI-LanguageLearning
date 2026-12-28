@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireUser } from "@/lib/api-auth";
-import { getUnitProgress } from "@/lib/database";
+import { toPathCheckpoints } from "@/lib/checkpoints";
+import { getCheckpointBests, getUnitProgress } from "@/lib/database";
 import { isSupportedLanguageCode } from "@/lib/language-config";
 import { deadlineFor, runAfterResponse } from "@/lib/lesson/prepare";
 import { getPath } from "@/lib/lesson/service";
@@ -17,7 +18,8 @@ export const maxDuration = 60;
 
 /**
  * GET /api/lessons/path?language=de&level=2 — units of a level with stars, locks and unfinished attempts,
- * for each passed unit its listening story's status, and for each unit the mission passing it unlocks.
+ * for each passed unit its listening story's status, for each unit the mission passing it unlocks, and the
+ * level's checkpoints.
  */
 export async function GET(req: Request) {
   const startedAt = Date.now();
@@ -48,6 +50,12 @@ export async function GET(req: Request) {
     } catch (error) {
       // Stories are an extra: the path still loads without them.
       console.error("[LESSON_PATH_STORIES]", error);
+    }
+    try {
+      const [{ completedUnitIds }, bests] = await Promise.all([getUnitProgress(auth.userId, language), getCheckpointBests(auth.userId, language)]);
+      response = { ...response, checkpoints: toPathCheckpoints(path.level, completedUnitIds, bests) };
+    } catch (error) {
+      console.error("[LESSON_PATH_CHECKPOINTS]", error);
     }
     if (isOpenAIConfigured()) {
       try {

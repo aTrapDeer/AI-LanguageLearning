@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// "My words" (src/components/review/my-words.tsx): every tracked word by knowledge status, with
-/// search, filters, adding a word by hand and removing one.
+/// "My words" (src/components/review/my-words.tsx): every tracked word with how firmly it is held, stars to
+/// focus on some of them, search and filters, a workout on what is shown, and adding or removing words.
 struct MyWordsView: View {
     let language: Language
     /// Open the add form straight away (e.g. from the empty-deck screen).
     @Binding var startAdding: Bool
     let onDeckChanged: () -> Void
 
+    @Environment(AppState.self) private var appState
     @State private var query = ""
     @State private var debouncedQuery = ""
     @State private var status: WordKnowledgeStatus?
+    @State private var starredOnly = false
+    /// Stars just tapped, shown before the server has them.
+    @State private var starOverrides: [String: Bool] = [:]
     @State private var data: VocabularyListResponse?
     @State private var extra: [VocabularyListItem] = []
     @State private var hasMore = false
@@ -23,6 +27,16 @@ struct MyWordsView: View {
 
     private var items: [VocabularyListItem] { (data?.items ?? []) + extra }
     private var counts: VocabularyKnowledgeCounts? { data?.knowledge }
+    private var isFiltered: Bool { !debouncedQuery.isEmpty || status != nil || starredOnly }
+    /// A narrowed list can be trained as it stands; otherwise the workout picks starred and weak words.
+    private var chosenIds: [String] { isFiltered ? items.prefix(PracticeRequest.maxWords).map(\.id) : [] }
+    private var starredCount: Int {
+        let known = Dictionary((items + (data?.weakest ?? [])).map { ($0.id, $0.focused) }, uniquingKeysWith: { first, _ in first })
+        return (data?.focusCount ?? 0) + starOverrides.reduce(0) { sum, entry in
+            guard let before = known[entry.key], before != entry.value else { return sum }
+            return sum + (entry.value ? 1 : -1)
+        }
+    }
 
     var body: some View {
         List {
@@ -30,7 +44,7 @@ struct MyWordsView: View {
             if adding {
                 Section {
                     ReviewAddWordForm(language: language) { word, created in
-                        flash = created ? "Added “\(word)”. It's ready to review now." : "“\(word)” is already in your deck."
+                        flash = created ? "Added “\(word)” and starred it. It's in your next word workout." : "“\(word)” is already in your deck."
                         changed()
                     }
                 } header: {
@@ -72,7 +86,7 @@ struct MyWordsView: View {
                     }
                 }
             }
-            if debouncedQuery.isEmpty, status == nil, let weakest = data?.weakest, !weakest.isEmpty {
+            if !isFiltered, let weakest = data?.weakest, !weakest.isEmpty {
                 Section {
                     ForEach(weakest) { row($0) }
                 } header: {
@@ -103,7 +117,8 @@ struct MyWordsView: View {
                 debouncedQuery = trimmed
             }
         }
-        .task(id: "\(debouncedQuery)|\(status?.rawValue ?? "")") { await load() }
+        .task(id: "\(debouncedQuery)|\(status?.rawValue ?? "")|\(starredOnly)") { await load() }
+        .onChange(of: appState.practiceRounds) { Task { await load() } }
         .task(id: flash) {
             guard flash != nil else { return }
             try? await Task.sleep(for: .seconds(3.5))
@@ -141,16 +156,24 @@ struct MyWordsView: View {
     private var summarySection: some View {
         Section {
             if let counts, counts.total > 0 {
+                if !isFiltered || !chosenIds.isEmpty {
+                    workoutButton
+                }
                 HStack(spacing: 8) {
                     ForEach(WordKnowledgeStatus.allCases) { key in
                         filterTile(key, count: counts.count(key))
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                .listRowSeparator(.hidden)
                 if let status {
                     Text("\(status.hint). Tap again to show every word.")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink600)
+                        .listRowSeparator(.hidden)
+                }
+                if starredCount > 0 || starredOnly {
+                    starredFilter
                 }
             } else if data == nil && error == nil {
                 HStack {
@@ -174,7 +197,7 @@ struct MyWordsView: View {
             Section {
                 if items.isEmpty {
                     Text(debouncedQuery.isEmpty
-                        ? (status == nil ? "No words yet. Add one above, or finish a lesson." : "No words here yet.")
+                        ? (isFiltered ? "No words here yet." : "No words yet. Add one above, or finish a lesson.")
                         : "No words match that search.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink600)
@@ -197,9 +220,71 @@ struct MyWordsView: View {
                     .disabled(loadingMore)
                 }
             } header: {
-                Text(debouncedQuery.isEmpty ? (status.map { "\($0.label) words" } ?? "Recently added") : "Matches for “\(debouncedQuery)”")
+                Text(listTitle)
             }
         }
+    }
+
+    private var listTitle: String {
+        if !debouncedQuery.isEmpty { return "Matches for “\(debouncedQuery)”" }
+        if starredOnly { return "Starred words" }
+        return status.map { "\($0.label) words" } ?? "Recently added"
+    }
+
+    private var workoutButton: some View {
+        let count = chosenIds.count
+        return Button {
+            appState.startPractice(.words(language, ids: chosenIds), language: language)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(count == 0 ? "Word workout" : count == 1 ? "Train this word" : "Train these \(count) words")
+                        .font(.headline)
+                    Text(count > 0
+                        ? "From recognising them to typing them"
+                        : starredCount > 0 ? "Your starred words first, then your weakest" : "Your weakest words. Star the ones you want to focus on")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.right").font(.footnote.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+            }
+            .foregroundStyle(.white)
+            .padding(12)
+            .background(Theme.ink900, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 0, trailing: 12))
+        .listRowSeparator(.hidden)
+    }
+
+    private var starredFilter: some View {
+        Button {
+            ReviewHaptics.tap()
+            withAnimation(.easeInOut(duration: 0.2)) { starredOnly.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "star.fill").foregroundStyle(ReviewPalette.amber)
+                Text("Starred")
+                Text("\(starredCount)").monospacedDigit()
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(starredOnly ? Color(hex: 0x78350F) : Theme.ink700)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(starredOnly ? Color(hex: 0xFFFBEB) : .white, in: Capsule())
+            .overlay(Capsule().stroke(starredOnly ? ReviewPalette.amber : Theme.ink100, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Starred: \(starredCount)")
+        .accessibilityAddTraits(starredOnly ? .isSelected : [])
+        .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 12, trailing: 12))
     }
 
     private func filterTile(_ key: WordKnowledgeStatus, count: Int) -> some View {
@@ -226,38 +311,39 @@ struct MyWordsView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
+    private func isStarred(_ item: VocabularyListItem) -> Bool { starOverrides[item.id] ?? item.focused }
+
     private func row(_ item: VocabularyListItem) -> some View {
-        let colors = ReviewPalette.status(item.knowledge)
-        let due = item.inDeck ? ReviewFormat.dueIn(item.nextReview) : nil
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.word)
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(Theme.ink950)
-                        .environment(\.layoutDirection, language.reviewLayoutDirection)
-                    if let reading = item.romanization, !reading.isEmpty {
-                        Text(reading).font(.footnote).foregroundStyle(Theme.ink400)
-                    }
-                }
-                Text(item.translation).font(.subheadline).foregroundStyle(Theme.ink600).lineLimit(1)
+        let starred = isStarred(item)
+        return HStack(spacing: 10) {
+            Button {
+                Task { await setStarred(item, !starred) }
+            } label: {
+                Image(systemName: starred ? "star.fill" : "star")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(starred ? ReviewPalette.amber : Theme.ink300)
+                    .frame(width: 32, height: 40)
+                    .contentShape(Rectangle())
             }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                ReviewPill(text: item.knowledge.label, background: colors.background, foreground: colors.foreground)
-                if let due {
-                    Text(due == "now" ? "review due now" : "review \(due)").font(.caption2).foregroundStyle(Theme.ink400)
-                } else if !item.inDeck {
-                    Text("met in sentences").font(.caption2).foregroundStyle(Theme.ink400)
+            .buttonStyle(.plain)
+            .accessibilityLabel(starred ? "Take the star off \(item.word)" : "Star \(item.word)")
+
+            NavigationLink {
+                WordDetailView(item: item, language: language, starred: starred) { star in
+                    Task { await setStarred(item, star) }
+                } onDelete: {
+                    await delete(item)
                 }
+            } label: {
+                rowContent(item)
             }
+
             if deletingId == item.id {
                 ProgressView()
             } else {
                 ReviewSpeakerButton(text: item.word, language: language.code, romanization: item.romanization, size: 34)
             }
         }
-        .padding(.vertical, 2)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 pendingDelete = item
@@ -265,21 +351,48 @@ struct MyWordsView: View {
                 Label("Remove", systemImage: "trash")
             }
         }
-        .contextMenu {
-            Button(role: .destructive) {
-                pendingDelete = item
-            } label: {
-                Label("Remove from my words", systemImage: "trash")
+    }
+
+    private func rowContent(_ item: VocabularyListItem) -> some View {
+        let colors = ReviewPalette.status(item.knowledge)
+        let due = item.inDeck ? ReviewFormat.dueIn(item.nextReview) : nil
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(item.word)
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(Theme.ink950)
+                        .environment(\.layoutDirection, language.reviewLayoutDirection)
+                    if let reading = item.romanization, !reading.isEmpty {
+                        Text(reading).font(.footnote).foregroundStyle(Theme.ink400).lineLimit(1)
+                    }
+                }
+                Text(item.translation).font(.subheadline).foregroundStyle(Theme.ink600).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 3) {
+                if let strength = item.strength {
+                    WordStrengthMeter(strength: strength)
+                } else {
+                    ReviewPill(text: item.knowledge.label, background: colors.background, foreground: colors.foreground)
+                }
+                if let due {
+                    Text(due == "now" ? "review due now" : "review \(due)").font(.caption2).foregroundStyle(Theme.ink400).fixedSize()
+                } else if !item.inDeck {
+                    Text("met in sentences").font(.caption2).foregroundStyle(Theme.ink400)
+                }
             }
         }
+        .contentShape(Rectangle())
     }
 
     // MARK: Loading
 
     private func load() async {
         do {
-            let next = try await ReviewAPI.vocabulary(language: language.code, query: debouncedQuery, status: status)
+            let next = try await ReviewAPI.vocabulary(language: language.code, query: debouncedQuery, status: status, starredOnly: starredOnly)
             data = next
+            starOverrides = [:]
             extra = []
             hasMore = next.hasMore
             error = nil
@@ -295,13 +408,24 @@ struct MyWordsView: View {
         loadingMore = true
         defer { loadingMore = false }
         do {
-            let next = try await ReviewAPI.vocabulary(language: language.code, query: debouncedQuery, status: status, offset: items.count)
+            let next = try await ReviewAPI.vocabulary(language: language.code, query: debouncedQuery, status: status, starredOnly: starredOnly, offset: items.count)
             let known = Set(items.map(\.id))
             extra += next.items.filter { !known.contains($0.id) }
             hasMore = next.hasMore
         } catch is CancellationError {
             return
         } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func setStarred(_ item: VocabularyListItem, _ starred: Bool) async {
+        ReviewHaptics.tap()
+        starOverrides[item.id] = starred
+        do {
+            try await ReviewAPI.setStarred(id: item.id, starred)
+        } catch {
+            starOverrides[item.id] = !starred
             self.error = error.localizedDescription
         }
     }

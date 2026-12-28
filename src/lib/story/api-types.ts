@@ -1,3 +1,4 @@
+import type { PathCheckpoint } from "@/lib/checkpoints";
 import type { ActivityResult } from "@/lib/db/activity";
 import type { KnowledgeSessionSummary } from "@/lib/knowledge/evidence";
 import type { PathResponse, PathUnit } from "@/lib/lesson/api-types";
@@ -125,4 +126,4 @@ export interface UnitMissionLink {
 }
 
 export type StoryPathUnit = PathUnit & { story?: UnitStoryStatus | null; mission?: UnitMissionLink | null };
-export type StoryPathResponse = Omit<PathResponse, "units"> & { units: StoryPathUnit[] };
+export type StoryPathResponse = Omit<PathResponse, "units"> & { units: StoryPathUnit[]; checkpoints?: PathCheckpoint[] };

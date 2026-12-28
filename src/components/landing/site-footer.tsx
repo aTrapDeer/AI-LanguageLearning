@@ -1,12 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
+import { LogoMark } from "@/components/ui/logo-mark";
 
 export function SiteFooter() {
   return (
     <footer className="bg-ink-950 px-4 py-8 text-white/70 sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2">
-          <Image src="/favicon/LOGO1.png" alt="" width={22} height={22} />
+          <LogoMark surface="dark" className="h-6 w-6" />
           <span className="font-display text-lg font-extrabold tracking-tight text-white">Flucent</span>
           <span className="text-sm">· Learn a language that sticks</span>
         </p>

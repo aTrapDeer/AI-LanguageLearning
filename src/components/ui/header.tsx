@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -8,6 +7,7 @@ import { useEffect, useState } from "react";
 import { House, Layers, LogOut, Menu, MessageCircle, Mic, Plane, Route, X, type LucideIcon } from "lucide-react";
 import { DailyGoalRing, StreakBadge } from "@/components/learn";
 import { LanguageSelect } from "@/components/ui/language-select";
+import { LogoMark } from "@/components/ui/logo-mark";
 import { useLanguage } from "@/contexts/language-context";
 import { useLearnSummary } from "@/hooks/use-learn-summary";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,7 @@ function Wordmark({ href }: { href: string }) {
       className="-ml-1 flex h-11 shrink-0 items-center gap-2 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-500"
       aria-label="Flucent home"
     >
-      <Image src="/favicon/LOGO1.png" alt="" width={28} height={28} />
+      <LogoMark className="h-7 w-7" />
       <span className="font-display text-[1.35rem] font-extrabold tracking-[-0.03em] text-ink-950">Flucent</span>
     </Link>
   );

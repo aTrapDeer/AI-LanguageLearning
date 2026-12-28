@@ -92,6 +92,15 @@ struct LearnTabView: View {
             guard phase == .active, launch == nil, path != nil else { return }
             Task { await reload() }
         }
+        // A level test, story or mission just left, or a checkpoint just taken, can change the path.
+        .onChange(of: webLink) { _, link in
+            guard link == nil, path != nil else { return }
+            Task { await reload() }
+        }
+        .onChange(of: appState.practiceRounds) {
+            guard path != nil else { return }
+            Task { await reload() }
+        }
     }
 
     // MARK: Content
@@ -257,6 +266,8 @@ struct LearnTabView: View {
             Text(value).foregroundStyle(.white)
         }
         .font(.caption.weight(.bold).monospacedDigit())
+        // Without this the row squeezes the pill until only the icon is left.
+        .fixedSize()
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(Color.white.opacity(0.12), in: Capsule())
@@ -266,7 +277,7 @@ struct LearnTabView: View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.18), lineWidth: 4)
             Circle()
-                .trim(from: 0, to: max(0.02, min(1, today.ratio)))
+                .trim(from: 0, to: today.xp > 0 ? max(0.02, min(1, today.ratio)) : 0)
                 .stroke(today.goalReached ? LessonColors.emerald400 : Theme.ember400, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Image(systemName: today.goalReached ? "checkmark" : "target")
@@ -375,6 +386,14 @@ struct LearnTabView: View {
                         mission.unlocked ? { webLink = LessonWebLink(title: mission.title, path: mission.href) } : nil
                     }
                 )
+                if let checkpoint = path.checkpoints?.first(where: { $0.afterUnitId == unit.id }) {
+                    LessonCheckpointCard(checkpoint: checkpoint) {
+                        LessonHaptics.tap()
+                        appState.startPractice(.checkpoint(language, id: checkpoint.id), language: language)
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, index == path.units.count - 1 ? 0 : 16)
+                }
             }
         }
     }
@@ -460,6 +479,51 @@ struct LearnTabView: View {
         } catch {
             // The level test entry is an extra; the path works without it.
         }
+    }
+}
+
+// MARK: - Checkpoint
+
+/// A scored quiz on the units above it. Optional, so it never blocks the next unit
+/// (src/components/lesson/path/checkpoint-card.tsx).
+struct LessonCheckpointCard: View {
+    let checkpoint: LessonPathCheckpoint
+    let onOpen: () -> Void
+
+    private var icon: String { !checkpoint.unlocked ? "lock.fill" : checkpoint.passed ? "trophy.fill" : "flag.fill" }
+
+    private var detail: String {
+        if !checkpoint.unlocked { return "Pass \(checkpoint.unitsLeft) more \(checkpoint.unitsLeft == 1 ? "unit" : "units") to unlock" }
+        guard let best = checkpoint.bestPercent else { return "See which words stuck from these units" }
+        return checkpoint.passed ? "Passed with \(best)%" : "Best so far \(best)%. \(checkpoint.passPercent)% to pass"
+    }
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(checkpoint.passed ? LessonColors.amber900 : checkpoint.unlocked ? LessonColors.indigo600 : .white.opacity(0.6))
+                    .frame(width: 44, height: 44)
+                    .background(checkpoint.passed ? LessonColors.amber300 : checkpoint.unlocked ? .white : .white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(checkpoint.title).font(.headline.weight(.heavy)).foregroundStyle(.white.opacity(checkpoint.unlocked ? 1 : 0.7))
+                    Text(detail).font(.subheadline).foregroundStyle(.white.opacity(checkpoint.unlocked ? 0.8 : 0.6))
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if checkpoint.unlocked {
+                    Image(systemName: "arrow.right").font(.footnote.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                }
+            }
+            .padding(12)
+            .background(.white.opacity(checkpoint.unlocked ? 0.15 : 0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(checkpoint.unlocked ? 0.4 : 0.15), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(LessonPressStyle())
+        .disabled(!checkpoint.unlocked)
+        .accessibilityElement(children: .combine)
     }
 }
 

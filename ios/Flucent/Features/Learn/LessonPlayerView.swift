@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A web page opened from the lesson screens (the unit story, account setup, Smart practice…).
+/// A web page opened from the lesson screens (the unit story, account setup…).
 struct LessonWebLink: Identifiable, Hashable {
     let title: String
     let path: String
@@ -17,11 +17,12 @@ struct LessonPlayerView: View {
     @State private var confirmingExit = false
     @State private var exiting = false
     @State private var webLink: LessonWebLink?
+    @State private var practice: PracticeLaunch?
 
     let onClose: () -> Void
 
     init(language: Language, unitId: String, preview: LessonUnitPreview?, onClose: @escaping () -> Void) {
-        _runner = State(initialValue: LessonRunner(language: language, unitId: unitId, preview: preview))
+        _runner = State(initialValue: LessonRunner(language: language, source: .unit(unitId), preview: preview))
         self.onClose = onClose
     }
 
@@ -29,7 +30,13 @@ struct LessonPlayerView: View {
         ZStack {
             LessonBackground()
             VStack(spacing: 0) {
-                topBar
+                LessonTopBar(
+                    runner: runner,
+                    title: runner.unitTitle ?? "Lesson",
+                    progressLabel: "Lesson progress",
+                    closeDisabled: exiting,
+                    onClose: requestClose
+                )
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -60,68 +67,16 @@ struct LessonPlayerView: View {
             .environment(appState)
             .preferredColorScheme(.light)
         }
-    }
-
-    // MARK: Top bar
-
-    private var topBar: some View {
-        HStack(spacing: 10) {
-            Button(action: requestClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        .fullScreenCover(item: $practice) { launch in
+            PracticePlayerView(launch: launch) { tab in
+                practice = nil
+                guard let tab else { return }
+                appState.tab = tab
+                onClose()
             }
-            .buttonStyle(.plain)
-            .disabled(exiting)
-            .accessibilityLabel(runner.phase == .playing ? "Save and exit" : "Close")
-
-            switch runner.phase {
-            case .loading, .playing, .completing:
-                LessonProgressBar(value: runner.ratio)
-            case .failed, .done:
-                Text(runner.unitTitle ?? "Lesson")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-            }
-
-            if runner.phase == .playing, runner.progress.combo >= 2 {
-                Text("🔥 \(runner.progress.combo)")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(Theme.ember100)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(LessonColors.orange500.opacity(0.28), in: Capsule())
-                    .transition(.scale.combined(with: .opacity))
-                    .accessibilityLabel("\(runner.progress.combo) correct in a row")
-            }
-
-            if runner.language.needsRomanization, runner.phase == .playing || runner.phase == .done {
-                Button {
-                    LessonHaptics.tap()
-                    runner.toggleRomanization()
-                } label: {
-                    Text(runner.language.code == "zh" ? "Pinyin" : "Aa")
-                        .font(.caption.weight(.bold))
-                        .strikethrough(!runner.showRomanization)
-                        .foregroundStyle(runner.showRomanization ? Color.white : Color.white.opacity(0.55))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.white.opacity(runner.showRomanization ? 0.2 : 0.06), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(runner.showRomanization ? "Hide" : "Show") \(runner.language.romanizationName ?? "reading aid")")
-            } else if runner.phase == .failed || runner.phase == .done {
-                Color.clear.frame(width: 44, height: 44)
-            }
+            .environment(auth)
+            .environment(appState)
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 4)
-        .padding(.bottom, 6)
-        .animation(.easeOut(duration: 0.2), value: runner.progress.combo >= 2)
     }
 
     // MARK: Content
@@ -157,18 +112,22 @@ struct LessonPlayerView: View {
                     showRomanization: runner.showRomanization,
                     onContinue: onClose,
                     onNext: { next in
-                        runner.restart(unitId: next.id, preview: LessonUnitPreview(emoji: next.emoji, title: next.title))
+                        runner.restart(.unit(next.id), preview: LessonUnitPreview(emoji: next.emoji, title: next.title))
                     },
                     onReplay: { runner.restart() },
                     onReview: {
                         appState.tab = .review
                         onClose()
                     },
+                    onPractice: { practice = PracticeLaunch(language: runner.language, request: .smart(runner.language)) },
                     onOpenWeb: { webLink = $0 }
                 )
             }
         case .playing:
             LessonPlayingView(runner: runner)
+        case .empty:
+            // Lessons always have something to play; only practice can come back empty.
+            EmptyView()
         }
     }
 
@@ -192,10 +151,83 @@ struct LessonPlayerView: View {
     }
 }
 
+// MARK: - Top bar
+
+/// Close button, progress and combo above a lesson or practice session.
+struct LessonTopBar: View {
+    let runner: LessonRunner
+    /// Shown instead of the progress bar on the finish and error screens.
+    let title: String
+    let progressLabel: String
+    let closeDisabled: Bool
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(closeDisabled)
+            .accessibilityLabel(runner.phase == .playing ? "Save and exit" : "Close")
+
+            switch runner.phase {
+            case .loading, .playing, .completing:
+                LessonProgressBar(value: runner.ratio, label: progressLabel)
+            case .failed, .empty, .done:
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+            }
+
+            if runner.phase == .playing, runner.progress.combo >= 2 {
+                Text("🔥 \(runner.progress.combo)")
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(Theme.ember100)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(LessonColors.orange500.opacity(0.28), in: Capsule())
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("\(runner.progress.combo) correct in a row")
+            }
+
+            if runner.language.needsRomanization, runner.phase == .playing || runner.phase == .done {
+                Button {
+                    LessonHaptics.tap()
+                    runner.toggleRomanization()
+                } label: {
+                    Text(runner.language.code == "zh" ? "Pinyin" : "Aa")
+                        .font(.caption.weight(.bold))
+                        .strikethrough(!runner.showRomanization)
+                        .foregroundStyle(runner.showRomanization ? Color.white : Color.white.opacity(0.55))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(runner.showRomanization ? 0.2 : 0.06), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(runner.showRomanization ? "Hide" : "Show") \(runner.language.romanizationName ?? "reading aid")")
+            } else if runner.phase == .failed || runner.phase == .empty || runner.phase == .done {
+                Color.clear.frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
+        .animation(.easeOut(duration: 0.2), value: runner.progress.combo >= 2)
+    }
+}
+
 // MARK: - Progress bar
 
 struct LessonProgressBar: View {
     let value: Double
+    var label = "Lesson progress"
 
     var body: some View {
         GeometryReader { proxy in
@@ -213,7 +245,7 @@ struct LessonProgressBar: View {
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: value)
         .accessibilityElement()
-        .accessibilityLabel("Lesson progress")
+        .accessibilityLabel(label)
         .accessibilityValue("\(Int((value * 100).rounded())) percent")
     }
 }

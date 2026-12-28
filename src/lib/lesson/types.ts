@@ -98,6 +98,8 @@ export interface IntroStep {
   kind: "intro";
   graded: false;
   word: PlanWord;
+  /** The learner has met this word before and is being shown it again. */
+  again?: boolean;
 }
 
 export interface TipStep {
