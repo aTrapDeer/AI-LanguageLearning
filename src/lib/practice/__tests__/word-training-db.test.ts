@@ -143,6 +143,7 @@ describe("word workouts", () => {
     expect(smart).toMatchObject({ mode: "smart", title: "Smart practice" });
     const picked = ready(await service.startPractice({ userId: "w3", language: LANGUAGE, mode: "words", wordIds: [ids.get("Hund")!, ids.get("Katze")!] }));
     expect(picked.sessionId).not.toBe(session.sessionId);
+    expect(ready(await service.startPractice({ userId: "w3", language: LANGUAGE, mode: "words", wordIds: [ids.get("Katze")!, ids.get("Hund")!] })).sessionId).toBe(picked.sessionId);
     expect(await db.getPracticeSession("w3", session.sessionId)).toBeNull();
     expect(await db.getPracticeSession("w3", smart.sessionId)).not.toBeNull();
   });

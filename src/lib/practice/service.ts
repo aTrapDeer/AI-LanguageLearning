@@ -264,14 +264,16 @@ async function chooseWorkoutWords(userId: string, language: string, now: Date): 
   return [...starred, ...weakest];
 }
 
-/** A word workout on chosen words (always a new one), or on the learner's starred and weakest words. */
+/** A word workout on chosen words, or on the learner's starred and weakest words. */
 async function startWorkout(params: { userId: string; language: string; wordIds?: string[]; now?: Date }): Promise<PracticeResult<StartPracticeResponse>> {
   const { userId, language } = params;
   const now = params.now ?? new Date();
   const picked = (params.wordIds ?? []).slice(0, MAX_WORKOUT_WORDS);
-  if (picked.length === 0) {
-    const resumed = await resumeOpen({ userId, language, mode: "words", now: params.now });
-    if (resumed) return resumed;
+  const resumed = await resumeOpen({ userId, language, mode: "words", now: params.now });
+  if (resumed?.ok && resumed.data.status === "ready") {
+    // Chosen words only resume a workout on exactly those words (a reload); otherwise they start their own.
+    const open = resumed.data.targets.map((target) => target.id);
+    if (picked.length === 0 || (picked.length === open.length && picked.every((id) => open.includes(id)))) return resumed;
   }
   const items = (picked.length > 0 ? await listWordsByIds(userId, language, picked) : await chooseWorkoutWords(userId, language, now)).filter((item) => item.translation.trim());
   if (items.length === 0) return empty("There are no words to train yet. Finish a lesson, or add a word you want to remember.");
@@ -361,7 +363,7 @@ async function startSmartPractice(params: { userId: string; language: string; le
   return started;
 }
 
-/** Per-word results over the stand-alone questions of a session, weakest first. */
+/** Per-word results over the questions a word was the answer to (alone, or the blank of a sentence), weakest first. */
 async function scoreWords(params: {
   userId: string;
   language: string;
@@ -371,9 +373,10 @@ async function scoreWords(params: {
 }): Promise<PracticeWordScore[]> {
   const tally = new Map<string, { correct: number; total: number }>();
   for (const { step, result } of params.outcomes) {
-    if (step.ref.kind !== "check") continue;
-    const entry = tally.get(step.ref.vocabId) ?? { correct: 0, total: 0 };
-    tally.set(step.ref.vocabId, { correct: entry.correct + (result.correct ? 1 : 0), total: entry.total + 1 });
+    const id = step.ref.kind === "check" ? step.ref.vocabId : step.kind === "fill" ? step.blankWord?.vocabId : undefined;
+    if (!id) continue;
+    const entry = tally.get(id) ?? { correct: 0, total: 0 };
+    tally.set(id, { correct: entry.correct + (result.correct ? 1 : 0), total: entry.total + 1 });
   }
   const before = new Map(params.targets.map((target) => [target.id, target.strength]));
   const items = await listWordsByIds(params.userId, params.language, Array.from(tally.keys()));

@@ -46,7 +46,7 @@ export interface StartPracticeRequest {
   checkpointId?: string;
 }
 
-/** How one word did in a session, over the questions that were about it alone. */
+/** How one word did in a session, over the questions it was the answer to. */
 export interface PracticeWordScore {
   id: string;
   word: string;

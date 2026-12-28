@@ -6,6 +6,7 @@ export { ProgressBar, type ProgressBarProps } from "./progress-bar";
 export { SessionSummary, type SessionSummaryAction, type SessionSummaryProps } from "./session-summary";
 export { SpeakButton, type SpeakButtonProps } from "./speak-button";
 export { StarRating, type StarRatingProps } from "./star-rating";
+export { StrengthMeter } from "./strength-meter";
 export { StreakBadge, type StreakBadgeProps } from "./streak-badge";
 export { XpPill, type XpPillProps } from "./xp-pill";
 export { VocabPicture, type VocabPictureProps } from "./vocab-picture";

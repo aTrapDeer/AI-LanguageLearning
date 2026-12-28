@@ -26,6 +26,8 @@ export interface SessionSummaryProps {
   xpGained: number;
   /** 0–3; omit to hide stars. */
   stars?: number;
+  /** Replaces the celebration emoji, e.g. after a failed test. */
+  emoji?: string;
   /** Current streak after this session. */
   streak?: number;
   leveledUp?: boolean;
@@ -81,6 +83,7 @@ export function SessionSummary({
   accuracy,
   xpGained,
   stars,
+  emoji,
   streak,
   leveledUp = false,
   level,
@@ -106,7 +109,7 @@ export function SessionSummary({
   return (
     <section
       aria-labelledby="session-summary-title"
-      className={cn("mx-auto w-full max-w-md rounded-3xl bg-white p-6 text-slate-900 shadow-xl sm:p-8", className)}
+      className={cn("m-auto w-full max-w-md rounded-3xl bg-white p-6 text-slate-900 shadow-xl sm:p-8", className)}
     >
       <motion.div {...enter(0)} className="flex flex-col items-center text-center">
         <motion.div
@@ -115,7 +118,7 @@ export function SessionSummary({
           animate={reduceMotion ? undefined : { rotate: [0, -10, 10, -6, 0], scale: [1, 1.15, 1] }}
           transition={{ duration: 0.9, delay: 0.2 }}
         >
-          {leveledUp ? "🏆" : stars === 3 ? "🌟" : "🎉"}
+          {leveledUp ? "🏆" : (emoji ?? (stars === 3 ? "🌟" : "🎉"))}
         </motion.div>
         <h2 id="session-summary-title" className="mt-2 text-2xl font-extrabold">
           {title}

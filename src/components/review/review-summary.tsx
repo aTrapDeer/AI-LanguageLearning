@@ -29,7 +29,7 @@ export function ReviewSummary({ outcome, language, onReviewMore }: ReviewSummary
   const title = reviewed === 0 ? "Session closed" : accuracy >= 0.9 ? "Sharp memory!" : accuracy >= 0.6 ? "Review complete!" : "Good work — that's how it sticks";
 
   return (
-    <LessonShell exitHref="/dashboard" exitLabel="Back to dashboard" contentClassName="justify-center py-6">
+    <LessonShell exitHref="/dashboard" exitLabel="Back to dashboard" contentClassName="py-6">
       <SessionSummary
         title={title}
         subtitle={

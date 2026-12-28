@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Target } from "lucide-react";
 import type { LearnerSummary } from "@/hooks/use-learn-summary";
 import { cn } from "@/lib/utils";
+import { workoutHref } from "@/lib/practice/links";
 import { Eyebrow, Panel } from "./panel";
 
 /**
@@ -69,6 +70,14 @@ export function WordsPanel({ summary, className }: { summary: LearnerSummary; cl
           </span>
           <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
         </Link>
+      )}
+      {total > 0 && (
+        <p className="mt-3 text-sm text-ink-600">
+          Want to drill words only?{" "}
+          <Link href={workoutHref(summary.language)} className="font-semibold text-ink-900 underline underline-offset-2">
+            Start a word workout
+          </Link>
+        </p>
       )}
     </Panel>
   );

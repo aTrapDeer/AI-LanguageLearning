@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrandBackground } from "@/components/learn";
 import { useLevelTestStatus } from "@/components/level-test/level-test-api";
 import { LevelTestEntry } from "@/components/level-test/level-test-entry";
@@ -10,6 +10,7 @@ import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { getSupportedLanguageName } from "@/lib/language-config";
 import type { PathUnit } from "@/lib/lesson/api-types";
 import type { StoryPathResponse } from "@/lib/story/api-types";
+import { CheckpointCard } from "./checkpoint-card";
 import { PathHeader } from "./path-header";
 import { UnitNode } from "./unit-node";
 import { UnitPanel } from "./unit-panel";
@@ -122,17 +123,27 @@ export function PathView({ language, notice }: { language: string; notice?: stri
           </p>
         )}
         <ol className="relative mx-auto mt-8 flex max-w-xs flex-col items-center gap-6 pb-4" aria-label={`Level ${viewLevel} units`}>
-          {units.map((unit, unitIndex) => (
-            <li key={unit.id}>
-              <UnitNode
-                unit={unit}
-                offset={OFFSETS[unitIndex % OFFSETS.length]}
-                isCurrent={current?.id === unit.id}
-                isSelected={selected?.id === unit.id}
-                onSelect={() => setSelectedId(unit.id)}
-              />
-            </li>
-          ))}
+          {units.map((unit, unitIndex) => {
+            const checkpoint = path.checkpoints?.find((entry) => entry.afterUnitId === unit.id);
+            return (
+              <Fragment key={unit.id}>
+                <li>
+                  <UnitNode
+                    unit={unit}
+                    offset={OFFSETS[unitIndex % OFFSETS.length]}
+                    isCurrent={current?.id === unit.id}
+                    isSelected={selected?.id === unit.id}
+                    onSelect={() => setSelectedId(unit.id)}
+                  />
+                </li>
+                {checkpoint && (
+                  <li>
+                    <CheckpointCard checkpoint={checkpoint} language={language} />
+                  </li>
+                )}
+              </Fragment>
+            );
+          })}
         </ol>
         {selected && (
           <div className="sticky bottom-0 z-10 -mx-4 mt-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">

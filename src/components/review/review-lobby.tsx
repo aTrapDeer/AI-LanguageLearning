@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Loader2, MessageCircle, PartyPopper, PlusCircle, Sparkles, Target } from "lucide-react";
+import { BookOpen, Dumbbell, Loader2, MessageCircle, PartyPopper, PlusCircle, Sparkles, Target } from "lucide-react";
 import type { ReactNode } from "react";
+import { workoutHref } from "@/lib/practice/links";
 import { formatDueIn } from "@/lib/review/intervals";
 import { SESSION_MAX_CARDS } from "@/lib/review/plan";
 import type { ReviewStatusResponse } from "@/lib/review/types";
@@ -66,19 +67,27 @@ function WaysToAdd({ language, onAddWords }: { language: string; onAddWords: () 
   );
 }
 
-/** The way into Smart practice from the review page. */
-function PracticeLink({ language }: { language: string }) {
+/** The ways into practice from the review page. */
+function PracticeLinks({ language }: { language: string }) {
+  const className =
+    "flex items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-3 text-left text-sm text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50/50";
   return (
-    <Link
-      href={`/practice?lang=${encodeURIComponent(language)}`}
-      className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-3 text-left text-sm text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50/50"
-    >
-      <Target aria-hidden className="h-5 w-5 shrink-0 text-indigo-500" />
-      <span>
-        <span className="block font-bold text-slate-900">Smart practice</span>
-        Quick checks and fresh sentences for the words you&apos;ve only met in context or keep missing.
-      </span>
-    </Link>
+    <div className="mt-4 grid gap-2">
+      <Link href={workoutHref(language)} className={className}>
+        <Dumbbell aria-hidden className="h-5 w-5 shrink-0 text-emerald-500" />
+        <span>
+          <span className="block font-bold text-slate-900">Word workout</span>
+          Your starred and weakest words, a few times each, until you can type them.
+        </span>
+      </Link>
+      <Link href={`/practice?lang=${encodeURIComponent(language)}`} className={className}>
+        <Target aria-hidden className="h-5 w-5 shrink-0 text-indigo-500" />
+        <span>
+          <span className="block font-bold text-slate-900">Smart practice</span>
+          Quick checks and fresh sentences for the words you&apos;ve only met in context or keep missing.
+        </span>
+      </Link>
+    </div>
   );
 }
 
@@ -162,7 +171,7 @@ export function ReviewLobby({ language, languageName, status, error, starting, n
             </button>
           )}
         </div>
-        <PracticeLink language={language} />
+        <PracticeLinks language={language} />
       </div>
     );
   }
@@ -189,7 +198,7 @@ export function ReviewLobby({ language, languageName, status, error, starting, n
       <p className="mt-3 hidden text-center text-xs text-slate-500 sm:block">
         Keyboard: Space to reveal, 1–4 to grade
       </p>
-      <PracticeLink language={language} />
+      <PracticeLinks language={language} />
     </div>
   );
 }

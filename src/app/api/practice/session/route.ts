@@ -15,7 +15,7 @@ export const maxDuration = 60;
  *     first; new ones are written (and pooled for everyone) only when none fit.
  *   - words: a workout on `wordIds`, or on starred words and then the weakest.
  *   - checkpoint: a scored quiz on the words of six passed units.
- * An unfinished session of the same kind is resumed, except that chosen words always start a new workout.
+ * An unfinished session of the same kind is resumed, unless different words were chosen.
  */
 export async function POST(req: Request) {
   try {

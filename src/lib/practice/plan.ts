@@ -237,7 +237,7 @@ function introDraft(target: PracticeTarget): StepDraft {
     exampleRomanization: null,
     picture: target.picture ? { key: target.picture.key, description: target.translation, url: target.picture.url } : null,
   };
-  return { kind: "intro", graded: false, word } as StepDraft;
+  return { kind: "intro", graded: false, word, again: true } as StepDraft;
 }
 
 /**

@@ -30,7 +30,7 @@ export function IntroCard({ step, language, showRomanization }: { step: IntroSte
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <PromptHeader badge="new">Learn this word</PromptHeader>
+      {step.again ? <PromptHeader>Look at this word again</PromptHeader> : <PromptHeader badge="new">Learn this word</PromptHeader>}
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 12, rotateX: -12 }}
         animate={{ opacity: 1, y: 0, rotateX: 0 }}
