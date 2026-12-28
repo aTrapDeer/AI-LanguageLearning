@@ -143,7 +143,7 @@ function StatusScreen({
         </p>
         <ul className="mt-6 grid gap-3" aria-label="How the test works">
           <Rule icon={<Target aria-hidden className="h-4 w-4" />}>
-            Each level has about 16 questions from all six of its units. Score <strong>{passPercent}%</strong> or more to pass.
+            Each level has about 16 questions from across its units. Score <strong>{passPercent}%</strong> or more to pass.
           </Rule>
           <Rule icon={<Keyboard aria-hidden className="h-4 w-4" />}>
             Type words, build sentences, pick meanings, then answer questions about a short conversation.

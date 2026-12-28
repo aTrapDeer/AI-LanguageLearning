@@ -1,10 +1,15 @@
-import { getUnitsForLevel } from "@/lib/curriculum";
+import { getUnitsForLevel, type CurriculumUnit } from "@/lib/curriculum";
 import { validateLessonContent, type GeneratedLessonContent, type LessonContent } from "@/lib/lesson/content";
 import { validateStoryContent, type StoryContent } from "@/lib/story/content";
 import { chineseRestaurantStory, germanWorkStory } from "@/lib/story/__tests__/fixtures";
 import type { UnitMaterial } from "../compose";
 
-/** Distinct, valid lesson content for every unit of a level, in German or Chinese. */
+/** Distinct, valid lesson content for as many units of a level as a test needs, in German or Chinese. */
+
+/** The level's first units: just enough material for a stage. */
+export function testUnits(level: number): CurriculumUnit[] {
+  return getUnitsForLevel(level).slice(0, 6);
+}
 
 const GERMAN: Array<[string, string]> = [
   ["Apfel", "apple"], ["Brot", "bread"], ["Kaffee", "coffee"], ["Tisch", "table"], ["Stuhl", "chair"], ["Lampe", "lamp"], ["Hund", "dog"], ["Katze", "cat"],
@@ -94,7 +99,7 @@ export function lessonFor(language: "de" | "zh", unitIndex: number): LessonConte
 }
 
 export function levelMaterial(language: "de" | "zh", level: number): UnitMaterial[] {
-  return getUnitsForLevel(level).map((unit, index) => ({ unit: { id: unit.id, title: unit.title }, lessons: [lessonFor(language, index)] }));
+  return testUnits(level).map((unit, index) => ({ unit: { id: unit.id, title: unit.title }, lessons: [lessonFor(language, index)] }));
 }
 
 export function storyFor(language: "de" | "zh", level = 3): StoryContent {

@@ -8,7 +8,7 @@ import { migrateSchema } from "@/lib/db/schema";
 import { normalizeForCompare } from "@/lib/lesson/text";
 import type { StoryContent } from "@/lib/story/content";
 import type { SittingState, SittingView, StagePlan, TestAnswer, TestItem } from "../types";
-import { lessonFor, storyFor } from "./fixtures";
+import { lessonFor, storyFor, testUnits } from "./fixtures";
 
 /**
  * The level test against a real SQLite file that starts from the schema as it is before the test
@@ -72,7 +72,7 @@ async function learner(id: string, level: number, language = "de") {
 }
 
 let lessonCounter = 0;
-async function poolLevel(level: number, units = getUnitsForLevel(level)) {
+async function poolLevel(level: number, units = testUnits(level)) {
   for (const unit of units) {
     lessonCounter += 1;
     await raw.execute({
@@ -160,7 +160,7 @@ beforeAll(async () => {
   await poolLevel(4);
   const story = await poolStory(3);
   await poolStory(4, 2);
-  for (const unit of getUnitsForLevel(3)) for (const item of lessonFor("de", unit.order - 1).vocabulary) await storeClip(item.word, null);
+  for (const unit of testUnits(3)) for (const item of lessonFor("de", unit.order - 1).vocabulary) await storeClip(item.word, null);
   const { voiceForSpeaker } = await import("@/lib/story/voices");
   for (const line of story.lines) await storeClip(line.text, null, voiceForSpeaker(story.speakers[line.speaker].gender));
 });
@@ -269,7 +269,7 @@ describe("preparing a level", () => {
     ]);
     expect(first).toEqual({ ok: true, data: { status: "ready" } });
     expect(concurrent).toMatchObject({ ok: true, data: { status: expect.stringMatching(/^(ready|preparing)$/) } });
-    expect(fake.lessons.sort()).toEqual(getUnitsForLevel(level).map((unit) => unit.id).sort());
+    expect(fake.lessons.sort()).toEqual(testUnits(level).map((unit) => unit.id).sort());
     expect(fake.stories).toHaveLength(1);
     expect((await db.getAiUsage("p1", "text")) + (await db.getAiUsage("p2", "text"))).toBe(7);
 
@@ -283,6 +283,27 @@ describe("preparing a level", () => {
     const stage = await currentStage((started as { ok: true; data: SittingView }).data.id);
     expect(stage.story!.showText).toBe(false);
     expect(stage.story!.lines.every((line) => line.hasClip)).toBe(true);
+  });
+});
+
+describe("which units a test needs", () => {
+  it("needs six units with a lesson, and draws from every unit that has one", async () => {
+    const { loadLevelMaterial, MIN_TEST_UNITS } = await import("../content");
+    const units = getUnitsForLevel(7);
+    // Two early units and two late ones pooled: only two more are written, not the other eight.
+    await poolLevel(7, [units[0], units[1]]);
+    for (const [index, unit] of [units[8], units[9]].entries()) {
+      await raw.execute({
+        sql: `INSERT INTO lessons (id, language, level, unit_id, content, content_version, created_at) VALUES (?, 'de', 7, ?, ?, 3, '${T}')`,
+        args: [`late-${index}`, unit.id, JSON.stringify(lessonFor("de", index + 2))],
+      });
+    }
+    const partial = await loadLevelMaterial("de", 7);
+    expect(partial.units.map((entry) => entry.unit.id)).toEqual([units[0], units[1], units[8], units[9]].map((unit) => unit.id));
+    expect(partial.missingUnits).toHaveLength(MIN_TEST_UNITS - 4);
+    // Level 3 has its first six: nothing is missing although the level has twelve.
+    expect(getUnitsForLevel(3)).toHaveLength(12);
+    expect((await loadLevelMaterial("de", 3)).missingUnits).toHaveLength(0);
   });
 });
 

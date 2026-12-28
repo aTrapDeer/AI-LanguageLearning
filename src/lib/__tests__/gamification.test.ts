@@ -102,9 +102,9 @@ describe("getLevelProgress", () => {
     const level2 = getUnitsForLevel(2).map((unit) => unit.id);
 
     const partial = getLevelProgress(1, [level1[0], level1[1], level2[0]]);
-    expect(partial).toMatchObject({ level: 1, completed: 2, total: 6, isComplete: false, canAdvance: false });
+    expect(partial).toMatchObject({ level: 1, completed: 2, total: level1.length, isComplete: false, canAdvance: false });
     expect(partial.nextUnit?.id).toBe(level1[2]);
-    expect(partial.ratio).toBeCloseTo(2 / 6);
+    expect(partial.ratio).toBeCloseTo(2 / level1.length);
 
     const done = getLevelProgress(1, level1);
     expect(done).toMatchObject({ isComplete: true, canAdvance: true, nextUnit: null });

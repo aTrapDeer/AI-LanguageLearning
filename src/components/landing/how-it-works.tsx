@@ -17,7 +17,7 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Start at your level",
-    body: "Ten levels mapped to the CEFR scale, A1 to C2: sixty units, each built around one thing you'll be able to do — like ordering a drink and a snack. Begin at A1 or jump ahead.",
+    body: "Ten levels mapped to the CEFR scale, A1 to C2: more than a hundred units, each built around one thing you'll be able to do — like ordering a drink and a snack. Begin at A1 or jump ahead.",
     visual: <PathStops className="w-full max-w-[20rem]" />,
   },
   {

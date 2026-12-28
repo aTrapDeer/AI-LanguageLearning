@@ -22,7 +22,7 @@ import {
   xpForSitting,
 } from "../rules";
 import type { StagePlan, TestAnswer, TestItem } from "../types";
-import { levelMaterial, storyFor } from "./fixtures";
+import { levelMaterial, storyFor, testUnits } from "./fixtures";
 
 const T = "2026-12-01T10:00:00.000Z";
 
@@ -166,7 +166,7 @@ describe("stage composition", () => {
     for (const item of wordItems) counts[item.format] = (counts[item.format] ?? 0) + 1;
     const expected = COMPOSITION[language === "de" ? "typed" : "untyped"];
     for (const [format, count] of Object.entries(expected)) expect(counts[format] ?? 0).toBe(count);
-    for (const unit of getUnitsForLevel(3)) expect(wordItems.filter((item) => item.unitId === unit.id)).toHaveLength(2);
+    for (const unit of testUnits(3)) expect(wordItems.filter((item) => item.unitId === unit.id)).toHaveLength(2);
     const storyItems = plan.items.filter((item) => item.format === "story");
     expect(storyItems).toHaveLength(plan.story!.questions.length);
     expect(plan.items.slice(-storyItems.length).every((item) => item.format === "story")).toBe(true);
