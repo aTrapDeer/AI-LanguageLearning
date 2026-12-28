@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		03C7A08625863450A8215A91 /* ReviewSessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8813286E88333F3CD51C7C /* ReviewSessionModel.swift */; };
+		0546B689A1607195AA45EA8F /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */; };
 		09529578680FC9B68C8068EB /* Languages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99A253017874EED3844270A /* Languages.swift */; };
 		11BB1657CE18CD47745CA986 /* LessonCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CA74C752D61F6B50F11460 /* LessonCompleteView.swift */; };
 		1CBA9DC298CE3DABE34B7298 /* LessonUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D163810F9C0512E1B20C5100 /* LessonUI.swift */; };
@@ -93,6 +94,7 @@
 		C99FE5AD480260DDBC535665 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C9CE96DA98CFE4DA36C47041 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		CAEFDAE299A7BBEF2F6A7CD4 /* LessonExercises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonExercises.swift; sourceTree = "<group>"; };
+		CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
 		D163810F9C0512E1B20C5100 /* LessonUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonUI.swift; sourceTree = "<group>"; };
 		D36BB76D85A2CD3CF29CFB5C /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		D68A7A2E00CF440AA5BE99C9 /* ReviewCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewCardView.swift; sourceTree = "<group>"; };
@@ -250,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				F9904D24D25900F79873B91F /* AppState.swift */,
+				CE3CA8C3F02BF64477330DF4 /* BackgroundRefresh.swift */,
 				7E7EC31DA00F18D5F8C27983 /* FlucentApp.swift */,
 				0C757851763A64DB42A8761D /* MainTabView.swift */,
 			);
@@ -353,6 +356,7 @@
 				E13563D93FFAF8B92A3AFED4 /* AppConfig.swift in Sources */,
 				1D52D5ABE1149997FFC1ACC2 /* AppState.swift in Sources */,
 				32EF57F62F500A75F74355A7 /* AuthStore.swift in Sources */,
+				0546B689A1607195AA45EA8F /* BackgroundRefresh.swift in Sources */,
 				4C17C8E2EF611EA4AE8C4199 /* FlucentApp.swift in Sources */,
 				E2DE192F5CC7ABBFE7D72EF5 /* HomeView.swift in Sources */,
 				4400E4A8B013F40CECA4BA3A /* Keychain.swift in Sources */,

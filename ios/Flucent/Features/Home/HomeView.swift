@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(AppState.self) private var appState
+    @State private var notifications = NotificationManager.shared
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,7 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) { streakBadge }
             }
             .refreshable { await appState.reloadSummary(language: auth.activeLanguage) }
+            .task { await notifications.refreshAuthorization() }
         }
     }
 
@@ -27,6 +29,10 @@ struct HomeView: View {
                     greeting(summary)
                     todayCard(summary)
                     continueCard(summary)
+                    if notifications.shouldOfferReminders {
+                        reminderPrompt
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                     reviewCard(summary)
                     practiceLinks
                     levelCard(summary)
@@ -134,6 +140,48 @@ struct HomeView: View {
             }
             .card()
         }
+    }
+
+    /// Offers daily reminders to learners who haven't turned them on (e.g. signed in to an existing account).
+    private var reminderPrompt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "bell.badge.fill")
+                    .font(.title2).foregroundStyle(Theme.ember500)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.ember100, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Get a daily practice reminder").font(.headline).foregroundStyle(Theme.ink950)
+                    Text("A nudge at \(reminderTimeText) on days you haven't practised yet, plus a heads-up before your streak ends.")
+                        .font(.subheadline).foregroundStyle(Theme.ink600)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                Button("Turn on") { Task { await enableReminders() } }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Not now") {
+                    withAnimation { notifications.reminderPromptDismissed = true }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .card()
+    }
+
+    private var reminderTimeText: String {
+        let time = notifications.reminderTime
+        let date = Calendar.current.date(bySettingHour: time.hour ?? 19, minute: time.minute ?? 0, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func enableReminders() async {
+        let granted = await notifications.requestPermission()
+        guard granted else {
+            withAnimation { notifications.reminderPromptDismissed = true }
+            return
+        }
+        await appState.reloadSummary(language: auth.activeLanguage)
     }
 
     private func reviewCard(_ summary: LearnerSummary) -> some View {
