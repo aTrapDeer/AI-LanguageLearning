@@ -8,7 +8,7 @@ export function FinalCta() {
       <div className="mx-auto max-w-6xl">
         <h2
           id="cta-title"
-          className="max-w-3xl text-balance font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-[-0.03em] [font-stretch:88%] sm:text-7xl"
+          className="max-w-3xl text-balance font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-[-0.03em] sm:text-7xl"
         >
           Your first lesson is a few taps away.
         </h2>

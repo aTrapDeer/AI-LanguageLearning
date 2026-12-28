@@ -61,7 +61,7 @@ export function ContinueCard({ summary, isNewLearner, onChangeLevel, className }
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-ember-300">{eyebrow}</p>
           <h2
             id="continue-title"
-            className="mt-2 text-balance font-display text-[2.1rem] font-extrabold leading-[0.98] tracking-[-0.02em] [font-stretch:92%] sm:text-5xl"
+            className="mt-2 text-balance font-display text-[2.1rem] font-extrabold leading-[0.98] tracking-[-0.02em] sm:text-5xl"
           >
             {unit ? unit.title : summary.isMaxLevel ? "Every unit, done." : `Level ${summary.level} complete!`}
           </h2>

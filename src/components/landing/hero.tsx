@@ -1,5 +1,6 @@
 import { Target } from "lucide-react";
 import { LandingCta } from "@/components/dashboard/landing-cta";
+import { CURRICULUM, CURRICULUM_LEVELS } from "@/lib/curriculum";
 import { SUPPORTED_LANGUAGES } from "@/lib/language-config";
 import { cn } from "@/lib/utils";
 import { InkBackdrop } from "./ink-backdrop";
@@ -7,19 +8,10 @@ import { LessonStepDemo } from "./vignettes/lesson-step-demo";
 import { TutorCorrection } from "./vignettes/tutor-correction";
 
 const FACTS = [
-  { value: "A1–C2", label: "10 levels" },
-  { value: "60", label: "units" },
-  { value: "6", label: "languages" },
+  { value: "A1–C2", label: `${CURRICULUM_LEVELS.length} levels` },
+  { value: String(CURRICULUM.length), label: "units" },
+  { value: String(SUPPORTED_LANGUAGES.length), label: "languages" },
 ];
-
-/** A hand-drawn ember stroke under the key word of the headline. */
-function Underline() {
-  return (
-    <svg aria-hidden viewBox="0 0 300 24" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-[0.32em] w-full text-ember-400">
-      <path d="M3 17C60 7 140 4 297 9" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /** True numbers about the course itself — never about users. */
 function Facts({ className }: { className?: string }) {
@@ -29,7 +21,7 @@ function Facts({ className }: { className?: string }) {
         <div key={fact.label} className="flex-1 px-4 first:pl-0">
           <dt className="sr-only">{fact.label}</dt>
           <dd>
-            <span className="block font-display text-3xl font-extrabold tracking-tight">{fact.value}</span>
+            <span className="block whitespace-nowrap font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{fact.value}</span>
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/60">{fact.label}</span>
           </dd>
         </div>
@@ -49,13 +41,9 @@ export function Hero() {
           </p>
           <h1
             id="hero-title"
-            className="mt-5 text-balance font-display text-[3.2rem] font-extrabold leading-[0.92] tracking-[-0.035em] [font-stretch:88%] motion-safe:animate-rise motion-safe:[animation-delay:80ms] sm:text-7xl lg:text-[5.4rem]"
+            className="mt-5 text-balance font-display text-[3.2rem] font-extrabold leading-[0.92] tracking-[-0.035em] motion-safe:animate-rise motion-safe:[animation-delay:80ms] sm:text-7xl lg:text-[5.4rem]"
           >
-            Learn a language that actually{" "}
-            <span className="relative inline-block whitespace-nowrap">
-              sticks.
-              <Underline />
-            </span>
+            Learn a language that actually sticks.
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-[17px] leading-relaxed text-white/80 motion-safe:animate-rise motion-safe:[animation-delay:160ms] sm:text-xl">
             A clear path from your first hello to real conversations. Short lessons that teach, test and bring your mistakes back,
