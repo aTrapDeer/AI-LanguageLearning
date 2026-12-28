@@ -23,7 +23,7 @@ export function SectionHeading({
       <h2
         id={id}
         className={cn(
-          "mt-3 text-balance font-display text-[2.4rem] font-extrabold leading-[0.98] tracking-[-0.025em] [font-stretch:90%] sm:text-6xl",
+          "mt-3 text-balance font-display text-[2.4rem] font-extrabold leading-[0.98] tracking-[-0.025em] sm:text-6xl",
           tone === "dark" ? "text-white" : "text-ink-950"
         )}
       >

@@ -27,7 +27,7 @@ enum Theme {
     static let success = Color(hex: 0x1F9D55)
     static let danger = Color(hex: 0xD64545)
 
-    /// Display type: heavy, tight, like the web's Bricolage Grotesque headings.
+    /// Display type: heavy, tight, like the website's headings.
     static func display(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font {
         .system(size: size, weight: weight, design: .default)
     }

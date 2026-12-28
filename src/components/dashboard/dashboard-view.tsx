@@ -59,7 +59,7 @@ export function DashboardView() {
           <span className="pl-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-500">Learning</span>
           <LanguageSelect showName="always" className="h-11 px-2" />
         </div>
-        <h1 className="text-balance font-display text-[2rem] font-extrabold leading-[1.02] tracking-[-0.02em] text-ink-950 [font-stretch:94%] sm:text-[2.6rem]">
+        <h1 className="text-balance font-display text-[2rem] font-extrabold leading-[1.02] tracking-[-0.02em] text-ink-950 sm:text-[2.6rem]">
           {isNewLearner ? "Welcome to Flucent" : greetingText}
         </h1>
         <p className="mt-1.5 min-h-[1.25rem] text-sm text-ink-600 sm:text-[15px]">{subline}</p>
