@@ -258,7 +258,7 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
         </span>
       }
       footer={footer}
-      contentClassName="justify-center"
+      contentClassName="[justify-content:safe_center]"
     >
       {finishing ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-white/90" role="status">

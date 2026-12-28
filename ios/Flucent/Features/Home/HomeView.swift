@@ -194,9 +194,9 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .background(Theme.ink50, in: RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(summary.review.dueCount > 0 ? "\(summary.review.dueCount) words to review" : "Reviews done for now")
+                    Text(summary.review.dueCount > 0 ? "\(summary.review.dueCount) \(summary.review.dueCount == 1 ? "word" : "words") to review" : "Reviews done for now")
                         .font(.headline).foregroundStyle(Theme.ink950)
-                    Text("\(summary.vocabulary.total) words in your deck").font(.subheadline).foregroundStyle(Theme.ink600)
+                    Text("\(summary.vocabulary.total) \(summary.vocabulary.total == 1 ? "word" : "words") in your deck").font(.subheadline).foregroundStyle(Theme.ink600)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(Theme.ink300)
@@ -250,6 +250,7 @@ struct HomeView: View {
     private func practiceLabel(_ title: String, _ subtitle: String, _ icon: String) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink500).frame(width: 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink950)
                 Text(subtitle).font(.footnote).foregroundStyle(Theme.ink600)
@@ -278,7 +279,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         Text(unit.emoji).font(.title2).opacity(unit.unlocked ? 1 : 0.4)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(unit.title).font(.subheadline.weight(.semibold)).foregroundStyle(unit.unlocked ? Theme.ink950 : Theme.ink300)
+                            Text(unit.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink950)
                             Text(unit.goal).font(.caption).foregroundStyle(Theme.ink600).lineLimit(1)
                         }
                         Spacer()
@@ -290,7 +291,7 @@ struct HomeView: View {
                                 }
                             }
                         } else if !unit.unlocked {
-                            Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink200)
+                            Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink500)
                         }
                     }
                     .padding(.vertical, 4)
