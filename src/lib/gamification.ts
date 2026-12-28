@@ -35,6 +35,8 @@ export const XP_REWARDS = {
   /** Bonus for finishing a Smart practice session of at least `practiceSessionMinItems` items. */
   practiceSessionBonus: 5,
   practiceSessionMinItems: 6,
+  /** Answers paid per session: a long word workout repeats its words, so it pays like a lesson, not more. */
+  practiceMaxPaidItems: 15,
 } as const;
 
 export const DEFAULT_DAILY_XP_GOAL = 30;
@@ -77,8 +79,10 @@ export function xpForReviewSession({ reviewed, correct }: { reviewed: number; co
 
 /** Smart practice: first-try answers in a server-built session (its size is fixed by the server). */
 export function xpForPractice({ total, correct }: { total: number; correct: number }): number {
-  const items = Math.max(0, Math.floor(total));
-  const right = Math.min(items, Math.max(0, Math.floor(correct)));
+  const answered = Math.max(0, Math.floor(total));
+  const items = Math.min(answered, XP_REWARDS.practiceMaxPaidItems);
+  const share = answered === 0 ? 0 : Math.min(answered, Math.max(0, Math.floor(correct))) / answered;
+  const right = Math.round(items * share);
   const bonus = items >= XP_REWARDS.practiceSessionMinItems ? XP_REWARDS.practiceSessionBonus : 0;
   return right * XP_REWARDS.practiceCorrect + (items - right) * XP_REWARDS.practiceIncorrect + bonus;
 }

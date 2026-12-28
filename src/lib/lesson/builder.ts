@@ -451,8 +451,21 @@ export function quickCheckStep(params: {
 }): Draft<ChoiceStep> | Draft<TypeStep> | null {
   const { word, language, rng } = params;
   const ref = { kind: "check" as const, vocabId: word.id, word: word.word };
+  const pool = checkOptions(word, params.pool, language);
+
+  if (word.recognized && (params.allowTyping ?? true) && canTypeWord(word.word, language)) {
+    return { ...typeStep({ word: word.word, translation: word.translation, romanization: word.romanization, alternatives: [] }), ref, quickCheck: true };
+  }
+  const draft = word.recognized
+    ? choiceToTarget({ item: word, pool, language, rng, ref, isReview: false })
+    : choiceToEnglish({ item: word, pool, language, rng, ref, isReview: false });
+  return draft ? { ...draft, quickCheck: true } : null;
+}
+
+/** Wrong options for a question about one of the learner's words: their other words, same part of speech where there are enough. */
+function checkOptions(word: CheckWordInput, candidates: CheckWordInput[], language: string): Meaning[] {
   const seen = new Set<string>();
-  const others = params.pool.filter((candidate) => {
+  const others = candidates.filter((candidate) => {
     const meaning = normalizeForCompare(candidate.translation, "en");
     if (candidate.id === word.id || seen.has(meaning) || meaningsOverlap(candidate.translation, word.translation)) return false;
     if (normalizeForCompare(candidate.word, language) === normalizeForCompare(word.word, language)) return false;
@@ -460,15 +473,42 @@ export function quickCheckStep(params: {
     return true;
   });
   const samePos = word.partOfSpeech ? others.filter((candidate) => candidate.partOfSpeech === word.partOfSpeech) : [];
-  const pool = (samePos.length >= 3 ? samePos : others).map((candidate) => ({ word: candidate.word, translation: candidate.translation, romanization: candidate.romanization }));
+  return (samePos.length >= 3 ? samePos : others).map((candidate) => ({ word: candidate.word, translation: candidate.translation, romanization: candidate.romanization }));
+}
 
-  if (word.recognized && (params.allowTyping ?? true) && supportsTypedRecall(language) && Array.from(word.word).length <= 24) {
-    return { ...typeStep({ word: word.word, translation: word.translation, romanization: word.romanization, alternatives: [] }), ref, quickCheck: true };
+/** The four ways to ask about a word on its own, easiest first: its meaning, by ear, picking it, typing it. */
+export const WORD_QUESTION_FORMATS = ["meaning", "listen", "pick", "type"] as const;
+export type WordQuestionFormat = (typeof WORD_QUESTION_FORMATS)[number];
+
+/** Whether a word can be asked for by typing it (scripts typed on an ordinary keyboard, not too long). */
+export function canTypeWord(word: string, language: string): boolean {
+  return supportsTypedRecall(language) && Array.from(word).length <= 24;
+}
+
+/** A stand-alone question about one of the learner's words in a given format, or null when it can't be asked. */
+export function wordQuestionStep(params: { word: CheckWordInput; pool: CheckWordInput[]; format: WordQuestionFormat; language: string; rng: Rng }): Draft<ChoiceStep> | Draft<ListenStep> | Draft<TypeStep> | null {
+  const { word, format, language, rng } = params;
+  const ref = { kind: "check" as const, vocabId: word.id, word: word.word };
+  if (format === "type") {
+    return canTypeWord(word.word, language) ? { ...typeStep({ word: word.word, translation: word.translation, romanization: word.romanization, alternatives: [] }), ref } : null;
   }
-  const draft = word.recognized
-    ? choiceToTarget({ item: word, pool, language, rng, ref, isReview: false })
-    : choiceToEnglish({ item: word, pool, language, rng, ref, isReview: false });
-  return draft ? { ...draft, quickCheck: true } : null;
+  const pool = checkOptions(word, params.pool, language);
+  if (format === "pick") return choiceToTarget({ item: word, pool, language, rng, ref, isReview: false });
+  const meaning = choiceToEnglish({ item: word, pool, language, rng, ref, isReview: false });
+  if (format === "meaning" || !meaning) return meaning;
+  const fallback = choiceToTarget({ item: word, pool, language, rng, ref, isReview: false });
+  if (!fallback) return null;
+  return {
+    kind: "listen",
+    graded: true,
+    audio: { text: word.word, romanization: word.romanization },
+    options: meaning.options,
+    answerId: meaning.answerId,
+    ref,
+    explanation: meaning.explanation,
+    // The id is assigned when the plan is numbered.
+    fallback: { ...fallback, id: "" },
+  };
 }
 
 /**

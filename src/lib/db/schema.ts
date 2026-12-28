@@ -244,6 +244,17 @@ const NEW_TABLES = [
     completed_at TEXT,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
+  // Every answer a learner gave about a word on its own (not inside a sentence), for its history.
+  `CREATE TABLE IF NOT EXISTS word_events (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    word_id TEXT NOT NULL,
+    tier TEXT NOT NULL,
+    correct INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`,
   // Sentences any learner's practice may reuse: every pooled lesson sentence plus generated practice
   // sentences. Shared, not user data. lemma_keys is "|key|key|" for LIKE lookups by word.
   `CREATE TABLE IF NOT EXISTS practice_sentences (
@@ -327,6 +338,11 @@ const ADDED_COLUMNS: Array<{ table: string; column: string; definition: string }
   { table: "learning", column: "last_recall_at", definition: "TEXT" },
   { table: "learning", column: "last_miss_at", definition: "TEXT" },
   { table: "learning", column: "last_seen_at", definition: "TEXT" },
+  /** When the learner starred the word to focus on it; NULL when not starred. */
+  { table: "learning", column: "focused_at", definition: "TEXT" },
+  /** smart | words | checkpoint (see src/lib/practice). */
+  { table: "practice_sessions", column: "mode", definition: "TEXT NOT NULL DEFAULT 'smart'" },
+  { table: "practice_sessions", column: "checkpoint_id", definition: "TEXT" },
   { table: "daily_activity", column: "practice_sessions", definition: "INTEGER NOT NULL DEFAULT 0" },
   { table: "daily_activity", column: "stories", definition: "INTEGER NOT NULL DEFAULT 0" },
   { table: "daily_activity", column: "scenarios", definition: "INTEGER NOT NULL DEFAULT 0" },
@@ -348,6 +364,7 @@ const INDEXES = [
   `CREATE INDEX IF NOT EXISTS idx_mistakes_user_language ON mistakes(user_id, language, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_learning_lemma ON learning(user_id, language, lemma_key)`,
   `CREATE INDEX IF NOT EXISTS idx_practice_sessions_user ON practice_sessions(user_id, language, status, updated_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_word_events_word ON word_events(user_id, word_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_practice_sentences_language ON practice_sentences(language, level)`,
 ];
 

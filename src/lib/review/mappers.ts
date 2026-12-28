@@ -1,4 +1,5 @@
 import type { VocabularyItem } from "../db/vocabulary";
+import { wordStrength } from "../knowledge/strength";
 import { cardDirection } from "./plan";
 import type { ReviewCardData, VocabularyListItem } from "./types";
 
@@ -30,5 +31,7 @@ export function toVocabularyListItem(item: VocabularyItem): VocabularyListItem {
     lapses: item.lapses,
     status: item.knowledge,
     inDeck: item.inDeck,
+    focused: item.focusedAt !== null,
+    strength: wordStrength(item.evidence, new Date(), item.intervalDays),
   };
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, requireUser } from "@/lib/api-auth";
-import { countKnowledge, countVocabularyByMaturity, listWeakestVocabulary, upsertVocabulary } from "@/lib/database";
+import { countFocusWords, countKnowledge, countVocabularyByMaturity, listWeakestVocabulary, setWordFocus, upsertVocabulary } from "@/lib/database";
 import { KNOWLEDGE_STATUSES, type KnowledgeStatus } from "@/lib/knowledge/rules";
 import { isSupportedLanguageCode, SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
 import { toVocabularyListItem } from "@/lib/review/mappers";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 30;
 
-/** GET /api/vocabulary?language=de&q=haus&status=known&offset=0 → VocabularyListResponse ("My words"). */
+/** GET /api/vocabulary?language=de&q=haus&status=known&focus=1&offset=0 → VocabularyListResponse ("My words"). */
 export async function GET(req: Request) {
   try {
     const auth = await requireUser();
@@ -29,16 +29,20 @@ export async function GET(req: Request) {
     const rawStatus = searchParams.get("status");
     const status = (KNOWLEDGE_STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as KnowledgeStatus) : null;
 
-    const [counts, knowledge, weakest, page] = await Promise.all([
+    const focusedOnly = searchParams.get("focus") === "1";
+
+    const [counts, knowledge, focusCount, weakest, page] = await Promise.all([
       countVocabularyByMaturity(auth.userId, language),
       countKnowledge(auth.userId, language),
-      query || offset > 0 || status ? Promise.resolve([]) : listWeakestVocabulary(auth.userId, language, 5),
-      searchVocabulary({ userId: auth.userId, language, query, status, limit: PAGE_SIZE, offset }),
+      countFocusWords(auth.userId, language),
+      query || offset > 0 || status || focusedOnly ? Promise.resolve([]) : listWeakestVocabulary(auth.userId, language, 5),
+      searchVocabulary({ userId: auth.userId, language, query, status, focusedOnly, limit: PAGE_SIZE, offset }),
     ]);
 
     const body: VocabularyListResponse = {
       counts,
       knowledge,
+      focusCount,
       // Only words that have actually been forgotten count as "weak".
       weakest: weakest.filter((item) => item.lapses > 0 || item.failureCount > 0).map(toVocabularyListItem),
       items: page.items.map(toVocabularyListItem),
@@ -67,7 +71,10 @@ const AddWordSchema = z.object({
   exampleSentence: optionalText(240),
 });
 
-/** POST /api/vocabulary { language, word, translation, romanization?, exampleSentence? } — add a word by hand. */
+/**
+ * POST /api/vocabulary { language, word, translation, romanization?, exampleSentence? } — add a word by
+ * hand. It is starred too: a word someone types in is one they want to remember.
+ */
 export async function POST(req: Request) {
   try {
     const auth = await requireUser();
@@ -86,7 +93,8 @@ export async function POST(req: Request) {
       items: [{ word, translation, romanization, exampleSentence }],
     });
 
-    const item = result.items[0];
+    const added = result.items[0];
+    const item = added ? ((await setWordFocus({ userId: auth.userId, wordId: added.id, focused: true })) ?? added) : null;
     if (!item) {
       return jsonError(400, "That word couldn't be saved");
     }

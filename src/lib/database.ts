@@ -26,6 +26,7 @@ export * from "./db/progress";
 export * from "./db/vocabulary";
 export * from "./db/knowledge";
 export * from "./db/practice";
+export * from "./db/words";
 export * from "./db/lessons";
 export * from "./db/activity";
 export * from "./db/chat";

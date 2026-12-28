@@ -357,6 +357,8 @@ export async function searchVocabulary(params: {
   query?: string;
   /** Only words with this status (fading known words count as learning, as the learner sees them). */
   status?: KnowledgeStatus | null;
+  /** Only starred words, latest star first. */
+  focusedOnly?: boolean;
   limit?: number;
   offset?: number;
 }): Promise<{ items: VocabularyItem[]; hasMore: boolean }> {
@@ -389,9 +391,11 @@ export async function searchVocabulary(params: {
     if (params.status !== "unverified") args.push(nowIso());
   }
 
+  if (params.focusedOnly) filter += " AND focused_at IS NOT NULL";
+
   const rows = await getRows(
     `SELECT * FROM learning WHERE user_id = ? AND language = ? ${filter}
-      ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?`,
+      ORDER BY ${params.focusedOnly ? "focused_at DESC, " : ""}created_at DESC, id ASC LIMIT ? OFFSET ?`,
     [...args, limit + 1, offset]
   );
 
@@ -401,6 +405,7 @@ export async function searchVocabulary(params: {
 /** Removes one of the learner's own words. Returns false when it does not exist or is not theirs. */
 export async function deleteVocabularyItem(userId: string, itemId: string): Promise<boolean> {
   const result = await execute("DELETE FROM learning WHERE id = ? AND user_id = ?", [itemId, userId]);
+  if (result.rowsAffected > 0) await execute("DELETE FROM word_events WHERE word_id = ? AND user_id = ?", [itemId, userId]);
   return result.rowsAffected > 0;
 }
 

@@ -185,6 +185,13 @@ export async function recordEvidence(params: {
     sets.push("updated_at = ?");
     args.push(timestamp, id, userId);
     updates.push({ sql: `UPDATE learning SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`, args });
+    for (const event of list) {
+      if (event.tier === "context") continue;
+      updates.push({
+        sql: "INSERT INTO word_events (id, user_id, word_id, tier, correct, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        args: [createId(), userId, id, event.tier, event.correct ? 1 : 0, params.source, timestamp],
+      });
+    }
 
     const after = knowledgeStatus(evidence, now, schedule ? schedule.intervalDays : item.intervalDays);
     changes.push({
