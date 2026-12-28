@@ -83,6 +83,9 @@ private struct ReviewHomeView: View {
             // Lessons and the tutor change the deck too; refresh when the dashboard's count moves.
             if let due, due != status?.dueCount, !showingSession { Task { await loadStatus() } }
         }
+        .onChange(of: appState.practiceRounds) {
+            Task { await loadStatus() }
+        }
         .fullScreenCover(isPresented: $showingSession, onDismiss: {
             session = nil
             Task { await loadStatus() }
@@ -121,6 +124,10 @@ private struct ReviewHomeView: View {
             let next = try await ReviewAPI.status(language: language.code)
             withAnimation(.easeInOut(duration: 0.2)) { status = next }
             statusError = nil
+            // Cards fall due as time passes; keep the tab's badge in step with what this screen says.
+            if let summary = appState.summary, summary.language == language.code, summary.review.dueCount != next.dueCount {
+                await appState.reloadSummary(language: language)
+            }
         } catch is CancellationError {
             return
         } catch {

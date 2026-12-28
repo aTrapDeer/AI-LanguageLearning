@@ -273,11 +273,15 @@ struct VocabularyListItem: Decodable, Hashable, Identifiable {
     let lapses: Int
     let status: String
     let inDeck: Bool
+    /// Starred by the learner to focus on.
+    var focused: Bool
+    /// 0 (new) – 5 (solid); nil when the server doesn't track it.
+    let strength: Int?
 
     var knowledge: WordKnowledgeStatus { WordKnowledgeStatus(rawValue: status) ?? .learning }
 
     private enum CodingKeys: String, CodingKey {
-        case id, word, translation, romanization, exampleSentence, maturity, source, nextReview, lapses, status, inDeck
+        case id, word, translation, romanization, exampleSentence, maturity, source, nextReview, lapses, status, inDeck, focused, strength
     }
 
     init(from decoder: Decoder) throws {
@@ -293,7 +297,42 @@ struct VocabularyListItem: Decodable, Hashable, Identifiable {
         lapses = (try? c.decodeIfPresent(Int.self, forKey: .lapses)) ?? 0
         status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "learning"
         inDeck = (try? c.decodeIfPresent(Bool.self, forKey: .inDeck)) ?? true
+        focused = (try? c.decodeIfPresent(Bool.self, forKey: .focused)) ?? false
+        strength = try? c.decodeIfPresent(Int.self, forKey: .strength)
     }
+}
+
+/// GET /api/vocabulary/:id — one word with everything tracked about it.
+struct WordDetailResponse: Decodable {
+    struct Tally: Decodable, Hashable {
+        let correct: Int
+        let wrong: Int
+        var total: Int { correct + wrong }
+    }
+
+    struct Event: Decodable, Hashable {
+        /// "recognition" or "recall".
+        let tier: String
+        let correct: Bool
+        let at: String
+    }
+
+    let word: VocabularyListItem
+    let exampleTranslation: String?
+    let addedAt: String?
+    let recognition: Tally
+    let recall: Tally
+    /// Times it was used correctly inside a sentence.
+    let inSentences: Int
+    /// Separate days it was recalled on (two make it known).
+    let strongDays: Int
+    /// Latest answers on its own, newest first.
+    let history: [Event]
+}
+
+/// PATCH /api/vocabulary/:id
+struct WordFocusResponse: Decodable {
+    let item: VocabularyListItem
 }
 
 struct VocabularyKnowledgeCounts: Decodable, Equatable {
@@ -327,8 +366,10 @@ struct VocabularyListResponse: Decodable {
     let weakest: [VocabularyListItem]
     let items: [VocabularyListItem]
     let hasMore: Bool
+    /// Starred words.
+    let focusCount: Int
 
-    private enum CodingKeys: String, CodingKey { case counts, knowledge, weakest, items, hasMore }
+    private enum CodingKeys: String, CodingKey { case counts, knowledge, weakest, items, hasMore, focusCount }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -337,6 +378,7 @@ struct VocabularyListResponse: Decodable {
         weakest = (try? c.decodeIfPresent([VocabularyListItem].self, forKey: .weakest)) ?? []
         items = (try? c.decodeIfPresent([VocabularyListItem].self, forKey: .items)) ?? []
         hasMore = (try? c.decodeIfPresent(Bool.self, forKey: .hasMore)) ?? false
+        focusCount = (try? c.decodeIfPresent(Int.self, forKey: .focusCount)) ?? 0
     }
 }
 

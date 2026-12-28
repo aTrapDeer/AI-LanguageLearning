@@ -13,6 +13,24 @@ struct LessonPathResponse: Decodable {
     let learnerLevel: Int
     let level: Int
     let units: [LessonPathUnit]
+    /// Scored quizzes sitting between the units (absent on older servers).
+    let checkpoints: [LessonPathCheckpoint]?
+}
+
+/// A checkpoint on the path: a scored quiz on the units before it (src/lib/checkpoints.ts PathCheckpoint).
+struct LessonPathCheckpoint: Decodable, Identifiable, Hashable {
+    let id: String
+    let number: Int
+    let title: String
+    /// The unit it comes after.
+    let afterUnitId: String
+    let unlocked: Bool
+    /// Units of it still to pass.
+    let unitsLeft: Int
+    let passed: Bool
+    /// Best score so far; nil when never finished.
+    let bestPercent: Int?
+    let passPercent: Int
 }
 
 /// `StoryPathUnit` = `PathUnit` (a curriculum unit with stars, locks, unfinished attempt) + story + mission.
@@ -165,6 +183,8 @@ struct LessonChoiceOption: Decodable, Hashable, Identifiable {
 struct LessonIntroStep: Decodable, Hashable {
     let id: String
     let word: LessonPlanWord
+    /// The learner has met this word before; it is being shown again.
+    let again: Bool?
 }
 
 struct LessonTipStep: Decodable, Hashable {

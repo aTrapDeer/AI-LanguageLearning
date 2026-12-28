@@ -41,14 +41,15 @@ enum ReviewAPI {
         )
     }
 
-    /// GET /api/vocabulary?language=&q=&status=&offset= ("My words").
-    static func vocabulary(language: String, query: String, status: WordKnowledgeStatus?, offset: Int = 0) async throws -> VocabularyListResponse {
+    /// GET /api/vocabulary?language=&q=&status=&focus=&offset= ("My words").
+    static func vocabulary(language: String, query: String, status: WordKnowledgeStatus?, starredOnly: Bool, offset: Int = 0) async throws -> VocabularyListResponse {
         try await APIClient.shared.get(
             "/api/vocabulary",
             query: [
                 "language": language,
                 "q": query.isEmpty ? nil : query,
                 "status": status?.rawValue,
+                "focus": starredOnly ? "1" : nil,
                 "offset": offset > 0 ? String(offset) : nil,
             ]
         )
@@ -67,6 +68,17 @@ enum ReviewAPI {
             "/api/vocabulary",
             body: Body(language: language, word: word, translation: translation, romanization: romanization, exampleSentence: nil)
         )
+    }
+
+    /// GET /api/vocabulary/:id
+    static func word(id: String) async throws -> WordDetailResponse {
+        try await APIClient.shared.get("/api/vocabulary/\(id)")
+    }
+
+    /// PATCH /api/vocabulary/:id { focused } — stars a word to focus on, or takes the star off.
+    static func setStarred(id: String, _ starred: Bool) async throws {
+        struct Body: Encodable { let focused: Bool }
+        let _: WordFocusResponse = try await APIClient.shared.patch("/api/vocabulary/\(id)", body: Body(focused: starred))
     }
 
     /// DELETE /api/vocabulary/:id

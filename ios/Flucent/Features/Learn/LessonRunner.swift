@@ -48,26 +48,40 @@ struct LessonLoadError: Equatable {
     }
 }
 
-/// Loads (or resumes) a unit's lesson, grades each answer on the spot, re-queues misses, saves resume
-/// state after every step and completes the attempt on the server at the end. Mirrors the web's
-/// useLessonRunner + LessonPlayer state.
+/// What a runner plays: a unit's lesson, or a practice session (Smart practice, word workout, checkpoint).
+enum LessonSource: Hashable {
+    case unit(String)
+    case practice(PracticeRequest)
+}
+
+/// Loads (or resumes) a lesson or practice session, grades each answer on the spot, re-queues misses, saves
+/// resume state after every step and completes it on the server at the end. Mirrors the web's
+/// useLessonRunner + LessonPlayer state and practice-player.tsx.
 @MainActor
 @Observable
 final class LessonRunner {
     enum Phase: Equatable {
         case loading, failed, playing, completing, done
+        /// Practice only: there are no words to practise yet (`emptyMessage` says why).
+        case empty
     }
 
     let language: Language
-    private(set) var unitId: String
+    private(set) var source: LessonSource
     private(set) var preview: LessonUnitPreview?
 
     private(set) var phase: Phase = .loading
     private(set) var loadError: LessonLoadError?
     private(set) var completeError: String?
+    private(set) var emptyMessage: String?
+    private(set) var plan: LessonPlan?
+    /// Set while playing a unit's lesson.
     private(set) var lesson: LessonStartResponse?
+    /// Set while playing a practice session.
+    private(set) var practice: PracticeSession?
     private(set) var progress = LessonProgress(queue: [], done: 0, results: [:], retries: [:], combo: 0, bestCombo: 0)
     private(set) var result: LessonCompleteResponse?
+    private(set) var practiceResult: PracticeCompleteResponse?
     private(set) var loadStartedAt = Date()
 
     /// The answer as it stands (nil while incomplete): enables "Check".
@@ -79,6 +93,8 @@ final class LessonRunner {
     private(set) var showResumedNotice = false
     private(set) var showRomanization: Bool
 
+    /// Where this attempt is saved; "/complete" finishes it.
+    @ObservationIgnored private var attemptPath: String?
     @ObservationIgnored private var stepsById: [String: LessonStep] = [:]
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var generation = 0
@@ -86,9 +102,9 @@ final class LessonRunner {
     @ObservationIgnored private var comboTask: Task<Void, Never>?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
-    init(language: Language, unitId: String, preview: LessonUnitPreview?) {
+    init(language: Language, source: LessonSource, preview: LessonUnitPreview? = nil) {
         self.language = language
-        self.unitId = unitId
+        self.source = source
         self.preview = preview
         showRomanization = UserDefaults.standard.object(forKey: Self.romanizationKey(language.code)) as? Bool ?? true
     }
@@ -106,7 +122,7 @@ final class LessonRunner {
     /// The miss will come back later in the lesson.
     var willRepeat: Bool {
         guard let grade, !grade.correct, let step = currentStep, !step.isMatch else { return false }
-        return currentRetry < min(LessonSession.maxRetries, lesson?.plan.maxRetries ?? LessonSession.maxRetries)
+        return currentRetry < min(LessonSession.maxRetries, plan?.maxRetries ?? LessonSession.maxRetries)
     }
 
     var unitTitle: String? { lesson.map { "\($0.unit.emoji) \($0.unit.title)" } ?? preview.map { "\($0.emoji) \($0.title)" } }
@@ -119,10 +135,10 @@ final class LessonRunner {
         start()
     }
 
-    /// Loads the unit's lesson again (retry after an error, replay, or another unit).
-    func restart(unitId: String? = nil, preview: LessonUnitPreview? = nil) {
-        if let unitId, unitId != self.unitId {
-            self.unitId = unitId
+    /// Loads it again (retry after an error, replay), or something else to play next.
+    func restart(_ source: LessonSource? = nil, preview: LessonUnitPreview? = nil) {
+        if let source, source != self.source {
+            self.source = source
             self.preview = preview
         }
         hasStarted = true
@@ -135,18 +151,42 @@ final class LessonRunner {
         phase = .loading
         loadError = nil
         completeError = nil
+        emptyMessage = nil
         result = nil
+        practiceResult = nil
+        plan = nil
         lesson = nil
+        practice = nil
+        attemptPath = nil
         stepsById = [:]
         resetStepState()
         loadStartedAt = Date()
-        let body = LessonStartRequest(language: language.code, unitId: unitId)
+        let source = source
 
         Task {
             do {
-                let response: LessonStartResponse = try await APIClient.shared.post("/api/lessons/start", body: body)
-                guard token == generation else { return }
-                begin(response)
+                switch source {
+                case .unit(let unitId):
+                    let body = LessonStartRequest(language: language.code, unitId: unitId)
+                    let response: LessonStartResponse = try await APIClient.shared.post("/api/lessons/start", body: body)
+                    guard token == generation else { return }
+                    lesson = response
+                    preview = LessonUnitPreview(response.unit)
+                    attemptPath = "/api/lessons/attempts/\(response.attemptId)"
+                    begin(response.plan, progress: response.progress, resumed: response.resumed)
+                case .practice(let request):
+                    let response: PracticeStartResponse = try await APIClient.shared.post("/api/practice/session", body: request)
+                    guard token == generation else { return }
+                    switch response {
+                    case .empty(let message):
+                        emptyMessage = message
+                        phase = .empty
+                    case .ready(let session):
+                        practice = session
+                        attemptPath = "/api/practice/sessions/\(session.sessionId)"
+                        begin(session.plan, progress: session.progress, resumed: session.resumed)
+                    }
+                }
             } catch is CancellationError {
                 return
             } catch {
@@ -157,14 +197,13 @@ final class LessonRunner {
         }
     }
 
-    private func begin(_ response: LessonStartResponse) {
-        lesson = response
-        preview = LessonUnitPreview(response.unit)
-        stepsById = Dictionary(response.plan.steps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        progress = response.progress ?? LessonSession.initialProgress(for: response.plan)
-        prefetchPictures(response.plan)
+    private func begin(_ plan: LessonPlan, progress saved: LessonProgress?, resumed: Bool) {
+        self.plan = plan
+        stepsById = Dictionary(plan.steps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        progress = saved ?? LessonSession.initialProgress(for: plan)
+        prefetchPictures(plan)
 
-        if response.resumed && progress.done > 0 {
+        if resumed && progress.done > 0 {
             showResumedNotice = true
             noticeTask?.cancel()
             noticeTask = Task {
@@ -239,7 +278,7 @@ final class LessonRunner {
     }
 
     private func advance(_ outcome: LessonSession.Outcome) {
-        guard let next = LessonSession.apply(progress, outcome, maxRetries: lesson?.plan.maxRetries) else { return }
+        guard let next = LessonSession.apply(progress, outcome, maxRetries: plan?.maxRetries) else { return }
         persist(next)
         resetStepState()
         progress = next
@@ -275,7 +314,7 @@ final class LessonRunner {
                 prefetchUpcomingAudio()
                 return
             }
-            guard let next = LessonSession.apply(progress, outcome, maxRetries: lesson?.plan.maxRetries) else { return }
+            guard let next = LessonSession.apply(progress, outcome, maxRetries: plan?.maxRetries) else { return }
             progress = next
             persist(next)
             if LessonSession.isFinished(next) {
@@ -289,13 +328,13 @@ final class LessonRunner {
 
     /// Saves resume state, one request after another.
     private func persist(_ progress: LessonProgress) {
-        guard let attemptId = lesson?.attemptId else { return }
+        guard let attemptPath else { return }
         let previous = saveTask
         let body = LessonSaveProgressRequest(progress: progress)
         saveTask = Task {
             await previous?.value
             do {
-                let _: EmptyResponse = try await APIClient.shared.patch("/api/lessons/attempts/\(attemptId)", body: body)
+                let _: EmptyResponse = try await APIClient.shared.patch(attemptPath, body: body)
             } catch {
                 // Resume state only; the next save or the completion carries the answers anyway.
             }
@@ -314,33 +353,40 @@ final class LessonRunner {
     }
 
     private func complete() {
-        guard let lesson else { return }
+        guard let plan, let attemptPath else { return }
         phase = .completing
         completeError = nil
-        let order = Dictionary(lesson.plan.steps.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let order = Dictionary(plan.steps.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         let results = progress.results
             .sorted { (order[$0.key] ?? .max) < (order[$1.key] ?? .max) }
             .map { LessonCompleteRequest.Result(stepId: $0.key, answer: $0.value.answer) }
         let body = LessonCompleteRequest(results: results, localDate: LocalDate.today())
         let pending = saveTask
         let token = generation
+        let isPractice = practice != nil
 
         Task {
             await pending?.value
             do {
-                let response: LessonCompleteResponse = try await APIClient.shared.post(
-                    "/api/lessons/attempts/\(lesson.attemptId)/complete",
-                    body: body
-                )
-                guard token == generation else { return }
-                result = response
+                let wentWell: Bool
+                if isPractice {
+                    let response: PracticeCompleteResponse = try await APIClient.shared.post("\(attemptPath)/complete", body: body)
+                    guard token == generation else { return }
+                    practiceResult = response
+                    wentWell = response.checkpoint?.passed ?? true
+                } else {
+                    let response: LessonCompleteResponse = try await APIClient.shared.post("\(attemptPath)/complete", body: body)
+                    guard token == generation else { return }
+                    result = response
+                    wentWell = response.stars >= 1
+                }
                 phase = .done
-                if response.stars >= 1 { LessonHaptics.success() } else { LessonHaptics.warning() }
+                if wentWell { LessonHaptics.success() } else { LessonHaptics.warning() }
             } catch is CancellationError {
                 return
             } catch {
                 guard token == generation else { return }
-                completeError = (error as? APIError)?.message ?? "Couldn't save your lesson."
+                completeError = (error as? APIError)?.message ?? "Couldn't save your \(isPractice ? "practice" : "lesson")."
             }
         }
     }

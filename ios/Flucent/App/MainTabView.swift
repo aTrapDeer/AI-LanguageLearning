@@ -24,6 +24,14 @@ struct MainTabView: View {
                 .tabItem { Label("Me", systemImage: "person.crop.circle.fill") }
                 .tag(AppTab.me)
         }
+        .fullScreenCover(item: $appState.practice, onDismiss: appState.practiceClosed) { launch in
+            PracticePlayerView(launch: launch) { tab in
+                appState.practice = nil
+                if let tab { appState.tab = tab }
+            }
+            .environment(auth)
+            .environment(appState)
+        }
         .task(id: auth.activeLanguage.code) {
             await appState.reloadSummary(language: auth.activeLanguage)
         }

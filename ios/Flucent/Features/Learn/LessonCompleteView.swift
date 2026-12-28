@@ -12,6 +12,7 @@ struct LessonCompleteView: View {
     let onNext: (LessonNextUnit) -> Void
     let onReplay: () -> Void
     let onReview: () -> Void
+    let onPractice: () -> Void
     let onOpenWeb: (LessonWebLink) -> Void
 
     @State private var appeared = false
@@ -110,28 +111,8 @@ struct LessonCompleteView: View {
                     .padding(.top, 6)
             }
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                tile(icon: "bolt.fill", label: "XP", tint: Theme.ember500) {
-                    Text("+\(xpShown)")
-                        .contentTransition(.numericText(value: Double(xpShown)))
-                }
-                .accessibilityLabel("\(result.xpAwarded) XP gained")
-                tile(icon: "scope", label: "Accuracy", tint: Theme.success) {
-                    Text("\(Int((min(1, max(0, result.accuracy)) * 100).rounded()))%")
-                }
-                if let streak = result.activity?.streak.current {
-                    tile(icon: "flame.fill", label: "Streak", tint: LessonColors.orange500) {
-                        Text("\(streak) \(streak == 1 ? "day" : "days")")
-                    }
-                }
-                if bestCombo >= 3 {
-                    tile(icon: "sparkles", label: "Best combo", tint: LessonColors.indigo600) {
-                        Text("🔥 \(bestCombo)")
-                    }
-                }
-            }
-
-            celebrations
+            LessonScoreTiles(xpAwarded: result.xpAwarded, xpShown: xpShown, accuracy: result.accuracy, activity: result.activity, bestCombo: bestCombo)
+            LessonCelebrations(activity: result.activity)
 
             if !result.words.isEmpty {
                 wordsSection
@@ -145,48 +126,6 @@ struct LessonCompleteView: View {
         .frame(maxWidth: .infinity)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .environment(\.colorScheme, .light)
-    }
-
-    private func tile<Value: View>(icon: String, label: String, tint: Color, @ViewBuilder value: () -> Value) -> some View {
-        VStack(spacing: 4) {
-            Label(label.uppercased(), systemImage: icon)
-                .font(.caption2.weight(.bold))
-                .tracking(0.5)
-                .foregroundStyle(tint)
-            value()
-                .font(.title3.weight(.heavy).monospacedDigit())
-                .foregroundStyle(Theme.ink950)
-        }
-        .frame(maxWidth: .infinity, minHeight: 66)
-        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(tint.opacity(0.25), lineWidth: 1.5))
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private var celebrations: some View {
-        if let activity = result.activity {
-            VStack(spacing: 8) {
-                if activity.leveledUp {
-                    banner("🏆", "Level up! You're now Level \(activity.level) · \(LearnLevels.cefr(activity.level)) \(LearnLevels.label(activity.level)).", tint: Theme.ember500)
-                }
-                if activity.goalJustReached {
-                    banner("🎯", "Daily goal reached — \(activity.dailyXp)/\(activity.dailyGoal) XP today.", tint: Theme.success)
-                }
-            }
-        }
-    }
-
-    private func banner(_ emoji: String, _ text: String, tint: Color) -> some View {
-        HStack(spacing: 10) {
-            Text(emoji).font(.title3)
-            Text(text)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.ink900)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(12)
-        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var wordsHeading: String {
@@ -263,9 +202,7 @@ struct LessonCompleteView: View {
                 Label(missedCount > 0 ? "Review \(missedCount) tricky word\(missedCount == 1 ? "" : "s")" : "Review words", systemImage: "rectangle.stack")
             }
             if showPractice {
-                Button {
-                    onOpenWeb(LessonWebLink(title: "Smart practice", path: "/practice?lang=\(language.code)"))
-                } label: {
+                Button(action: onPractice) {
                     Label("Smart practice", systemImage: "scope")
                 }
             }
@@ -366,5 +303,84 @@ struct LessonKnowledgeSummaryView: View {
                 }
             }
         }
+    }
+}
+
+/// XP, accuracy, streak and best combo at the end of a session.
+struct LessonScoreTiles: View {
+    let xpAwarded: Int
+    /// Counts up to `xpAwarded`.
+    let xpShown: Int
+    let accuracy: Double
+    let activity: LessonActivityResult?
+    let bestCombo: Int
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            tile(icon: "bolt.fill", label: "XP", tint: Theme.ember500) {
+                Text("+\(xpShown)")
+                    .contentTransition(.numericText(value: Double(xpShown)))
+            }
+            .accessibilityLabel("\(xpAwarded) XP gained")
+            tile(icon: "scope", label: "Accuracy", tint: Theme.success) {
+                Text("\(Int((min(1, max(0, accuracy)) * 100).rounded()))%")
+            }
+            if let streak = activity?.streak.current {
+                tile(icon: "flame.fill", label: "Streak", tint: LessonColors.orange500) {
+                    Text("\(streak) \(streak == 1 ? "day" : "days")")
+                }
+            }
+            if bestCombo >= 3 {
+                tile(icon: "sparkles", label: "Best combo", tint: LessonColors.indigo600) {
+                    Text("🔥 \(bestCombo)")
+                }
+            }
+        }
+    }
+
+    private func tile<Value: View>(icon: String, label: String, tint: Color, @ViewBuilder value: () -> Value) -> some View {
+        VStack(spacing: 4) {
+            Label(label.uppercased(), systemImage: icon)
+                .font(.caption2.weight(.bold))
+                .tracking(0.5)
+                .foregroundStyle(tint)
+            value()
+                .font(.title3.weight(.heavy).monospacedDigit())
+                .foregroundStyle(Theme.ink950)
+        }
+        .frame(maxWidth: .infinity, minHeight: 66)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(tint.opacity(0.25), lineWidth: 1.5))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Level up!" and "Daily goal reached" at the end of a session.
+struct LessonCelebrations: View {
+    let activity: LessonActivityResult?
+
+    var body: some View {
+        if let activity, activity.leveledUp || activity.goalJustReached {
+            VStack(spacing: 8) {
+                if activity.leveledUp {
+                    banner("🏆", "Level up! You're now Level \(activity.level) · \(LearnLevels.cefr(activity.level)) \(LearnLevels.label(activity.level)).", tint: Theme.ember500)
+                }
+                if activity.goalJustReached {
+                    banner("🎯", "Daily goal reached — \(activity.dailyXp)/\(activity.dailyGoal) XP today.", tint: Theme.success)
+                }
+            }
+        }
+    }
+
+    private func banner(_ emoji: String, _ text: String, tint: Color) -> some View {
+        HStack(spacing: 10) {
+            Text(emoji).font(.title3)
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.ink900)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

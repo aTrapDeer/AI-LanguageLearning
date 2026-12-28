@@ -211,7 +211,9 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("More practice").font(.headline).foregroundStyle(Theme.ink950).padding(.leading, 4)
             VStack(spacing: 0) {
-                practiceRow("Smart practice", "Drill your weakest words", "sparkles", path: "/practice?lang=\(lang)")
+                sessionRow("Word workout", "Starred words first, then your weakest", "dumbbell.fill", request: .words(auth.activeLanguage))
+                Divider().padding(.leading, 56)
+                sessionRow("Smart practice", "Shaky words, inside sentences", "sparkles", request: .smart(auth.activeLanguage))
                 Divider().padding(.leading, 56)
                 practiceRow("Missions", "Role-play real situations", "flag.checkered", path: "/mission?lang=\(lang)")
                 Divider().padding(.leading, 56)
@@ -230,19 +232,34 @@ struct HomeView: View {
         NavigationLink {
             WebScreen(title: title, path: path)
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink500).frame(width: 28)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink950)
-                    Text(subtitle).font(.footnote).foregroundStyle(Theme.ink600)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.ink300)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            practiceLabel(title, subtitle, icon)
         }
         .buttonStyle(.plain)
+    }
+
+    /// A practice session the app plays itself.
+    private func sessionRow(_ title: String, _ subtitle: String, _ icon: String, request: PracticeRequest) -> some View {
+        Button {
+            appState.startPractice(request, language: auth.activeLanguage)
+        } label: {
+            practiceLabel(title, subtitle, icon)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func practiceLabel(_ title: String, _ subtitle: String, _ icon: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink500).frame(width: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink950)
+                Text(subtitle).font(.footnote).foregroundStyle(Theme.ink600)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.ink300)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private func levelCard(_ summary: LearnerSummary) -> some View {

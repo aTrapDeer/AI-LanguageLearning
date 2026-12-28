@@ -55,7 +55,8 @@ struct WebScreen: View {
             if ready, failure == nil {
                 WebView(url: APIClient.shared.url(path), isLoading: $isLoading, failure: $failure, onLeave: leave)
                     .id(attempt)
-                    .ignoresSafeArea(edges: .bottom)
+                    // Only the home indicator's area: with the keyboard up the page must shrink, or its buttons end up behind it.
+                    .ignoresSafeArea(.container, edges: .bottom)
             }
             if let failure {
                 ErrorStateView(message: failure) {
@@ -173,7 +174,7 @@ private struct WebView: UIViewRepresentable {
             switch path {
             case "/", "/dashboard": tab = .home
             case "/learn", "/learn/journey": tab = .learn
-            case "/review", "/learn/flashcards": tab = .review
+            case "/flashcards", "/review", "/learn/flashcards": tab = .review
             default: return
             }
             stopWatching()

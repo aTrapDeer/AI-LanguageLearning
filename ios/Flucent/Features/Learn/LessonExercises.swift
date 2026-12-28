@@ -50,7 +50,7 @@ struct LessonIntroCard: View {
         let word = step.word
         let rtl = context.language.rtl
         VStack(alignment: .leading, spacing: 16) {
-            LessonPromptHeader(title: "Learn this word", badge: .newWord)
+            LessonPromptHeader(title: step.again == true ? "Look at this word again" : "Learn this word", badge: step.again == true ? nil : .newWord)
             Spacer(minLength: 4)
             VStack(spacing: 0) {
                 LessonPictureView(url: word.picture?.url, size: 136, placeholder: Theme.ink50)
