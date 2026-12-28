@@ -224,13 +224,17 @@ export function PracticePlayer({ request }: { request: StartPracticeRequest }) {
         label: `Train the ${missed.length === 1 ? "word" : `${Math.min(10, missed.length)} words`} you missed`,
         href: workoutHref(language, missed.slice(0, 10).map((word) => word.id)),
       };
+      const passedBefore = !passed && bestPercent >= passPercent;
+      const scoreNote = passedBefore
+        ? `You already passed with ${bestPercent}%, and that still counts.`
+        : [passed ? "" : `You need ${passPercent}% to pass.`, bestPercent > percent ? `Your best is ${bestPercent}%.` : ""].filter(Boolean).join(" ");
       const toPath = { label: "Continue your path", href: pathHref };
       const retake = { label: "Take it again", onClick: again };
       return (
         <LessonShell exitHref={exitHref} contentClassName="py-6">
           <SessionSummary
-            title={firstPass ? "Checkpoint passed!" : passed ? "Passed again" : "Not quite there yet"}
-            subtitle={`${session.title}. ${passed ? "" : `You need ${passPercent}% to pass.`}${bestPercent > percent ? ` Your best is ${bestPercent}%.` : ""}`}
+            title={firstPass ? "Checkpoint passed!" : passed ? "Passed again" : passedBefore ? "Some words slipped" : "Not quite there yet"}
+            subtitle={`${session.title}. ${scoreNote}`.trim()}
             emoji={passed ? "🏁" : "💪"}
             accuracy={percent / 100}
             xpGained={done.xpAwarded}
