@@ -4,16 +4,14 @@ import { Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useRequireAccount } from "@/components/dashboard/use-require-account";
-import { BrandBackground } from "@/components/learn";
 import { ReviewExperience } from "@/components/review";
 import { useLanguage } from "@/contexts/language-context";
 import { isSupportedLanguageCode } from "@/lib/language-config";
 
 function Loading() {
   return (
-    <div className="relative isolate flex min-h-[100dvh] items-center justify-center text-white">
-      <BrandBackground className="-z-10 fixed" />
-      <Loader2 aria-label="Loading" className="h-8 w-8 animate-spin" />
+    <div className="flex min-h-[100dvh] items-center justify-center">
+      <Loader2 aria-label="Loading" className="h-9 w-9 animate-spin text-ink-500" />
     </div>
   );
 }

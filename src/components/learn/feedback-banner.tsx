@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
@@ -59,27 +60,28 @@ export function FeedbackBanner({
           exit={reduceMotion ? { opacity: 0 } : { y: "100%" }}
           transition={{ type: "spring", stiffness: 320, damping: 32 }}
           className={cn(
-            "w-full border-t-2 px-4 pb-4 pt-4 sm:px-6",
-            isCorrect ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-300 bg-rose-50 text-rose-900",
+            // Runs under the home indicator, so the colour reaches the bottom edge of the phone.
+            "-mb-[env(safe-area-inset-bottom)] w-full px-[18px] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-7 sm:pt-6",
+            isCorrect ? "bg-mint-100 text-mint-800" : "bg-coral-100 text-coral-800",
             className
           )}
         >
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               {isCorrect ? (
-                <CheckCircle2 aria-hidden className="mt-0.5 h-7 w-7 shrink-0 text-emerald-500" />
+                <CheckCircle2 aria-hidden strokeWidth={2.4} className="mt-0.5 h-7 w-7 shrink-0" />
               ) : (
-                <XCircle aria-hidden className="mt-0.5 h-7 w-7 shrink-0 text-rose-500" />
+                <XCircle aria-hidden strokeWidth={2.4} className="mt-0.5 h-7 w-7 shrink-0" />
               )}
               <div className="min-w-0 space-y-1">
-                <p className="text-lg font-bold">{title ?? defaultTitle}</p>
+                <p className="text-xl font-extrabold leading-tight">{title ?? defaultTitle}</p>
                 {!isCorrect && correctAnswer && (
-                  <p className="text-sm">
-                    <span className="font-semibold">Correct answer: </span>
+                  <p className="text-base">
+                    <span className="font-bold">Correct answer: </span>
                     <span className="break-words">{correctAnswer}</span>
                   </p>
                 )}
-                {message && <div className="text-sm opacity-90">{message}</div>}
+                {message && <div className="text-[15px] leading-snug">{message}</div>}
                 {extra}
               </div>
             </div>
@@ -87,12 +89,8 @@ export function FeedbackBanner({
               ref={buttonRef}
               type="button"
               onClick={onContinue}
-              className={cn(
-                "h-12 w-full shrink-0 rounded-xl px-8 text-base font-bold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-4 sm:w-auto",
-                isCorrect
-                  ? "bg-emerald-500 hover:bg-emerald-600 focus-visible:ring-emerald-300"
-                  : "bg-rose-500 hover:bg-rose-600 focus-visible:ring-rose-300"
-              )}
+              data-tone={isCorrect ? "right" : "wrong"}
+              className={cn(brand.cta, "w-full shrink-0 sm:w-auto sm:min-w-40")}
             >
               {continueLabel}
             </button>

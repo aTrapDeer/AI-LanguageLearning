@@ -69,12 +69,11 @@ export function MatchExercise({ step, language, showRomanization, revealed, retr
     const isSelected = selection?.side === side && selection.id === id;
     const isWrong = wrongFlash && (side === "target" ? wrongFlash.target === id : wrongFlash.english === id);
     return cn(
-      "flex min-h-16 w-full items-center justify-center rounded-2xl border-2 px-3 py-2 text-center font-semibold text-white transition",
-      "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50",
-      isMatched && "border-emerald-300/60 bg-emerald-400/20 text-emerald-100 opacity-60",
-      !isMatched && isWrong && "border-rose-300 bg-rose-400/30",
-      !isMatched && !isWrong && isSelected && "border-sky-300 bg-sky-400/25 ring-2 ring-sky-300/60",
-      !isMatched && !isWrong && !isSelected && "border-white/20 bg-white/[0.08] hover:bg-white/[0.14]"
+      "flex min-h-16 w-full items-center justify-center rounded-[14px] px-3 py-2 text-center text-[17px] font-bold leading-snug sm:min-h-[72px] sm:text-lg",
+      isMatched && "bg-mint-100 text-mint-700",
+      !isMatched && isWrong && "bg-coral-200 text-coral-800 shadow-[0_3px_#f4a78f]",
+      !isMatched && !isWrong && isSelected && "bg-[#e0d8ff] shadow-[inset_0_0_0_2px_#5f50ad]",
+      !isMatched && !isWrong && !isSelected && "bg-lilac-100 shadow-[0_3px_#d6cef3] hover:bg-[#e4dcff]"
     );
   };
 
@@ -83,8 +82,8 @@ export function MatchExercise({ step, language, showRomanization, revealed, retr
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PromptHeader>Tap the matching pairs</PromptHeader>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-3">
+      <div className="my-auto grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="flex flex-col gap-3.5">
           {targetOrder.map((id) => {
             const pair = byId.get(id);
             if (!pair) return null;
@@ -104,14 +103,14 @@ export function MatchExercise({ step, language, showRomanization, revealed, retr
                   language={language}
                   romanization={pair.target.romanization}
                   showRomanization={showRomanization}
-                  className="text-lg"
-                  romanizationClassName="text-xs"
+                  className="text-lg sm:text-xl"
+                  romanizationClassName="text-sm font-medium"
                 />
               </motion.button>
             );
           })}
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3.5">
           {englishOrder.map((id) => {
             const pair = byId.get(id);
             if (!pair) return null;

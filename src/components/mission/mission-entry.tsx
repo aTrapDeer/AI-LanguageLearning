@@ -16,32 +16,32 @@ export function MissionPickerSection({ language }: { language: string }) {
 
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-100/70">Missions · graded</h2>
-        <Link href={allHref} className="text-xs font-semibold text-amber-200 underline-offset-2 hover:underline">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-[26px] font-extrabold leading-tight">Missions</h2>
+        <Link href={allHref} className="inline-flex min-h-11 items-center text-base font-bold text-ink-500 underline-offset-4 hover:underline">
           See all
         </Link>
       </div>
       {shown.length === 0 ? (
-        <Link href={allHref} className="flex items-start gap-3 rounded-2xl bg-white/5 p-3.5 text-sm text-indigo-100/80 ring-1 ring-white/10 hover:bg-white/10">
-          <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+        <Link href={allHref} className="flex items-start gap-3 rounded-[20px] bg-lilac-100 p-4 text-base leading-snug text-ink-600 hover:bg-lilac-200">
+          <Lock aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           <span>{list.missions[0]?.lockReason ?? "Missions unlock as you pass units on your path."}</span>
         </Link>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {shown.map((mission) => (
             <li key={mission.id}>
               <Link
                 href={mission.href}
-                className="flex w-full items-start gap-3 rounded-2xl bg-white/10 p-3.5 text-left text-white ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+                className="flex h-full w-full items-center gap-4 rounded-[20px] p-4 text-left bg-white shadow-[inset_0_0_0_2px_#dedbe1,0_3px_#dedbe1] hover:bg-lilac-50"
               >
-                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-2xl">
+                <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lilac-100 text-[26px]">
                   {mission.emoji}
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-bold leading-tight">{mission.title}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-indigo-100/80">
-                    {mission.activeAttemptId ? "In progress — pick it up" : mission.passed ? `Passed · ${"★".repeat(mission.bestStars)}` : mission.goal}
+                  <span className="block text-lg font-extrabold leading-tight">{mission.title}</span>
+                  <span className="mt-1 block text-pretty text-base leading-snug text-quiet">
+                    {mission.activeAttemptId ? "In progress. Pick it up." : mission.passed ? `Passed · ${"★".repeat(mission.bestStars)}` : mission.goal}
                   </span>
                 </span>
               </Link>

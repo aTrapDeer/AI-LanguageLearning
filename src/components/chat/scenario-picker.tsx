@@ -41,19 +41,19 @@ function ScenarioCard({
       disabled={disabled}
       aria-busy={busy}
       className={cn(
-        "group flex w-full items-start gap-3 rounded-2xl p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-wait",
+        "group flex w-full items-center gap-4 rounded-[20px] p-4 text-left disabled:cursor-wait",
         featured
-          ? "bg-gradient-to-br from-amber-300 to-orange-400 text-slate-900 shadow-lg hover:brightness-105 focus-visible:ring-amber-200"
-          : "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15 focus-visible:ring-white/50",
+          ? "bg-field"
+          : "bg-white shadow-[inset_0_0_0_2px_#dedbe1,0_3px_#dedbe1] hover:bg-lilac-50",
         disabled && !busy && "opacity-60"
       )}
     >
-      <span aria-hidden className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl", featured ? "bg-white/40" : "bg-white/10")}>
+      <span aria-hidden className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[26px]", featured ? "bg-white/60" : "bg-lilac-100")}>
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : emoji}
       </span>
       <span className="min-w-0">
-        <span className="block font-bold leading-tight">{title}</span>
-        <span className={cn("mt-0.5 block text-sm leading-snug", featured ? "text-slate-800" : "text-indigo-100/80")}>{description}</span>
+        <span className="block text-lg font-extrabold leading-tight">{title}</span>
+        <span className={cn("mt-1 block text-pretty text-base leading-snug", !featured && "text-quiet")}>{description}</span>
       </span>
     </button>
   );
@@ -67,28 +67,28 @@ export function ScenarioPicker({ languageName, levelLabel, currentUnit, starting
   const languageCode = SUPPORTED_LANGUAGES.find((language) => language.name === languageName)?.code ?? null;
 
   return (
-    <section aria-labelledby="scenario-title" className="flex flex-col gap-5 pb-6">
+    <section aria-labelledby="scenario-title" className="flex flex-col gap-8 pb-8">
       {onBack && (
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-indigo-100 hover:bg-white/10"
+          className="-ml-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl px-1 text-base font-bold text-ink-500 hover:underline"
         >
-          <ArrowLeft aria-hidden className="h-4 w-4" />
+          <ArrowLeft aria-hidden className="h-5 w-5" />
           Back to conversation
         </button>
       )}
 
       <header>
-        <h1 id="scenario-title" className="text-2xl font-extrabold">
+        <h1 id="scenario-title" className="text-balance text-[32px] font-extrabold leading-[1.1] sm:text-[44px]">
           Chat with your {languageName} tutor
         </h1>
-        <p className="mt-1 text-sm text-indigo-100/80">
-          Pitched at <span className="font-semibold text-white">{levelLabel}</span>. Pick how to start.
+        <p className="mt-2 text-[17px] text-quiet">
+          Pitched at <span className="font-bold text-ink-900">{levelLabel}</span>. Pick how to start.
         </p>
       </header>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {currentUnit && (
           <ScenarioCard
             featured
@@ -113,8 +113,8 @@ export function ScenarioPicker({ languageName, levelLabel, currentUnit, starting
       {languageCode && <MissionPickerSection language={languageCode} />}
 
       <div>
-        <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-100/70">Role-plays</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <h2 className="mb-3 text-[26px] font-extrabold leading-tight">Role-plays</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {ROLE_PLAY_SCENARIOS.map((scenario) => (
             <ScenarioCard
               key={scenario.id}

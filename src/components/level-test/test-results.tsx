@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, Clock, XCircle, Zap } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, Compass, Trophy, XCircle, Zap } from "lucide-react";
 import { useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { KnowledgeSummary } from "@/components/learn";
 import { TargetText } from "@/components/lesson/target-text";
 import { getLevelInfo } from "@/lib/levels";
@@ -23,9 +24,9 @@ function percent(correct: number, total: number) {
 function Bar({ correct, total }: { correct: number; total: number }) {
   const value = percent(correct, total);
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
+    <div className="h-3 w-full overflow-hidden rounded-full bg-lilac-100" aria-hidden>
       <div
-        className={cn("h-full rounded-full", value >= 85 ? "bg-emerald-500" : value >= 60 ? "bg-amber-400" : "bg-rose-400")}
+        className={cn("h-full rounded-full", value >= 85 ? "bg-[#1f8a5b]" : value >= 60 ? "bg-ember-400" : "bg-coral-400")}
         style={{ width: `${value}%` }}
       />
     </div>
@@ -36,24 +37,24 @@ function StageCard({ report, language, defaultOpen }: { report: StageReport; lan
   const [open, setOpen] = useState(defaultOpen);
   const weakUnits = report.byUnit.filter((unit) => unit.total > 0 && unit.correct < unit.total);
   return (
-    <section className="rounded-3xl bg-white p-4 text-slate-900 shadow-lg sm:p-5" aria-label={`Level ${report.level} results`}>
+    <section className="rounded-[24px] p-5 shadow-[inset_0_0_0_2px_#dedbe1] sm:p-6" aria-label={`Level ${report.level} results`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <p className="text-base font-semibold text-quiet">
             Level {report.level} · {report.cefr} {report.label}
           </p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums">
-            {report.correct}/{report.total} <span className="text-base font-bold text-slate-500">({percent(report.correct, report.total)}%)</span>
+          <p className="mt-0.5 text-[32px] font-extrabold leading-tight tabular-nums">
+            {report.correct}/{report.total} <span className="text-lg font-bold text-quiet">({percent(report.correct, report.total)}%)</span>
           </p>
-          <p className="text-sm text-slate-600">
+          <p className="text-base text-quiet">
             {report.required} needed to pass
             {report.timedOut ? " · ran out of time" : ""}
           </p>
         </div>
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-extrabold",
-            report.passed ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-base font-bold leading-none",
+            report.passed ? "bg-mint-200 text-mint-800" : "bg-coral-200 text-coral-800"
           )}
         >
           {report.passed ? <CheckCircle2 aria-hidden className="h-4 w-4" /> : <XCircle aria-hidden className="h-4 w-4" />}
@@ -63,11 +64,11 @@ function StageCard({ report, language, defaultOpen }: { report: StageReport; lan
 
       <dl className="mt-4 grid gap-2.5">
         {SKILLS.filter((skill) => report.bySkill[skill.key].total > 0).map((skill) => (
-          <div key={skill.key} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-sm">
-            <dt className="font-semibold text-slate-700">{skill.label}</dt>
+          <div key={skill.key} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-base">
+            <dt className="font-semibold leading-tight">{skill.label}</dt>
             <dd className="contents">
               <Bar correct={report.bySkill[skill.key].correct} total={report.bySkill[skill.key].total} />
-              <span className="text-right font-mono text-xs tabular-nums text-slate-600">
+              <span className="text-right font-bold tabular-nums">
                 {report.bySkill[skill.key].correct}/{report.bySkill[skill.key].total}
               </span>
             </dd>
@@ -79,19 +80,18 @@ function StageCard({ report, language, defaultOpen }: { report: StageReport; lan
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="mt-4 flex h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+        className="mt-5 flex h-12 w-full items-center justify-between rounded-2xl bg-lilac-100 px-4 text-[17px] font-bold hover:bg-lilac-200"
       >
         {weakUnits.length > 0 || report.missed.length > 0 ? `What to study (${report.missed.length} missed)` : "By unit"}
-        <ChevronDown aria-hidden className={cn("h-4 w-4 transition", open && "rotate-180")} />
+        <ChevronDown aria-hidden className={cn("h-5 w-5 transition", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="mt-3 space-y-4">
-          <ul className="grid gap-1.5">
+        <div className="mt-4 space-y-5">
+          <ul className="divide-y divide-line">
             {report.byUnit.map((unit) => (
-              <li key={unit.unitId} className="flex items-center gap-2 text-sm">
-                <span aria-hidden>{unit.emoji}</span>
+              <li key={unit.unitId} className="flex items-center gap-3 py-2.5 text-[17px]">
                 <span className="min-w-0 flex-1 truncate">{unit.title}</span>
-                <span className={cn("font-mono text-xs tabular-nums", unit.correct === unit.total ? "text-emerald-700" : "text-rose-700")}>
+                <span className={cn("font-bold tabular-nums", unit.correct === unit.total ? "text-mint-800" : "text-coral-800")}>
                   {unit.correct}/{unit.total}
                 </span>
               </li>
@@ -100,24 +100,24 @@ function StageCard({ report, language, defaultOpen }: { report: StageReport; lan
           {report.missed.length > 0 && (
             <ul className="grid gap-2" aria-label="Missed questions">
               {report.missed.map((entry, index) => (
-                <li key={index} className="rounded-2xl bg-slate-50 px-3 py-2 text-sm">
-                  <p className="text-slate-600">
+                <li key={index} className="rounded-[18px] bg-lilac-100 px-4 py-3 text-[17px] leading-snug">
+                  <p className="text-ink-600">
                     {entry.format === "listen" ? (
-                      <TargetText text={entry.prompt} language={language} showRomanization={false} className="font-semibold text-slate-800" />
+                      <TargetText text={entry.prompt} language={language} showRomanization={false} className="font-semibold text-ink-900" />
                     ) : (
                       `“${entry.prompt}”`
                     )}
                   </p>
                   <p className="mt-0.5">
-                    <span className="font-semibold text-emerald-800">Answer: </span>
+                    <span className="font-semibold text-mint-800">Answer: </span>
                     {entry.format === "type" || entry.format === "build" || entry.format === "recall" ? (
                       <TargetText text={entry.expected} language={language} showRomanization={false} className="font-bold" />
                     ) : (
                       <span className="font-bold">{entry.expected}</span>
                     )}
                   </p>
-                  {entry.given && <p className="text-xs text-rose-700">You: {entry.given}</p>}
-                  {!entry.given && <p className="text-xs text-slate-500">Skipped</p>}
+                  {entry.given && <p className="mt-0.5 text-base text-coral-800">You: {entry.given}</p>}
+                  {!entry.given && <p className="mt-0.5 text-base text-quiet">Skipped</p>}
                 </li>
               ))}
             </ul>
@@ -134,18 +134,18 @@ export function TestResults({ result, language, pathHref }: { result: TestResult
   const lastStage = result.stages.at(-1);
   const testedOut = result.testedOutLevels;
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 pb-4">
-      <section className="rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl" aria-labelledby="test-result-title">
-        <div aria-hidden className="text-5xl">
-          {moved ? "🏆" : result.endedBy === "expired" ? "⏱️" : "🧭"}
-        </div>
-        <h1 id="test-result-title" className="mt-2 text-2xl font-extrabold">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6 pb-2">
+      <section className="text-center" aria-labelledby="test-result-title">
+        <span aria-hidden className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-field">
+          {moved ? <Trophy strokeWidth={1.8} className="h-12 w-12" /> : result.endedBy === "expired" ? <Clock strokeWidth={1.8} className="h-12 w-12" /> : <Compass strokeWidth={1.8} className="h-12 w-12" />}
+        </span>
+        <h1 id="test-result-title" className="mt-5 text-balance text-[38px] font-extrabold leading-[1.08] sm:text-[46px]">
           {moved ? `You're now Level ${landed.level}` : `You stay at Level ${landed.level}`}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          {landed.cefr} · {landed.label}
+        <p className="mt-1.5 text-[17px] font-semibold text-quiet">
+          {landed.cefr} {landed.label}
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-slate-700">
+        <p className="mt-4 text-pretty text-[17px] leading-snug">
           {moved
             ? `You tested out of ${testedOut.length === 1 ? `Level ${testedOut[0]}` : `Levels ${testedOut[0]}–${testedOut.at(-1)}`}. ${
                 testedOut.length === 1 ? "Its units are" : "Their units are"
@@ -153,35 +153,35 @@ export function TestResults({ result, language, pathHref }: { result: TestResult
             : result.endedBy === "expired"
               ? "The test timed out, so unanswered questions counted as wrong. Your level hasn't changed."
               : lastStage
-                ? `You needed ${lastStage.required} of ${lastStage.total} (${Math.round(result.passMark * 100)}%) to move up. Your level hasn't changed — keep working through Level ${landed.level}.`
+                ? `You needed ${lastStage.required} of ${lastStage.total} (${Math.round(result.passMark * 100)}%) to move up. Your level hasn't changed. Keep working through Level ${landed.level}.`
                 : "Your level hasn't changed."}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-left">
-          <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 px-3 py-2">
-            <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-700">
-              <Zap aria-hidden className="h-3.5 w-3.5" /> XP
+        <div className="mt-6 grid grid-cols-2 gap-3 text-left">
+          <div className="rounded-[18px] bg-ember-50 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-base font-semibold text-ink-600">
+              <Zap aria-hidden className="h-[18px] w-[18px]" /> XP
             </p>
-            <p className="text-xl font-extrabold tabular-nums">+{result.xpAwarded}</p>
+            <p className="text-2xl font-extrabold leading-tight tabular-nums">+{result.xpAwarded}</p>
           </div>
-          <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50 px-3 py-2">
-            <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-indigo-700">
-              <Clock aria-hidden className="h-3.5 w-3.5" /> Next test
+          <div className="rounded-[18px] bg-lilac-100 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-base font-semibold text-ink-600">
+              <Clock aria-hidden className="h-[18px] w-[18px]" /> Next test
             </p>
-            <p className="text-base font-extrabold">{result.nextAvailableAt ? formatTestDate(result.nextAvailableAt) : "Any time"}</p>
+            <p className="text-xl font-extrabold leading-tight">{result.nextAvailableAt ? formatTestDate(result.nextAvailableAt) : "Any time"}</p>
           </div>
         </div>
         <div className="mt-5 flex flex-col gap-3">
           <Link
             href={pathHref}
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 font-bold text-white shadow-md transition hover:from-indigo-500 hover:to-purple-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+            className={brand.cta}
           >
             {moved ? `See Level ${landed.level} on your path` : "Back to your path"}
           </Link>
           <Link
             href="/dashboard"
-            className="inline-flex h-12 items-center justify-center rounded-xl border-2 border-slate-200 px-6 font-bold text-slate-700 transition hover:bg-slate-50"
+            className={brand.ghost}
           >
-            Dashboard
+            Home
           </Link>
         </div>
       </section>
@@ -191,7 +191,7 @@ export function TestResults({ result, language, pathHref }: { result: TestResult
       ))}
 
       {result.knowledge && (result.knowledge.verified.length > 0 || result.knowledge.strengthened.length > 0 || result.knowledge.needsWork.length > 0) && (
-        <section className="rounded-3xl bg-white p-4 text-slate-900 shadow-lg sm:p-5">
+        <section className="rounded-[24px] p-5 shadow-[inset_0_0_0_2px_#dedbe1] sm:p-6">
           <KnowledgeSummary summary={result.knowledge} language={language} />
         </section>
       )}

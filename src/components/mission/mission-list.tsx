@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Lock, PlayCircle } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { LessonShell, StarRating } from "@/components/learn";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
 import { getLanguageConfig, type SupportedLanguageCode } from "@/lib/language-config";
@@ -15,16 +16,16 @@ import { fetchMissionList } from "./mission-api";
 
 function MissionCard({ mission, featured = false }: { mission: MissionSummaryDto; featured?: boolean }) {
   const status = !mission.unlocked ? (
-    <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-100/70">
-      <Lock aria-hidden className="h-3.5 w-3.5" />
+    <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-quiet">
+      <Lock aria-hidden className="h-4 w-4" />
       Locked
     </span>
   ) : mission.activeAttemptId ? (
-    <span className="rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950">In progress</span>
+    <span className="rounded-full bg-ember-200 px-2.5 py-0.5 text-[15px] font-bold">In progress</span>
   ) : mission.passed ? (
-    <StarRating stars={mission.bestStars} size="sm" surface="dark" />
+    <StarRating stars={mission.bestStars} size="sm" />
   ) : (
-    <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold text-white">New</span>
+    <span className="rounded-full bg-lilac-200 px-2.5 py-0.5 text-[15px] font-bold text-ink-700">New</span>
   );
 
   const body = (
@@ -32,33 +33,29 @@ function MissionCard({ mission, featured = false }: { mission: MissionSummaryDto
       <span
         aria-hidden
         className={cn(
-          "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl",
-          featured ? "bg-white/40" : "bg-white/10",
-          !mission.unlocked && "grayscale"
+          "flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[26px]",
+          featured ? "bg-white/60 sm:h-16 sm:w-16 sm:text-[34px]" : "bg-lilac-100",
+          !mission.unlocked && "opacity-60 grayscale"
         )}
       >
         {mission.emoji}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="font-bold leading-tight">{mission.title}</span>
-          {!featured && <span className="shrink-0 whitespace-nowrap">{status}</span>}
-        </span>
-        <span className={cn("mt-0.5 block text-sm leading-snug", featured ? "text-slate-800" : "text-indigo-100/80")}>
-          {mission.unlocked ? mission.goal : mission.lockReason}
-        </span>
+        <span className={cn("block text-balance text-lg font-extrabold leading-tight", featured && "sm:text-2xl")}>{mission.title}</span>
+        <span className={cn("mt-1 block text-pretty text-base leading-snug", !featured && "text-quiet")}>{mission.unlocked ? mission.goal : mission.lockReason}</span>
+        {!featured && <span className="mt-2 flex">{status}</span>}
       </span>
-      {mission.unlocked && <ChevronRight aria-hidden className={cn("h-5 w-5 shrink-0", featured ? "text-slate-700" : "text-white/50")} />}
+      {featured && <ChevronRight aria-hidden className="h-6 w-6 shrink-0" />}
     </>
   );
 
   const classes = cn(
-    "flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4",
+    "flex w-full gap-4 rounded-[20px] p-4 text-left",
     featured
-      ? "bg-gradient-to-br from-amber-300 to-orange-400 text-slate-900 shadow-lg hover:brightness-105 focus-visible:ring-amber-200"
+      ? "items-center bg-field sm:p-6"
       : mission.unlocked
-        ? "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15 focus-visible:ring-white/50"
-        : "bg-white/5 text-white/80 ring-1 ring-white/10"
+        ? "h-full items-start bg-white shadow-[inset_0_0_0_2px_#dedbe1,0_3px_#dedbe1] hover:bg-lilac-50"
+        : "h-full items-start bg-[#f3f0ee]"
   );
 
   return mission.unlocked ? (
@@ -101,15 +98,14 @@ export function MissionList({ language: languageCode }: { language: SupportedLan
 
   return (
     <LessonShell
+      layout="page"
+      language={languageCode}
       exitHref="/dashboard"
       exitLabel="Back to dashboard"
       topBarCenter={
         <div className="min-w-0">
-          <p className="truncate text-base font-bold leading-tight">Missions</p>
-          <p className="truncate text-xs text-indigo-100/80">
-            <span aria-hidden>{language.flag} </span>
-            {language.name}
-          </p>
+          <p className="truncate text-lg font-extrabold leading-tight">Missions</p>
+          <p className="truncate text-[15px] leading-tight text-quiet">{language.name}</p>
         </div>
       }
     >
@@ -119,23 +115,23 @@ export function MissionList({ language: languageCode }: { language: SupportedLan
         </div>
       )}
       {error && (
-        <div role="alert" className="mx-auto mt-10 max-w-sm rounded-2xl bg-white/10 p-5 text-center text-sm ring-1 ring-white/15">
+        <div role="alert" className="m-auto max-w-sm text-center text-lg">
           <p>{error}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-full bg-white px-4 py-2 font-semibold text-indigo-700">
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={cn(brand.cta, "mt-5")}>
             Try again
           </button>
         </div>
       )}
       {list && (
-        <div className="flex flex-col gap-6 pb-8">
+        <div className="flex flex-col gap-9 pb-10">
           <header>
-            <h1 className="text-2xl font-extrabold">Missions</h1>
-            <p className="mt-1 text-sm leading-relaxed text-indigo-100/80">
-              Short role-plays with a goal. Talk your way to the end in {language.name} to pass — each one unlocks with a unit on your path.
+            <h1 className="text-balance text-[32px] font-extrabold leading-[1.1] sm:text-[44px]">Talk your way to the goal</h1>
+            <p className="mt-3 max-w-[52ch] text-pretty text-[17px] leading-snug text-quiet">
+              Short role-plays in {language.name}. Each one unlocks with a unit on your path.
             </p>
             {left !== null && list.available && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
-                <PlayCircle aria-hidden className="h-3.5 w-3.5 text-amber-200" />
+              <p className="mt-3 inline-flex items-center gap-2 text-base font-bold">
+                <PlayCircle aria-hidden className="h-5 w-5 text-ink-500" />
                 {left} of {list.dailyLimit} left today
               </p>
             )}
@@ -145,7 +141,7 @@ export function MissionList({ language: languageCode }: { language: SupportedLan
 
           {next && list.available && (
             <section aria-labelledby="next-mission-title">
-              <h2 id="next-mission-title" className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-100/70">
+              <h2 id="next-mission-title" className="mb-3.5 text-[22px] font-extrabold leading-tight sm:text-[26px]">
                 {next.activeAttemptId ? "Pick up where you left off" : "Up next"}
               </h2>
               <MissionCard mission={next} featured />
@@ -156,10 +152,10 @@ export function MissionList({ language: languageCode }: { language: SupportedLan
             const info = getLevelInfo(level);
             return (
               <section key={level} aria-labelledby={`missions-level-${level}`}>
-                <h2 id={`missions-level-${level}`} className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-100/70">
+                <h2 id={`missions-level-${level}`} className="mb-3.5 text-[22px] font-extrabold leading-tight sm:text-[26px]">
                   Level {level} · {info.cefr} {info.label}
                 </h2>
-                <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {list.missions
                     .filter((mission) => mission.level === level)
                     .map((mission) => (

@@ -18,25 +18,25 @@ export function CheckpointCard({ checkpoint, language }: { checkpoint: PathCheck
 
   const body = (
     <>
-      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", passed ? "bg-amber-300 text-amber-950" : unlocked ? "bg-white text-indigo-700" : "bg-white/10 text-white/60")}>
+      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", passed ? "bg-ember-200 text-ember-900" : unlocked ? "bg-lilac-200 text-ink-500" : "bg-[#e7e1d5] text-ink-600")}>
         <Icon aria-hidden className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-extrabold">{checkpoint.title}</span>
-        <span className={cn("block text-sm", unlocked ? "text-white/80" : "text-white/60")}>{detail}</span>
+        <span className="block text-[17px] font-extrabold leading-tight">{checkpoint.title}</span>
+        <span className={"mt-0.5 block text-[15px] leading-snug text-quiet"}>{detail}</span>
       </span>
-      {unlocked && <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-white/80" />}
+      {unlocked && <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />}
     </>
   );
-  const className = "flex w-72 items-center gap-3 rounded-2xl border p-3 text-left";
+  const className = "flex w-[19rem] items-center gap-3.5 rounded-[20px] p-3.5 text-left";
   return unlocked ? (
     <Link
       href={checkpointHref(language, checkpoint.id)}
-      className={cn(className, "border-white/40 bg-white/15 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/80")}
+      className={cn(className, "bg-white shadow-[inset_0_0_0_2px_#dedbe1,0_3px_#dedbe1] hover:bg-lilac-50")}
     >
       {body}
     </Link>
   ) : (
-    <div className={cn(className, "border-white/15 bg-white/5")}>{body}</div>
+    <div className={cn(className, "bg-[#f4f0e8]")}>{body}</div>
   );
 }

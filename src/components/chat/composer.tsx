@@ -62,7 +62,7 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
           dir="auto"
           placeholder={recording ? "Listening…" : transcribing ? "Transcribing…" : placeholder}
           disabled={recording || transcribing}
-          className="block w-full resize-none rounded-3xl border-0 bg-white px-4 py-3 text-[16px] leading-6 text-slate-900 shadow-md placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-300/60 disabled:bg-white/90"
+          className="block w-full resize-none rounded-[26px] border-2 border-[#c9c6d8] bg-white px-5 py-[11px] text-[17px] leading-[26px] text-ink-900 outline-none placeholder:text-[#757185] focus:border-ink-500 disabled:bg-lilac-50"
         />
       </div>
 
@@ -71,7 +71,7 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
           type="button"
           onClick={recorder.cancel}
           aria-label="Cancel recording"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-lilac-200 text-[#503e9d] hover:bg-[#d9ceff]"
         >
           <X aria-hidden className="h-5 w-5" />
         </button>
@@ -81,7 +81,7 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
         <button
           type="submit"
           aria-label="Send"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-slate-900 shadow-lg transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-ink-500 text-white hover:bg-[#52439f]"
         >
           <ArrowUp aria-hidden className="h-6 w-6" strokeWidth={2.5} />
         </button>
@@ -92,10 +92,10 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
           disabled={sending || transcribing}
           aria-label={recording ? "Stop recording" : "Speak your message"}
           className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg transition focus-visible:outline-none focus-visible:ring-4 disabled:opacity-60",
+            "flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full disabled:opacity-60",
             recording
-              ? "bg-rose-500 text-white ring-4 ring-rose-300/50 motion-safe:animate-pulse focus-visible:ring-rose-200"
-              : "bg-white text-indigo-600 hover:bg-indigo-50 focus-visible:ring-indigo-300"
+              ? "bg-[#c23f1f] text-white motion-safe:animate-pulse"
+              : "bg-ink-500 text-white hover:bg-[#52439f]"
           )}
         >
           {transcribing || sending ? (
@@ -103,7 +103,7 @@ export function Composer({ value, onChange, onSend, sending, placeholder, record
           ) : recording ? (
             <Square aria-hidden className="h-5 w-5 fill-current" />
           ) : (
-            <Mic aria-hidden className="h-5 w-5" />
+            <Mic aria-hidden className="h-6 w-6" />
           )}
         </button>
       )}

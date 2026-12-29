@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
-  DailyGoalRing,
   FeedbackBanner,
   LessonShell,
   ProgressBar,
@@ -9,7 +8,6 @@ import {
   SpeakButton,
   StarRating,
   StreakBadge,
-  XpPill,
 } from "..";
 
 vi.mock("next/link", () => ({
@@ -29,12 +27,9 @@ describe("learn UI primitives", () => {
     expect(html).toContain('aria-label="Lesson progress"');
   });
 
-  it("StreakBadge, XpPill, DailyGoalRing and StarRating describe themselves", () => {
+  it("StreakBadge and StarRating describe themselves", () => {
     expect(renderToStaticMarkup(<StreakBadge streak={4} atRisk />)).toContain("4-day streak, practise today to keep it");
     expect(renderToStaticMarkup(<StreakBadge streak={0} />)).toContain("No streak yet");
-    expect(renderToStaticMarkup(<XpPill xp={120} />)).toContain("120 XP");
-    expect(renderToStaticMarkup(<DailyGoalRing xp={15} goal={30} showLabel />)).toContain("Daily goal: 15 of 30 XP");
-    expect(renderToStaticMarkup(<DailyGoalRing xp={45} goal={30} />)).toContain("Daily goal reached");
     expect(renderToStaticMarkup(<StarRating stars={5} />)).toContain("3 of 3 stars");
   });
 

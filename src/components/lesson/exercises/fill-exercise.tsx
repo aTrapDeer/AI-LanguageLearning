@@ -21,23 +21,23 @@ export function FillExercise({ step, language, showRomanization, revealed, retry
       <PromptHeader>Complete the sentence</PromptHeader>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center">
-        <p lang={targetLang(language)} dir={targetDir(language)} className="text-2xl font-bold leading-relaxed sm:text-3xl">
+        <p lang={targetLang(language)} dir={targetDir(language)} className="text-[26px] font-bold leading-relaxed sm:text-[34px] sm:leading-relaxed">
           {step.before}
           <span
             className={cn(
-              "inline-block min-w-[4.5rem] rounded-xl border-b-4 px-2 align-baseline transition",
-              !slotText && "border-white/50 bg-white/10 text-transparent",
-              slotText && !revealed && "border-sky-300 bg-sky-400/20",
-              revealed?.correct && "border-emerald-300 bg-emerald-400/25",
-              revealed && !revealed.correct && "border-rose-300 bg-rose-400/20"
+              "inline-block min-w-[4.5rem] rounded-xl px-2.5 align-baseline transition-colors",
+              !slotText && "bg-lilac-200 text-transparent",
+              slotText && !revealed && "bg-[#e0d8ff] text-ink-700",
+              revealed?.correct && "bg-mint-200 text-mint-800",
+              revealed && !revealed.correct && "bg-coral-200 text-coral-800"
             )}
           >
             {slotText ?? " "}
           </span>
           {step.after}
         </p>
-        {revealed && showRomanization && step.sentence.romanization && <p className="text-white/80">{step.sentence.romanization}</p>}
-        <p className="text-base text-white/75">“{step.translation}”</p>
+        {revealed && showRomanization && step.sentence.romanization && <p className="text-[17px] text-quiet">{step.sentence.romanization}</p>}
+        <p className="text-[17px] leading-snug text-quiet sm:text-lg">“{step.translation}”</p>
       </div>
 
       <OptionList

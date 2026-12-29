@@ -1,22 +1,23 @@
+import brand from "@/components/brand/brand.module.css";
 import Link from "next/link";
 import { BookOpen, Layers, MoonStar } from "lucide-react";
 
 /** Friendly state when no AI provider is configured (or it is down): point to what still works. */
 export function TutorUnavailable({ language, compact = false }: { language: string; compact?: boolean }) {
   const links = (
-    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+    <div className="mt-5 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
       <Link
         href={`/learn/journey?lang=${language}`}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-indigo-700 shadow hover:bg-indigo-50"
+        className={brand.cta}
       >
-        <BookOpen aria-hidden className="h-4 w-4" />
+        <BookOpen aria-hidden />
         Continue your lessons
       </Link>
       <Link
         href={`/flashcards?lang=${language}`}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 hover:bg-white/20"
+        className={brand.ghost}
       >
-        <Layers aria-hidden className="h-4 w-4" />
+        <Layers aria-hidden />
         Review your words
       </Link>
     </div>
@@ -24,8 +25,8 @@ export function TutorUnavailable({ language, compact = false }: { language: stri
 
   if (compact) {
     return (
-      <div role="status" className="rounded-2xl bg-white/10 p-4 text-sm text-indigo-50 ring-1 ring-white/15">
-        <p className="font-semibold text-white">Your tutor is taking a break.</p>
+      <div role="status" className="rounded-[20px] bg-lilac-100 p-4 text-base">
+        <p className="text-lg font-extrabold">Your tutor is taking a break.</p>
         <p className="mt-1">You can read this conversation, but new messages can&apos;t be answered right now.</p>
         {links}
       </div>
@@ -33,10 +34,10 @@ export function TutorUnavailable({ language, compact = false }: { language: stri
   }
 
   return (
-    <div role="status" className="mx-auto mt-10 max-w-md rounded-3xl bg-white/10 p-6 text-center text-indigo-50 ring-1 ring-white/15">
-      <MoonStar aria-hidden className="mx-auto h-10 w-10 text-amber-200" />
-      <h1 className="mt-3 text-xl font-extrabold text-white">Your tutor is taking a break</h1>
-      <p className="mt-2 text-sm">
+    <div role="status" className="m-auto max-w-lg py-6 text-center">
+      <MoonStar aria-hidden className="mx-auto h-12 w-12 text-ink-500" />
+      <h1 className="mt-4 text-balance text-[32px] font-extrabold leading-[1.1]">Your tutor is taking a break</h1>
+      <p className="mt-3 text-pretty text-[17px] text-quiet">
         Conversation practice isn&apos;t available right now. Your lessons and review deck still work, so keep your streak going there.
       </p>
       <div className="flex justify-center">{links}</div>

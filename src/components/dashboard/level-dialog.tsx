@@ -72,7 +72,7 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
         {target ? (
           <div className="mt-2 grid gap-2">
             {error && (
-              <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+              <p role="alert" className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold text-coral-800">
                 {error}
               </p>
             )}
@@ -96,7 +96,7 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
           </div>
         ) : (
           <>
-          <LevelTestEntry status={testStatus} surface="light" className="mt-1" />
+          <LevelTestEntry status={testStatus} className="mt-1" />
           <ul className="mt-2 grid gap-1.5">
             {LEVELS.map((level) => {
               const isCurrent = level.level === currentLevel;

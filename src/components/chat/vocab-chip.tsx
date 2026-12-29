@@ -24,27 +24,27 @@ export function VocabChip({ item, state, rtl, onSave }: VocabChipProps) {
       aria-label={label}
       title={saved ? "Saved to your review deck" : "Save to your review deck"}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-1 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300",
+        "inline-flex max-w-full items-center min-h-9 gap-1.5 rounded-full px-3 py-1 text-left text-[15px] leading-tight",
         saved
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+          ? "bg-mint-100 text-mint-800"
           : state === "error"
-            ? "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100"
-            : "border-indigo-100 bg-indigo-50 text-indigo-800 hover:bg-indigo-100"
+            ? "bg-coral-200 text-coral-800"
+            : "bg-white shadow-[inset_0_0_0_2px_#dedbe1] hover:bg-lilac-50"
       )}
     >
       {state === "saving" ? (
-        <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin" />
+        <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
       ) : saved ? (
-        <BookmarkCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        <BookmarkCheck aria-hidden className="h-4 w-4 shrink-0" />
       ) : (
-        <BookmarkPlus aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        <BookmarkPlus aria-hidden className="h-4 w-4 shrink-0" />
       )}
       <span className="min-w-0 truncate">
-        <span dir={rtl ? "rtl" : undefined} className="font-semibold">
+        <span dir={rtl ? "rtl" : undefined} className="font-bold">
           {item.word}
         </span>
-        {item.romanization && <span className="text-[11px] opacity-70"> {item.romanization}</span>}
-        <span className="opacity-70"> · {item.translation}</span>
+        {item.romanization && <span className="opacity-75"> {item.romanization}</span>}
+        <span className="opacity-75"> · {item.translation}</span>
       </span>
       {saved && <span className="sr-only">Saved</span>}
     </button>

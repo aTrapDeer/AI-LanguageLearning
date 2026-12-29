@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 /** Speaker colours: the first speaker warm, the second cool, used on avatars and bubbles alike. */
 export const SPEAKER_TONES = [
-  { avatar: "bg-rose-400 text-rose-950", ring: "ring-rose-300", bubble: "border-rose-300/40 bg-rose-400/15", label: "text-rose-200" },
-  { avatar: "bg-sky-400 text-sky-950", ring: "ring-sky-300", bubble: "border-sky-300/40 bg-sky-400/15", label: "text-sky-200" },
+  { avatar: "bg-ember-400 text-ink-900", ring: "ring-ember-200", bubble: "bg-ember-50", label: "text-ember-900" },
+  { avatar: "bg-ink-500 text-white", ring: "ring-lilac-300", bubble: "bg-lilac-200", label: "text-ink-700" },
 ] as const;
 
 /** Latin-letter name for English UI (the reading aid for non-Latin scripts). */
@@ -25,8 +25,8 @@ export function SpeakerAvatar({ speaker, index, speaking = false, size = "md" }:
       className={cn(
         "relative isolate inline-flex shrink-0 items-center justify-center rounded-full font-extrabold",
         SPEAKER_TONES[index].avatar,
-        size === "sm" ? "h-7 w-7 text-xs" : size === "lg" ? "h-14 w-14 text-xl" : "h-10 w-10 text-base",
-        speaking && cn("ring-4 ring-offset-2 ring-offset-transparent", SPEAKER_TONES[index].ring)
+        size === "sm" ? "h-8 w-8 text-sm" : size === "lg" ? "h-[72px] w-[72px] text-[28px]" : "h-10 w-10 text-base",
+        speaking && cn("ring-4", SPEAKER_TONES[index].ring)
       )}
     >
       {/* The pulse sits behind the initial, so the speaker stays readable while it moves. */}
@@ -99,17 +99,17 @@ export function DialogueView({
             <SpeakerAvatar speaker={speaker} index={line.speaker} speaking={active && status === "playing"} size="sm" />
             <div
               className={cn(
-                "relative min-w-0 max-w-[82%] rounded-2xl border px-3 py-2 transition",
+                "relative min-w-0 max-w-[82%] rounded-[20px] px-4 py-2.5",
                 tone.bubble,
-                right ? "rounded-br-md" : "rounded-bl-md",
-                active && "border-white/80 bg-white/20 shadow-lg shadow-black/20",
-                marked && "border-amber-300 bg-amber-300/20 ring-2 ring-amber-300/70"
+                right ? "rounded-br-[5px]" : "rounded-bl-[5px]",
+                active && "shadow-[inset_0_0_0_2px_#18123f]",
+                marked && "bg-mint-200 shadow-[inset_0_0_0_2px_#1f8a5b]"
               )}
             >
-              <div className={cn("flex items-center gap-2 text-xs font-bold", tone.label, right && "flex-row-reverse")}>
+              <div className={cn("flex items-center gap-2 text-[15px] font-bold", tone.label, right && "flex-row-reverse")}>
                 <span>{speakerLabel(speaker)}</span>
-                {active && status !== "idle" && <SpeakingBars active={status === "playing"} className="text-white" />}
-                {!textShown && <span className="font-semibold text-white/50">Line {line.index + 1}</span>}
+                {active && status !== "idle" && <SpeakingBars active={status === "playing"} />}
+                {!textShown && <span className="font-semibold text-quiet">Line {line.index + 1}</span>}
               </div>
               {textShown ? (
                 <button
@@ -126,15 +126,15 @@ export function DialogueView({
                     romanization={line.romanization}
                     showRomanization={showRomanization}
                     align="start"
-                    className="text-lg font-semibold leading-snug text-white"
-                    romanizationClassName="text-white/70"
+                    className="text-lg font-semibold leading-snug"
+                    romanizationClassName="text-ink-600"
                   />
-                  {showTranslation && <span className="mt-1 block text-sm text-white/80">{line.translation}</span>}
+                  {showTranslation && <span className="mt-1 block text-base leading-snug text-ink-600">{line.translation}</span>}
                 </button>
               ) : (
                 <div className="mt-1 flex h-6 items-center gap-1" aria-hidden>
                   {Array.from({ length: Math.min(14, Math.max(4, Math.round(Array.from(line.text).length / 5))) }, (_, bar) => (
-                    <span key={bar} className="w-1.5 rounded-full bg-white/30" style={{ height: `${30 + ((bar * 37 + line.index * 13) % 60)}%` }} />
+                    <span key={bar} className="w-1.5 rounded-full bg-ink-900/25" style={{ height: `${30 + ((bar * 37 + line.index * 13) % 60)}%` }} />
                   ))}
                 </div>
               )}
@@ -143,9 +143,9 @@ export function DialogueView({
               type="button"
               onClick={() => onPlayLine(line.index)}
               aria-label={`Play line ${line.index + 1} (${speakerLabel(speaker)})`}
-              className="mb-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lilac-100 text-[#503e9d] hover:bg-[#d9ceff]"
             >
-              {active && status === "loading" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Volume2 aria-hidden className="h-4 w-4" />}
+              {active && status === "loading" ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <Volume2 aria-hidden className="h-5 w-5" />}
             </button>
           </li>
         );

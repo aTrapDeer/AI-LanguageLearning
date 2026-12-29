@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { StarRating } from "@/components/learn";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { PathUnit } from "@/lib/lesson/api-types";
@@ -15,7 +15,9 @@ export interface UnitNodeProps {
   onSelect: () => void;
 }
 
-/** One stop on the path: emoji medallion, state ring, stars and a "Start"/"Continue" bubble when current. */
+const BADGE = "absolute -bottom-1.5 -right-1.5 flex h-8 items-center justify-center rounded-full border-[3px] border-[#fcfaf5]";
+
+/** One stop on the path: a coin that shows its state, stars, and a "Start"/"Continue" bubble when current. */
 export function UnitNode({ unit, isCurrent, isSelected, offset, onSelect }: UnitNodeProps) {
   const reduceMotion = usePrefersReducedMotion();
   const locked = !unit.unlocked;
@@ -26,7 +28,7 @@ export function UnitNode({ unit, isCurrent, isSelected, offset, onSelect }: Unit
       {isCurrent && (
         <motion.span
           aria-hidden
-          className="mb-2 rounded-xl bg-white px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-indigo-700 shadow-lg"
+          className="relative mb-3 rounded-xl bg-ink-900 px-3.5 py-1.5 text-base font-bold leading-tight text-white after:absolute after:-bottom-1 after:left-1/2 after:h-2.5 after:w-2.5 after:-translate-x-1/2 after:rotate-45 after:rounded-[2px] after:bg-ink-900"
           animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
         >
@@ -39,37 +41,38 @@ export function UnitNode({ unit, isCurrent, isSelected, offset, onSelect }: Unit
         aria-pressed={isSelected}
         aria-label={`${unit.title}: ${status}${unit.completed ? `, ${unit.stars} of 3 stars` : ""}`}
         className={cn(
-          "relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-b-[6px] text-4xl transition",
-          "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/80 motion-safe:active:translate-y-0.5 motion-safe:active:border-b-2",
-          unit.completed && "border-orange-700 bg-gradient-to-br from-amber-300 to-orange-500 shadow-lg shadow-orange-900/30",
-          !unit.completed && !locked && isCurrent && "border-indigo-300 bg-white shadow-xl shadow-indigo-950/40",
-          !unit.completed && !locked && !isCurrent && "border-indigo-900/60 bg-indigo-400/40",
-          locked && "border-black/30 bg-white/10",
-          isSelected && "ring-4 ring-white/90 ring-offset-2 ring-offset-transparent"
+          "relative flex h-[80px] w-[80px] items-center justify-center rounded-full text-[38px]",
+          unit.completed && "bg-ink-500 shadow-[0_5px_#433687]",
+          !unit.completed && !locked && isCurrent && "bg-field shadow-[0_5px_rgb(24_18_63/0.32)]",
+          !unit.completed && !locked && !isCurrent && "bg-lilac-200 shadow-[0_5px_#c8baf5]",
+          locked && "bg-[#f1ede5] shadow-[0_5px_#e2dcd0]",
+          isSelected && "outline outline-[3px] outline-offset-[5px] outline-ink-500"
         )}
       >
-        {isCurrent && !reduceMotion && <span aria-hidden className="absolute inset-0 rounded-full ring-4 ring-white/50 motion-safe:animate-ping" />}
-        <span aria-hidden className={cn(locked && "opacity-40 grayscale")}>
+        <span aria-hidden className={cn("leading-none", locked && "opacity-45 grayscale")}>
           {unit.emoji}
         </span>
-        {locked && (
-          <span aria-hidden className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-slate-700 text-white shadow">
-            <Lock className="h-3.5 w-3.5" />
+        {locked ? (
+          <span aria-hidden className={cn(BADGE, "w-8 bg-[#ddd7ca] text-ink-600")}>
+            <Lock className="h-3.5 w-3.5" strokeWidth={2.6} />
           </span>
-        )}
-        {unit.inProgress !== null && !unit.completed && (
-          <span aria-hidden className="absolute -bottom-1 -right-1 rounded-full bg-sky-400 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+        ) : unit.completed ? (
+          <span aria-hidden className={cn(BADGE, "w-8 bg-mint-200 text-mint-800")}>
+            <Check className="h-4 w-4" strokeWidth={3.4} />
+          </span>
+        ) : unit.inProgress !== null ? (
+          <span aria-hidden className={cn(BADGE, "bg-ink-500 px-2 text-[13px] font-extrabold text-white")}>
             {Math.round(unit.inProgress * 100)}%
           </span>
-        )}
-      </button>
-      <div className="mt-2 flex h-10 flex-col items-center">
-        {unit.completed ? (
-          <StarRating stars={unit.stars} size="sm" surface="dark" />
-        ) : unit.testedOut ? (
-          <span className="rounded-full bg-white/15 px-2 text-[10px] font-extrabold uppercase tracking-wide text-amber-100">Tested out</span>
         ) : null}
-        <span className={cn("max-w-[9rem] truncate text-center text-sm font-semibold", locked ? "text-white/50" : "text-white/90")}>{unit.title}</span>
+      </button>
+      <div className="mt-3.5 flex flex-col items-center gap-1">
+        <span className={cn("max-w-[10.5rem] text-balance text-center text-[17px] font-bold leading-tight", locked && "font-semibold text-quiet")}>{unit.title}</span>
+        {unit.completed ? (
+          <StarRating stars={unit.stars} size="sm" />
+        ) : unit.testedOut ? (
+          <span className="rounded-full bg-ember-100 px-2.5 py-0.5 text-sm font-bold text-ember-800">Tested out</span>
+        ) : null}
       </div>
     </div>
   );

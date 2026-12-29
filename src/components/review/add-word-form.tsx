@@ -2,6 +2,7 @@
 
 import { Loader2, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { getLanguageConfig } from "@/lib/language-config";
 import { addVocabularyWord } from "./api";
 
@@ -12,7 +13,7 @@ export interface AddWordFormProps {
 }
 
 const inputClass =
-  "h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none";
+  "h-12 w-full rounded-2xl border-2 border-[#c9c6d8] bg-white px-4 text-[17px] font-medium text-ink-900 outline-none placeholder:text-[#757185] focus:border-ink-500";
 
 export function AddWordForm({ language, onAdded, autoFocus = false }: AddWordFormProps) {
   const config = getLanguageConfig(language);
@@ -50,9 +51,9 @@ export function AddWordForm({ language, onAdded, autoFocus = false }: AddWordFor
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-2 rounded-2xl bg-slate-50 p-3" aria-label="Add a word">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+    <form onSubmit={submit} className="grid gap-4 rounded-[22px] bg-lilac-100 p-4 sm:p-5" aria-label="Add a word">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-base font-bold">
           {config?.name ?? "Word"}
           <input
             value={word}
@@ -66,7 +67,7 @@ export function AddWordForm({ language, onAdded, autoFocus = false }: AddWordFor
             className={inputClass}
           />
         </label>
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+        <label className="grid gap-1.5 text-base font-bold">
           Meaning (English)
           <input
             value={translation}
@@ -79,7 +80,7 @@ export function AddWordForm({ language, onAdded, autoFocus = false }: AddWordFor
         </label>
       </div>
       {config?.needsRomanization && (
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+        <label className="grid gap-1.5 text-base font-bold">
           {config.romanizationName} (optional)
           <input
             value={romanization}
@@ -91,16 +92,16 @@ export function AddWordForm({ language, onAdded, autoFocus = false }: AddWordFor
         </label>
       )}
       {error && (
-        <p role="alert" className="text-sm text-rose-600">
+        <p role="alert" className="text-base font-semibold text-coral-800">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-bold text-white transition hover:bg-indigo-500 disabled:opacity-70"
+        className={brand.cta}
       >
-        {saving ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Plus aria-hidden className="h-4 w-4" />}
+        {saving ? <Loader2 aria-hidden className="animate-spin" /> : <Plus aria-hidden />}
         Add to my deck
       </button>
     </form>

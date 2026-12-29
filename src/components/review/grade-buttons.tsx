@@ -5,10 +5,10 @@ import { REVIEW_GRADES, type ReviewGrade, type SrsState } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 
 const GRADE_META: Record<ReviewGrade, { label: string; className: string }> = {
-  again: { label: "Again", className: "bg-rose-500 hover:bg-rose-400 focus-visible:ring-rose-300" },
-  hard: { label: "Hard", className: "bg-amber-500 hover:bg-amber-400 focus-visible:ring-amber-200" },
-  good: { label: "Good", className: "bg-emerald-500 hover:bg-emerald-400 focus-visible:ring-emerald-200" },
-  easy: { label: "Easy", className: "bg-sky-500 hover:bg-sky-400 focus-visible:ring-sky-200" },
+  again: { label: "Again", className: "bg-coral-200 shadow-[0_4px_#f4a78f] hover:bg-[#ffd6c9]" },
+  hard: { label: "Hard", className: "bg-ember-100 shadow-[0_4px_#ffc26b] hover:bg-[#ffe1b4]" },
+  good: { label: "Good", className: "bg-mint-200 shadow-[0_4px_#74d2a7] hover:bg-[#b1efcd]" },
+  easy: { label: "Easy", className: "bg-lilac-200 shadow-[0_4px_#c8baf5] hover:bg-[#ddd4ff]" },
 };
 
 export interface GradeButtonsProps {
@@ -23,7 +23,7 @@ export function GradeButtons({ srs, onGrade, disabled = false }: GradeButtonsPro
   const preview = previewIntervals(srs, new Date());
 
   return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label="How well did you remember it?">
+    <div className="grid grid-cols-4 gap-2 sm:gap-3" role="group" aria-label="How well did you remember it?">
       {REVIEW_GRADES.map((grade, index) => {
         const meta = GRADE_META[grade];
         return (
@@ -34,13 +34,13 @@ export function GradeButtons({ srs, onGrade, disabled = false }: GradeButtonsPro
             onClick={() => onGrade(grade)}
             aria-label={`${meta.label}, next review in ${preview[grade].label} (key ${index + 1})`}
             className={cn(
-              "flex min-h-[3.75rem] flex-col items-center justify-center rounded-2xl px-1 py-2 text-white shadow-lg transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 disabled:opacity-60",
+              "flex min-h-[4rem] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-ink-900 disabled:opacity-60",
               meta.className
             )}
           >
-            <span className="text-base font-extrabold leading-tight">{meta.label}</span>
-            <span className="text-xs font-semibold tabular-nums text-white/85">{preview[grade].label}</span>
-            <kbd aria-hidden className="mt-0.5 hidden rounded bg-black/15 px-1 text-[10px] font-bold sm:inline">
+            <span className="text-[17px] font-extrabold leading-tight">{meta.label}</span>
+            <span className="text-sm font-semibold tabular-nums">{preview[grade].label}</span>
+            <kbd aria-hidden className="hidden rounded-md bg-white/70 px-1.5 font-sans text-xs font-bold leading-5 sm:inline">
               {index + 1}
             </kbd>
           </button>

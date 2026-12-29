@@ -65,7 +65,7 @@ export function JourneyRoute() {
   if (status !== "authenticated" || !language || rawLang !== language) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-lilac-300 border-t-ink-500" />
         <span className="sr-only">Loading…</span>
       </div>
     );

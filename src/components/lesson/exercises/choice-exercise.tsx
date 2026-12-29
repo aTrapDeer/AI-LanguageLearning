@@ -28,7 +28,7 @@ export function ChoiceExercise({
         {toEnglish ? "What does this mean?" : "How do you say this?"}
       </PromptHeader>
 
-      <div className={cn("flex flex-1 items-center justify-center gap-3 py-2", pictureUrl && "flex-col gap-4")}>
+      <div className={cn("flex flex-1 items-center justify-center gap-4 py-2", pictureUrl && "flex-col gap-4")}>
         {toEnglish ? (
           <>
             <TargetText
@@ -36,15 +36,15 @@ export function ChoiceExercise({
               language={language}
               romanization={step.prompt.romanization}
               showRomanization={showRomanization}
-              className="text-4xl font-extrabold sm:text-5xl"
-              romanizationClassName="mt-1 text-base text-white/80"
+              className="text-[42px] font-extrabold leading-tight sm:text-[56px]"
+              romanizationClassName="mt-1 text-[17px] text-quiet"
             />
-            <SpeakButton text={step.prompt.text} romanization={step.prompt.romanization} language={language} surface="dark" />
+            <SpeakButton text={step.prompt.text} romanization={step.prompt.romanization} language={language} className="!h-[54px] !w-[54px]" />
           </>
         ) : (
           <>
-            {pictureUrl && <VocabPicture url={pictureUrl} className="h-28 w-28 shadow-lg shadow-indigo-950/30 sm:h-36 sm:w-36" />}
-            <p className="text-center text-3xl font-extrabold sm:text-4xl">“{step.prompt.text}”</p>
+            {pictureUrl && <VocabPicture url={pictureUrl} className="h-32 w-32 sm:h-40 sm:w-40" />}
+            <p className="text-balance text-center text-[32px] font-extrabold leading-tight sm:text-[42px]">“{step.prompt.text}”</p>
           </>
         )}
       </div>

@@ -74,7 +74,7 @@ export function VocabPicture({ url, className }: VocabPictureProps) {
   return (
     <div
       aria-hidden
-      className={cn("relative shrink-0 overflow-hidden rounded-2xl bg-slate-100", !loaded && "motion-safe:animate-pulse", className)}
+      className={cn("relative shrink-0 overflow-hidden rounded-2xl bg-lilac-100", !loaded && "motion-safe:animate-pulse", className)}
     >
       {objectUrl && (
         // A small stored WebP shown from memory: there is nothing for next/image to optimise.

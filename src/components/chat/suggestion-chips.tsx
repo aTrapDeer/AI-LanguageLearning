@@ -14,19 +14,19 @@ export function SuggestionChips({ suggestions, rtl, onPick }: SuggestionChipsPro
   if (suggestions.length === 0) return null;
 
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Suggested replies">
+    <div className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] py-1 sm:-mx-1 sm:px-1 [scrollbar-width:none]" aria-label="Suggested replies">
       {suggestions.map((suggestion) => (
         <button
           key={suggestion.text}
           type="button"
           onClick={() => onPick(suggestion.text)}
           title={suggestion.translation}
-          className="flex max-w-[78%] shrink-0 flex-col items-start rounded-2xl border border-white/20 bg-white/10 px-3 py-1.5 text-left text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:max-w-[45%]"
+          className="flex max-w-[78%] shrink-0 flex-col items-start rounded-2xl bg-white px-4 py-2 text-left shadow-[inset_0_0_0_2px_#dedbe1] hover:bg-lilac-50 sm:max-w-[45%]"
         >
-          <span dir={rtl ? "rtl" : undefined} className="w-full truncate text-sm font-semibold">
+          <span dir={rtl ? "rtl" : undefined} className="w-full truncate text-base font-bold leading-snug">
             {suggestion.text}
           </span>
-          <span className="w-full truncate text-[11px] text-indigo-100/80">
+          <span className="w-full truncate text-sm leading-snug text-quiet">
             {[suggestion.romanization, suggestion.translation].filter(Boolean).join(" · ")}
           </span>
         </button>

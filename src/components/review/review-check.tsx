@@ -72,7 +72,7 @@ export function ReviewCheckFeedback({
       <span className="font-bold">{result.expected}</span>
     );
   return result.correct ? (
-    <FeedbackBanner status="correct" title="Right — checked on its own" onContinue={onContinue} />
+    <FeedbackBanner status="correct" title="Right, all on its own" onContinue={onContinue} />
   ) : (
     <FeedbackBanner
       status="incorrect"

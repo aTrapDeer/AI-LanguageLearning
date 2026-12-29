@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Loader2, Play, Square, Volume2 } from "lucide-react";
+import { ChevronDown, Loader2, Play, Snail, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { BuildExercise } from "@/components/lesson/exercises/build-exercise";
 import { ChoiceExercise } from "@/components/lesson/exercises/choice-exercise";
@@ -101,7 +101,7 @@ function ListenItem({
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PromptHeader>What did you hear?</PromptHeader>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-2">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-2">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -109,22 +109,22 @@ function ListenItem({
             aria-label={heard ? "Play the audio again" : "Tap to listen"}
             aria-busy={status === "loading"}
             className={cn(
-              "inline-flex h-24 w-24 items-center justify-center rounded-3xl bg-sky-400 text-white shadow-lg shadow-sky-900/40 transition hover:bg-sky-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60",
+              "inline-flex h-[108px] w-[108px] items-center justify-center rounded-full bg-ink-500 text-white shadow-[0_5px_#433687] hover:bg-[#52439f]",
               status === "playing" && "motion-safe:animate-pulse"
             )}
           >
-            {status === "loading" ? <Loader2 aria-hidden className="h-10 w-10 animate-spin" /> : <Volume2 aria-hidden className="h-10 w-10" />}
+            {status === "loading" ? <Loader2 aria-hidden className="h-11 w-11 animate-spin" /> : <Volume2 aria-hidden strokeWidth={2.2} className="h-12 w-12" />}
           </button>
           <button
             type="button"
             onClick={() => listen(true)}
             aria-label="Play slowly"
-            className="inline-flex h-14 items-center justify-center rounded-2xl bg-white/15 px-4 text-sm font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+            className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-lilac-200 text-[#503e9d] shadow-[0_3px_#c8baf5] hover:bg-[#d9ceff]"
           >
-            Slower
+            <Snail aria-hidden className="h-6 w-6" />
           </button>
         </div>
-        <p className="text-sm font-semibold text-white/75" role="status">
+        <p className="text-center text-base font-semibold text-quiet" role="status">
           {failed ? "The audio didn't play. Tap to try again, or skip this one." : heard ? "Tap to hear it again" : "Tap to listen"}
         </p>
       </div>
@@ -178,7 +178,7 @@ export function TestStory({
         <button
           type="button"
           onClick={() => (playing ? audio.stop() : audio.playAll(0))}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/15 px-4 font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink-500 px-5 text-base font-bold text-white hover:bg-[#52439f]"
         >
           {playing ? <Square aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
           {playing ? "Stop" : audio.heardAll ? "Play again" : "Play the conversation"}
@@ -188,15 +188,16 @@ export function TestStory({
           onClick={() => audio.setSlow(!audio.slow)}
           aria-pressed={audio.slow}
           className={cn(
-            "inline-flex h-11 items-center justify-center rounded-xl px-4 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-            audio.slow ? "bg-amber-300 text-amber-950" : "bg-white/15 text-white hover:bg-white/25"
+            "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-base font-bold",
+            audio.slow ? "bg-lilac-200 shadow-[inset_0_0_0_2px_#5f50ad]" : "bg-lilac-200 text-[#503e9d] hover:bg-[#d9ceff]"
           )}
         >
+          <Snail aria-hidden className="h-5 w-5" />
           Slow
         </button>
       </div>
-      {audio.mode === "text" && <p className="text-sm text-amber-100">Some lines can&apos;t be played right now; read them instead.</p>}
-      {audio.blocked && <p className="text-sm text-amber-100">Your browser paused the audio. Tap Play to start it.</p>}
+      {audio.mode === "text" && <p className="text-base font-semibold leading-snug">Some lines can&apos;t be played right now; read them instead.</p>}
+      {audio.blocked && <p className="text-base font-semibold leading-snug">Your browser paused the audio. Tap Play to start it.</p>}
       {/* Kept to part of the screen so the question stays in reach on a phone. */}
       <div className="max-h-[38dvh] overflow-y-auto overscroll-contain pr-1">
         <DialogueView
@@ -246,13 +247,13 @@ function StoryQuestionItem({
   return (
     <div className="flex flex-1 flex-col gap-5">
       {story && (
-        <section className="rounded-3xl border border-white/15 bg-white/[0.06] p-3 sm:p-4" aria-label="The conversation">
+        <section className="rounded-[22px] bg-lilac-50 p-4 sm:p-5" aria-label="The conversation">
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 text-left">
             <span className="min-w-0">
-              <span className="block text-xs font-bold uppercase tracking-widest text-amber-200">Listening · {story.title}</span>
-              <span className="block text-sm text-white/80">{story.setting}</span>
+              <span className="block text-lg font-extrabold leading-tight">{story.title}</span>
+              <span className="mt-0.5 block text-pretty text-base leading-snug text-quiet">{story.setting}</span>
             </span>
-            <ChevronDown aria-hidden className={cn("h-5 w-5 shrink-0 transition", open && "rotate-180")} />
+            <ChevronDown aria-hidden className={cn("h-6 w-6 shrink-0 transition", open && "rotate-180")} />
           </button>
           {open && (
             <div className="mt-3">
@@ -264,7 +265,7 @@ function StoryQuestionItem({
       <PromptHeader>
         Question {item.number} of {item.count}
       </PromptHeader>
-      <p className="text-center text-xl font-bold leading-snug sm:text-2xl" lang={target ? language : "en"}>
+      <p className="text-balance text-center text-[27px] font-extrabold leading-[1.15] sm:text-[36px]" lang={target ? language : "en"}>
         {question.prompt}
       </p>
       <OptionList

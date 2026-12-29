@@ -1,8 +1,7 @@
 "use client";
 
-import { Layers, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BrandBackground } from "@/components/learn";
+import brand from "@/components/brand/brand.module.css";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
 import type { KnowledgeStatus } from "@/lib/knowledge/rules";
 import { getLanguageConfig } from "@/lib/language-config";
@@ -110,34 +109,23 @@ export function ReviewExperience({ language, initialTab = "review", initialStatu
 
   const tabClass = (active: boolean) =>
     cn(
-      "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold transition",
-      active ? "bg-white text-indigo-700 shadow" : "text-white/80 hover:bg-white/10 hover:text-white"
+      "-mb-px inline-flex h-12 items-center gap-2 border-b-[3px] px-1 text-lg font-bold",
+      active ? "border-ink-500 text-ink-900" : "border-transparent text-quiet hover:text-ink-900"
     );
 
   return (
-    <div className="relative isolate min-h-[100dvh] pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 md:pt-24 lg:pb-10">
-      <BrandBackground className="-z-10 fixed" />
-      <div className="mx-auto w-full max-w-xl px-4">
-        <div className="mb-4 flex items-center gap-3 text-white">
-          <span aria-hidden className="text-3xl">
-            {config?.flag}
-          </span>
-          <div>
-            <h1 className="text-2xl font-extrabold leading-tight">{languageName} review</h1>
-            <p className="text-sm text-white/70">Spaced repetition: each word returns right before you&apos;d forget it.</p>
-          </div>
-        </div>
+    <div className={brand.page} data-field={language}>
+      <div className={cn(brand.wrap, "min-h-[100dvh] max-w-[860px] pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[5rem] md:pt-[6.5rem] lg:pb-16")}>
+        <h1 className="sr-only">{languageName} review</h1>
 
-        <div role="tablist" aria-label="Review sections" className="mb-4 flex gap-1 rounded-2xl bg-white/10 p-1">
+        <div role="tablist" aria-label="Review sections" className="mb-5 flex gap-6 border-b border-line sm:mb-7">
           <button type="button" role="tab" aria-selected={tab === "review"} onClick={() => setTab("review")} className={tabClass(tab === "review")}>
-            <Layers aria-hidden className="h-4 w-4" />
             Review
             {status && status.dueCount > 0 && (
-              <span className="rounded-full bg-rose-500 px-1.5 text-xs font-extrabold text-white tabular-nums">{status.dueCount}</span>
+              <span className="min-w-6 rounded-full bg-ember-400 px-1.5 text-center text-sm font-bold leading-6 tabular-nums text-ink-900">{status.dueCount}</span>
             )}
           </button>
           <button type="button" role="tab" aria-selected={tab === "words"} onClick={() => setTab("words")} className={tabClass(tab === "words")}>
-            <ListChecks aria-hidden className="h-4 w-4" />
             My words
           </button>
         </div>

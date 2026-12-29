@@ -3,6 +3,7 @@
 import { Check, Dumbbell, Loader2, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { SpeakButton } from "@/components/learn";
 import { workoutHref } from "@/lib/practice/links";
 import { getLanguageConfig } from "@/lib/language-config";
@@ -15,9 +16,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "nu
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl bg-white px-2 py-2 text-center" title={hint}>
-      <p className="text-[11px] font-semibold text-slate-500">{label}</p>
-      <p className="font-extrabold tabular-nums text-slate-900">{value}</p>
+    <div className="rounded-2xl bg-white px-2 py-2.5 text-center" title={hint}>
+      <p className="text-sm font-semibold leading-tight text-quiet">{label}</p>
+      <p className="text-xl font-extrabold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -49,8 +50,8 @@ export function WordDetail({ id, language, onDelete }: { id: string; language: s
     return () => controller.abort();
   }, [id]);
 
-  if (error) return <p className="rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>;
-  if (!detail) return <div className="h-32 rounded-2xl bg-slate-100 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading word" />;
+  if (error) return <p className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold text-coral-800">{error}</p>;
+  if (!detail) return <div className="h-32 rounded-[20px] bg-paper-deep motion-safe:animate-pulse" aria-busy="true" aria-label="Loading word" />;
 
   const { word, recognition, recall, history } = detail;
   const due = word.inDeck ? formatDueIn(word.nextReview, new Date()) : null;
@@ -67,19 +68,19 @@ export function WordDetail({ id, language, onDelete }: { id: string; language: s
   };
 
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
-      <div className="flex items-start gap-2">
+    <div className="rounded-[20px] bg-lilac-100 p-4">
+      <div className="flex items-start gap-3">
         <SpeakButton text={word.word} language={language} romanization={word.romanization} size="sm" />
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="min-w-0 flex-1 text-base leading-snug">
           {word.exampleSentence ? (
             <>
-              <p lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="font-semibold text-slate-900">
+              <p lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="text-[17px] font-bold">
                 {word.exampleSentence}
               </p>
-              {detail.exampleTranslation && <p className="text-slate-600">{detail.exampleTranslation}</p>}
+              {detail.exampleTranslation && <p className="mt-0.5 text-quiet">{detail.exampleTranslation}</p>}
             </>
           ) : (
-            <p className="text-slate-500">No example sentence yet.</p>
+            <p className="text-quiet">No example sentence yet.</p>
           )}
         </div>
       </div>
@@ -89,19 +90,19 @@ export function WordDetail({ id, language, onDelete }: { id: string; language: s
         <Stat label="Recalled" value={score(recall)} hint="Times you produced the word from its meaning" />
         <Stat label="In sentences" value={String(detail.inSentences)} hint="Times you used it correctly inside a sentence" />
       </div>
-      <p className="mt-2 text-sm text-slate-700">{nextStep(detail)}</p>
+      <p className="mt-3 text-pretty text-base leading-snug">{nextStep(detail)}</p>
 
       {history.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-semibold text-slate-500">Latest answers, newest first</p>
-          <ul className="mt-1 flex flex-wrap gap-1">
+          <p className="text-[15px] font-semibold text-quiet">Latest answers, newest first</p>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {history.map((event, index) => (
               <li
                 key={`${event.at}-${index}`}
                 title={`${event.tier === "recall" ? "Recalled" : "Recognised"} ${event.correct ? "correctly" : "wrongly"}, ${dateFormat.format(new Date(event.at))}`}
-                className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold", event.correct ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800")}
+                className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold", event.correct ? "bg-mint-200 text-mint-800" : "bg-coral-200 text-coral-800")}
               >
-                {event.correct ? <Check aria-hidden className="h-3 w-3" /> : <X aria-hidden className="h-3 w-3" />}
+                {event.correct ? <Check aria-hidden strokeWidth={3} className="h-3.5 w-3.5" /> : <X aria-hidden strokeWidth={3} className="h-3.5 w-3.5" />}
                 <span className="sr-only">{event.correct ? "Right" : "Wrong"}</span>
                 {dateFormat.format(new Date(event.at))}
               </li>
@@ -110,29 +111,30 @@ export function WordDetail({ id, language, onDelete }: { id: string; language: s
         </div>
       )}
 
-      <p className="mt-3 text-xs text-slate-500">
+      <p className="mt-3 text-[15px] text-quiet">
         Added {dateFormat.format(new Date(detail.addedAt))}
         {due ? ` · ${due === "now" ? "review due now" : `next review ${due}`}` : word.inDeck ? "" : " · only met in sentences so far"}
       </p>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <Link href={workoutHref(language, [id])} className="inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white transition hover:bg-indigo-500">
-          <Dumbbell aria-hidden className="h-4 w-4" />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <Link href={workoutHref(language, [id])} className={cn(brand.cta, "!min-h-12 !py-2 !text-base")}>
+          <Dumbbell aria-hidden />
           Train this word
         </Link>
         {confirming ? (
           <span className="flex items-center gap-1">
-            <button type="button" onClick={remove} disabled={deleting} className="inline-flex h-10 items-center gap-1 rounded-xl bg-rose-600 px-3 text-sm font-bold text-white hover:bg-rose-500 disabled:opacity-70">
-              {deleting && <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />}
+            <button type="button" onClick={remove} disabled={deleting} data-tone="wrong"
+              className={cn(brand.cta, "!min-h-12 !gap-1.5 !px-4 !py-2 !text-base")}>
+              {deleting && <Loader2 aria-hidden className="animate-spin" />}
               Remove
             </button>
-            <button type="button" onClick={() => setConfirming(false)} className="h-10 rounded-xl px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            <button type="button" onClick={() => setConfirming(false)} className="h-12 rounded-xl px-3 text-base font-bold hover:bg-white">
               Keep
             </button>
           </span>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-rose-50 hover:text-rose-700">
-            <Trash2 aria-hidden className="h-4 w-4" />
+          <button type="button" onClick={() => setConfirming(true)} className="inline-flex h-12 items-center gap-1.5 rounded-xl px-3 text-base font-bold text-quiet hover:bg-coral-200 hover:text-coral-800">
+            <Trash2 aria-hidden className="h-[18px] w-[18px]" />
             Remove
           </button>
         )}

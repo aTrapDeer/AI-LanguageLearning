@@ -6,7 +6,7 @@ export function LearnerBubble({ text, pending = false }: { text: string; pending
     <div
       dir="auto"
       className={cn(
-        "ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-indigo-500 px-4 py-2.5 text-[16px] leading-relaxed text-white shadow-md sm:max-w-[75%]",
+        "ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-[22px] rounded-br-[5px] bg-ink-500 px-[18px] py-3 text-[18px] font-semibold leading-relaxed text-white sm:max-w-[75%]",
         pending && "opacity-70"
       )}
     >

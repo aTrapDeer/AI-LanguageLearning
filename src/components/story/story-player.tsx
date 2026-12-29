@@ -2,6 +2,7 @@
 
 import { AlertCircle, Eye, Headphones, Loader2, Play, RotateCcw, Snail, Square } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { FeedbackBanner, LessonShell } from "@/components/learn";
 import { OptionButton, type OptionState } from "@/components/lesson/option-button";
 import { TargetText } from "@/components/lesson/target-text";
@@ -72,29 +73,29 @@ export function StoryPlayer({ language, unitId }: { language: string; unitId: st
   }
 
   return (
-    <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">Listening</span>}>
+    <LessonShell language={language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="block truncate text-lg font-extrabold">Listening</span>}>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" role="status" aria-live="polite">
         {load.state === "error" ? (
           <>
-            <AlertCircle aria-hidden className="h-10 w-10 text-amber-300" />
-            <p className="max-w-sm text-lg font-semibold">{load.message}</p>
-            <div className="flex gap-3">
+            <AlertCircle aria-hidden className="h-12 w-12 text-ink-500" />
+            <p className="max-w-sm text-balance text-2xl font-extrabold leading-tight">{load.message}</p>
+            <div className="flex flex-wrap justify-center gap-3">
               {load.retry && (
-                <button type="button" onClick={() => setAttempt((value) => value + 1)} className="h-12 rounded-xl bg-white px-6 font-bold text-indigo-700">
+                <button type="button" onClick={() => setAttempt((value) => value + 1)} className={brand.cta}>
                   Try again
                 </button>
               )}
-              <a href={pathHref} className="inline-flex h-12 items-center rounded-xl border-2 border-white/30 px-6 font-bold text-white">
+              <a href={pathHref} className={brand.ghost}>
                 Your path
               </a>
             </div>
           </>
         ) : (
           <>
-            <Headphones aria-hidden className="h-12 w-12 text-white/90 motion-safe:animate-pulse" />
-            <p className="text-lg font-semibold">{load.state === "preparing" ? "Writing your story…" : "Opening your story…"}</p>
-            {load.state === "preparing" && <p className="max-w-xs text-sm text-white/70">A new conversation for this unit is being written and voiced. This only happens once.</p>}
-            <Loader2 aria-hidden className="h-6 w-6 animate-spin text-white/70" />
+            <Headphones aria-hidden className="h-14 w-14 text-ink-500 motion-safe:animate-pulse" />
+            <p className="text-[28px] font-extrabold leading-tight">{load.state === "preparing" ? "Writing your story…" : "Opening your story…"}</p>
+            {load.state === "preparing" && <p className="max-w-sm text-pretty text-[17px] leading-snug text-quiet">A new conversation for this unit is being written and voiced. This only happens once.</p>}
+            <Loader2 aria-hidden className="h-7 w-7 animate-spin text-ink-500" />
           </>
         )}
       </div>
@@ -112,8 +113,8 @@ function ListenControls({ audio, compact = false }: { audio: StoryAudio; compact
         type="button"
         onClick={() => (playing && audio.sequence ? audio.stop() : audio.playAll(0))}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 px-4 font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-          compact ? "h-10 text-sm" : "h-12"
+          "inline-flex items-center justify-center gap-2 rounded-full bg-ink-500 px-5 text-base font-bold text-white hover:bg-[#52439f]",
+          compact ? "h-11" : "h-12"
         )}
       >
         {playing && audio.sequence ? <Square aria-hidden className="h-4 w-4" /> : audio.heardAll ? <RotateCcw aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
@@ -124,12 +125,12 @@ function ListenControls({ audio, compact = false }: { audio: StoryAudio; compact
         onClick={() => audio.setSlow(!audio.slow)}
         aria-pressed={audio.slow}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-xl px-4 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-          compact ? "h-10 text-sm" : "h-12",
-          audio.slow ? "bg-amber-300 text-amber-950" : "bg-white/15 text-white hover:bg-white/25"
+          "inline-flex items-center justify-center gap-2 rounded-full px-5 text-base font-bold",
+          compact ? "h-11" : "h-12",
+          audio.slow ? "bg-lilac-200 shadow-[inset_0_0_0_2px_#5f50ad]" : "bg-lilac-200 text-[#503e9d] hover:bg-[#d9ceff]"
         )}
       >
-        <Snail aria-hidden className="h-4 w-4" />
+        <Snail aria-hidden className="h-5 w-5" />
         Slow
       </button>
     </div>
@@ -140,14 +141,14 @@ function ListenControls({ audio, compact = false }: { audio: StoryAudio; compact
 function SpeakerStage({ story, audio }: { story: StartStoryResponse; audio: StoryAudio }) {
   const speaking = audio.activeIndex !== null ? story.lines[audio.activeIndex]?.speaker ?? null : null;
   return (
-    <div className="flex items-center justify-center gap-6" aria-live="polite">
+    <div className="flex items-center justify-center gap-10 rounded-[22px] bg-lilac-50 py-5" aria-live="polite">
       {story.speakers.map((speaker, index) => {
         const active = speaking === index;
         return (
-          <div key={index} className={cn("flex flex-col items-center gap-1 transition", speaking !== null && !active && "opacity-50")}>
+          <div key={index} className={cn("flex flex-col items-center gap-1.5 transition", speaking !== null && !active && "opacity-50")}>
             <SpeakerAvatar speaker={speaker} index={index as 0 | 1} speaking={active && audio.status === "playing"} size="lg" />
-            <span className={cn("text-sm font-bold", SPEAKER_TONES[index].label)}>{speakerLabel(speaker)}</span>
-            <span className="h-4 text-xs text-white/80">
+            <span className={cn("text-[17px] font-bold leading-tight", SPEAKER_TONES[index].label)}>{speakerLabel(speaker)}</span>
+            <span className="h-4 text-ink-500">
               {active ? (
                 audio.status === "loading" ? (
                   "…"
@@ -240,7 +241,7 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
     }
   };
 
-  const unitLabel = `${story.unit.emoji} ${story.unit.title}`;
+  const unitLabel = story.unit.title;
   const dialogue = (highlight?: ReadonlySet<number>) => (
     <DialogueView
       language={language}
@@ -259,20 +260,20 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
   );
 
   const audioNotice = textOnly ? (
-    <p role="status" className="rounded-2xl bg-amber-300/20 px-4 py-2 text-sm font-semibold text-amber-100">
+    <p role="status" className="rounded-2xl bg-ember-50 px-4 py-2.5 text-base font-semibold leading-snug">
       Audio isn&apos;t available right now, so read the conversation instead.
     </p>
   ) : audio.blocked ? (
-    <p role="status" className="rounded-2xl bg-amber-300/20 px-4 py-2 text-sm font-semibold text-amber-100">
+    <p role="status" className="rounded-2xl bg-ember-50 px-4 py-2.5 text-base font-semibold leading-snug">
       Your browser paused the audio. Tap Play all to start it.
     </p>
   ) : audio.mode === "device" ? (
-    <p className="text-center text-xs text-white/60">Using your device&apos;s voice for some lines.</p>
+    <p className="text-center text-[15px] text-quiet">Using your device&apos;s voice for some lines.</p>
   ) : null;
 
   if (phase === "done" && result) {
     return (
-      <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">{unitLabel}</span>}>
+      <LessonShell language={language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="block truncate text-lg font-extrabold">{unitLabel}</span>}>
         <StoryComplete story={story} result={result} pathHref={pathHref} onReplay={onRestart} transcript={dialogue()} />
       </LessonShell>
     );
@@ -281,48 +282,49 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
   if (phase === "intro") {
     return (
       <LessonShell
+        language={language}
         exitHref={pathHref}
         exitLabel="Back to your path"
-        topBarCenter={<span className="font-bold">{unitLabel}</span>}
+        topBarCenter={<span className="block truncate text-lg font-extrabold">{unitLabel}</span>}
         footer={
-          <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+          <div className="px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
             <button
               type="button"
               onClick={() => {
                 audio.playAll(0);
                 setPhase("listen");
               }}
-              className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 text-lg font-extrabold text-orange-950 shadow-lg transition hover:from-amber-200 hover:to-orange-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
+              className={cn(brand.cta, "w-full")}
             >
-              <Play aria-hidden className="h-6 w-6" />
+              <Play aria-hidden />
               Play the conversation
             </button>
           </div>
         }
       >
-        <div className="flex flex-1 flex-col justify-center gap-6 py-4 text-center">
+        <div className="flex flex-1 flex-col justify-center gap-7 py-2 text-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-200">Listening · {story.lines.length} lines</p>
-            <h1 className="mt-2 font-display text-3xl font-extrabold">{story.title}</h1>
-            <p className="mx-auto mt-3 max-w-md text-lg text-white/85">{story.setting}</p>
+            <p className="text-[17px] font-semibold text-quiet">A story in {story.lines.length} lines</p>
+            <h1 className="mt-2 text-balance text-[34px] font-extrabold leading-[1.08] sm:text-[44px]">{story.title}</h1>
+            <p className="mx-auto mt-3 max-w-md text-pretty text-lg leading-snug text-ink-600 sm:text-xl">{story.setting}</p>
           </div>
-          <div className="flex justify-center gap-8">
+          <div className="flex justify-center gap-10 rounded-[24px] bg-field px-4 py-7">
             {story.speakers.map((speaker, index) => (
               <div key={index} className="flex flex-col items-center gap-2">
                 <SpeakerAvatar speaker={speaker} index={index as 0 | 1} size="lg" />
                 <div className="leading-tight">
-                  <p className={cn("font-bold", SPEAKER_TONES[index].label)}>{speakerLabel(speaker)}</p>
-                  {speaker.romanization && <TargetText text={speaker.name} language={language} showRomanization={false} className="text-sm text-white/70" />}
+                  <p className="text-lg font-bold">{speakerLabel(speaker)}</p>
+                  {speaker.romanization && <TargetText text={speaker.name} language={language} showRomanization={false} className="text-base" />}
                 </div>
               </div>
             ))}
           </div>
-          <div className="mx-auto max-w-sm rounded-2xl bg-white/10 px-4 py-3 text-sm text-white/85">
+          <div className="mx-auto max-w-md text-pretty text-[17px] leading-snug">
             <p>{policy.hint}</p>
-            <p className="mt-1 text-white/60">Then answer {questions.length} questions.</p>
+            <p className="mt-1 text-quiet">Then answer {questions.length} questions.</p>
           </div>
           {story.best && (
-            <p className="text-sm text-white/70">
+            <p className="text-base font-bold text-ink-700">
               Your best: {story.best.correct}/{story.best.total}
             </p>
           )}
@@ -335,11 +337,12 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
     const ready = audio.heardAll || textOnly;
     return (
       <LessonShell
+        language={language}
         exitHref={pathHref}
         exitLabel="Back to your path"
-        topBarCenter={<span className="font-bold">{unitLabel}</span>}
+        topBarCenter={<span className="block truncate text-lg font-extrabold">{unitLabel}</span>}
         footer={
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-4 pt-2 sm:px-6">
+          <div className="flex flex-col gap-4 border-t border-line px-[18px] pb-5 pt-4 sm:px-8 sm:pb-8">
             <ListenControls audio={audio} />
             <button
               type="button"
@@ -347,30 +350,27 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
                 audio.stop();
                 setPhase("questions");
               }}
-              className={cn(
-                "h-12 w-full rounded-2xl text-base font-extrabold transition focus-visible:outline-none focus-visible:ring-4",
-                ready ? "bg-white text-indigo-700 shadow-lg focus-visible:ring-white/60" : "border-2 border-white/25 text-white/80 focus-visible:ring-white/40"
-              )}
+              className={cn(ready ? brand.cta : brand.ghost, "w-full")}
             >
               {ready ? "Answer the questions" : "Skip to the questions"}
             </button>
           </div>
         }
       >
-        <div className="flex flex-col gap-4 pb-2">
+        <div className="flex flex-col gap-5 pb-2">
           <SpeakerStage story={story} audio={audio} />
           {audioNotice}
           {policy.transcript === "revealable" && !revealed && !textOnly && (
             <button
               type="button"
               onClick={reveal}
-              className="mx-auto inline-flex h-10 items-center gap-2 rounded-full border border-white/30 px-4 text-sm font-semibold text-white/90 hover:bg-white/10"
+              className="mx-auto inline-flex h-11 items-center gap-2 rounded-full bg-lilac-100 px-5 text-base font-bold hover:bg-lilac-200"
             >
-              <Eye aria-hidden className="h-4 w-4" />
+              <Eye aria-hidden className="h-5 w-5" />
               Show transcript
             </button>
           )}
-          {policy.transcript === "after_questions" && !textOnly && <p className="text-center text-sm text-white/70">The transcript appears after the questions. Replay any line as often as you like.</p>}
+          {policy.transcript === "after_questions" && !textOnly && <p className="text-center text-pretty text-base leading-snug text-quiet">The transcript appears after the questions. Replay any line as often as you like.</p>}
           {dialogue()}
         </div>
       </LessonShell>
@@ -389,6 +389,7 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
 
   return (
     <LessonShell
+      language={language}
       exitHref={pathHref}
       exitLabel="Back to your path"
       progress={answeredCount / Math.max(1, questions.length)}
@@ -405,30 +406,30 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
             }}
             message={
               <div className="space-y-2">
-                {question?.promptTranslation && <p className="italic">“{question.promptTranslation}”</p>}
+                {question?.promptTranslation && <p>“{question.promptTranslation}”</p>}
                 <p className="font-semibold">{evidenceLines.length > 1 ? "The answer is in these lines:" : "The answer is in this line:"}</p>
                 <div className="max-h-[40dvh] space-y-2 overflow-y-auto">
                 {evidenceLines.map((line) => (
-                  <div key={line.index} className="flex items-start gap-2 rounded-xl bg-white/70 p-2 text-slate-900">
+                  <div key={line.index} className="flex items-start gap-2 rounded-2xl bg-white/70 p-3 text-ink-900">
                     <button
                       type="button"
                       onClick={() => audio.playLine(line.index)}
                       aria-label={`Play line ${line.index + 1}`}
-                      className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white"
                     >
                       {audio.activeIndex === line.index && audio.status === "loading" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Play aria-hidden className="h-4 w-4" />}
                     </button>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-500">
+                      <p className="text-[15px] font-semibold text-ink-600">
                         {speakerLabel(story.speakers[line.speaker])} · line {line.index + 1}
                       </p>
-                      <TargetText text={line.text} language={language} romanization={line.romanization} align="start" className="font-semibold text-slate-900" romanizationClassName="text-slate-600" />
-                      <p className="text-sm text-slate-700">{line.translation}</p>
+                      <TargetText text={line.text} language={language} romanization={line.romanization} align="start" className="text-lg font-bold leading-snug" romanizationClassName="text-ink-600" />
+                      <p className="text-base leading-snug">{line.translation}</p>
                     </div>
                   </div>
                 ))}
                 </div>
-                {error && <p className="font-semibold text-rose-700">{error}</p>}
+                {error && <p className="font-semibold text-coral-800">{error}</p>}
               </div>
             }
           />
@@ -436,23 +437,23 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
       }
     >
       {question && (
-        <div className="flex flex-col gap-4 pb-2">
+        <div className="flex flex-col gap-5 pb-2">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-200">
+            <p className="text-[17px] font-semibold text-quiet">
               Question {questionIndex + 1} of {questions.length}
             </p>
             <button
               type="button"
               onClick={() => setLinesOpen(!linesOpen)}
               aria-expanded={linesOpen}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-lilac-100 px-4 text-base font-bold hover:bg-lilac-200"
             >
-              <Headphones aria-hidden className="h-4 w-4" />
+              <Headphones aria-hidden className="h-5 w-5" />
               {linesOpen ? "Hide the conversation" : "Listen again"}
             </button>
           </div>
-          <h2 className="text-2xl font-extrabold leading-snug">
-            {question.language === "target" ? <TargetText text={question.prompt} language={language} align="start" className="text-2xl font-extrabold" /> : question.prompt}
+          <h2 className="text-balance text-[27px] font-extrabold leading-[1.15] sm:text-[36px]">
+            {question.language === "target" ? <TargetText text={question.prompt} language={language} align="start" className="text-[27px] font-extrabold leading-[1.15] sm:text-[36px]" /> : question.prompt}
           </h2>
           <div className="flex flex-col gap-3" role="group" aria-label="Answers">
             {question.options.map((option, index) => (
@@ -460,7 +461,7 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
                 {question.language === "target" ? (
                   <span className="flex flex-col">
                     <TargetText text={option.text} language={language} align="start" showRomanization={false} />
-                    {answer && option.translation && <span className="text-sm font-normal text-white/70">{option.translation}</span>}
+                    {answer && option.translation && <span className="text-base font-medium opacity-80">{option.translation}</span>}
                   </span>
                 ) : (
                   option.text
@@ -468,17 +469,17 @@ function StorySession({ story, pathHref, onRestart }: { story: StartStoryRespons
               </OptionButton>
             ))}
           </div>
-          {submitting && <Loader2 aria-label="Checking" className="mx-auto h-5 w-5 animate-spin text-white/70" />}
+          {submitting && <Loader2 aria-label="Checking" className="mx-auto h-6 w-6 animate-spin text-ink-500" />}
           {/* Below the answers, so the question stays at the top of a phone screen. */}
           {linesOpen && (
-            <div className="flex flex-col gap-3 rounded-2xl bg-black/15 p-3">
+            <div className="flex flex-col gap-3 rounded-[22px] bg-lilac-50 p-4">
               <ListenControls audio={audio} compact />
               {audioNotice}
               {dialogue(answer ? evidence : undefined)}
             </div>
           )}
           {error && !answer && (
-            <p role="alert" className="rounded-xl bg-rose-500/20 px-3 py-2 text-sm font-semibold text-rose-100">
+            <p role="alert" className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
               {error}
             </p>
           )}

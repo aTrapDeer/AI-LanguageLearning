@@ -22,10 +22,10 @@ function ListenButton({ audio, tone = "light" }: { audio: BubbleAudio; tone?: "l
       aria-label={audio.playing ? "Stop audio" : "Listen"}
       aria-pressed={audio.playing}
       className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2",
+        "inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-bold",
         tone === "amber"
-          ? "bg-amber-100 text-amber-900 hover:bg-amber-200 focus-visible:ring-amber-300"
-          : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 focus-visible:ring-indigo-300"
+          ? "text-ember-900 hover:bg-white/70"
+          : "text-[#503e9d] hover:bg-white/60"
       )}
     >
       {audio.loading ? (
@@ -33,7 +33,7 @@ function ListenButton({ audio, tone = "light" }: { audio: BubbleAudio; tone?: "l
       ) : audio.playing ? (
         <Square aria-hidden className="h-3.5 w-3.5 fill-current" />
       ) : (
-        <Volume2 aria-hidden className="h-4 w-4" />
+        <Volume2 aria-hidden className="h-[18px] w-[18px]" />
       )}
       {audio.playing ? "Stop" : "Listen"}
     </button>
@@ -57,32 +57,32 @@ export function CharacterBubble({
   const hasHidden = Boolean(message.translation || message.romanization);
 
   return (
-    <div className="flex w-full max-w-[92%] flex-col gap-1 sm:max-w-[80%]">
-      {speaker && <p className="px-1 text-xs font-semibold text-indigo-100/80">{speaker}</p>}
-      <div className="rounded-2xl rounded-tl-md bg-white px-4 py-3 text-slate-900 shadow-md">
+    <div className="flex w-full max-w-[92%] flex-col gap-1.5 sm:max-w-[80%]">
+      {speaker && <p className="px-1 text-[15px] font-semibold text-quiet">{speaker}</p>}
+      <div className="rounded-[22px] rounded-bl-[5px] bg-lilac-200 px-[18px] pb-2.5 pt-3.5">
         <p
           lang={language.speechLocale}
           dir={language.rtl ? "rtl" : "ltr"}
-          className={cn("whitespace-pre-wrap break-words text-[17px] leading-relaxed", language.rtl && "text-right text-[19px]")}
+          className={cn("whitespace-pre-wrap break-words text-[18px] font-semibold leading-relaxed", language.rtl && "text-right text-[21px]")}
         >
           {message.text}
         </p>
-        {revealed && message.romanization && <p className="mt-1 text-sm italic leading-snug text-slate-500">{message.romanization}</p>}
+        {revealed && message.romanization && <p className="mt-1 text-base leading-snug text-ink-600">{message.romanization}</p>}
         {revealed && message.translation && (
-          <p dir="ltr" className="mt-2 border-t border-slate-100 pt-2 text-sm leading-snug text-slate-600">
+          <p dir="ltr" className="mt-2.5 border-t border-lilac-400 pt-2.5 text-base leading-snug text-ink-600">
             {message.translation}
           </p>
         )}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="-ml-2.5 mt-1 flex flex-wrap items-center gap-1">
           <ListenButton audio={audio} />
           {hasHidden && (
             <button
               type="button"
               onClick={() => setRevealed((value) => !value)}
               aria-expanded={revealed}
-              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-bold text-[#503e9d] hover:bg-white/60"
             >
-              {revealed ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />}
+              {revealed ? <EyeOff aria-hidden className="h-[18px] w-[18px]" /> : <Eye aria-hidden className="h-[18px] w-[18px]" />}
               {revealed ? "Hide" : message.romanization ? "Reading & meaning" : "Translate"}
             </button>
           )}
@@ -105,33 +105,33 @@ export function HintBubble({
   audio: BubbleAudio | null;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[92%] rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950 shadow-sm sm:max-w-[80%]">
-      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-700">
-        <Lightbulb aria-hidden className="h-3.5 w-3.5" />
-        Hint · {goalLabel}
+    <div className="mx-auto w-full max-w-[92%] rounded-[20px] bg-ember-50 px-[18px] py-4 sm:max-w-[80%]">
+      <p className="flex items-center gap-1.5 text-base font-extrabold leading-snug">
+        <Lightbulb aria-hidden className="h-5 w-5 shrink-0 text-ember-600" />
+        Hint: {goalLabel}
       </p>
       {message.text ? (
         <>
-          <p className="mt-1.5 text-sm text-amber-900">You could say:</p>
+          <p className="mt-2 text-base text-ink-600">You could say:</p>
           <p
             lang={language.speechLocale}
             dir={language.rtl ? "rtl" : "ltr"}
-            className={cn("mt-0.5 text-[17px] font-semibold leading-snug", language.rtl && "text-right text-[19px]")}
+            className={cn("mt-0.5 text-[21px] font-bold leading-snug", language.rtl && "text-right text-[24px]")}
           >
             {message.text}
           </p>
-          {message.romanization && <p className="mt-0.5 text-sm italic text-amber-800/80">{message.romanization}</p>}
-          {message.translation && <p className="mt-1 text-sm text-amber-900/80">“{message.translation}”</p>}
+          {message.romanization && <p className="mt-0.5 text-base text-ink-600">{message.romanization}</p>}
+          {message.translation && <p className="mt-1 text-base text-ink-600">“{message.translation}”</p>}
           {audio && (
-            <div className="mt-2">
+            <div className="-ml-2.5 mt-1">
               <ListenButton audio={audio} tone="amber" />
             </div>
           )}
         </>
       ) : (
-        <p className="mt-1.5 text-sm">Try to: {goalLabel.toLocaleLowerCase()}. Keep it short and simple.</p>
+        <p className="mt-2 text-base">Try to: {goalLabel.toLocaleLowerCase()}. Keep it short and simple.</p>
       )}
-      <p className="mt-2 text-xs text-amber-800/80">Say it in your own words if you can — a hinted goal counts a little less.</p>
+      <p className="mt-2 text-[15px] leading-snug text-ink-600">Say it in your own words if you can: a hinted goal counts a little less.</p>
     </div>
   );
 }
@@ -151,16 +151,16 @@ export function LearnerTurn({
     <div className="flex flex-col items-end gap-1.5">
       <LearnerBubble text={message.text} />
       {!message.understood && (
-        <p className="ml-auto inline-flex max-w-[88%] items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800">
-          <HelpCircle aria-hidden className="h-3.5 w-3.5 shrink-0" />
-          Not understood — try it in {language.name}
+        <p className="ml-auto inline-flex max-w-[88%] items-center gap-1.5 rounded-2xl bg-coral-200 px-3.5 py-1.5 text-[15px] font-bold leading-snug text-coral-800">
+          <HelpCircle aria-hidden className="h-4 w-4 shrink-0" />
+          Not understood. Try it in {language.name}
         </p>
       )}
       {message.credited.length > 0 && (
         <ul className="ml-auto flex max-w-[88%] flex-wrap justify-end gap-1.5" aria-label="Goals reached with this line">
           {message.credited.map((id) => (
-            <li key={id} className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-1 text-xs font-bold text-emerald-950 shadow-sm">
-              <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+            <li key={id} className="inline-flex items-center gap-1.5 rounded-2xl bg-mint-200 px-3.5 py-1.5 text-[15px] font-bold leading-snug text-mint-800">
+              <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={3} />
               {labels.get(id) ?? id}
             </li>
           ))}

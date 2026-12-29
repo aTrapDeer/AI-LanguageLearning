@@ -1,9 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlertCircle, Loader2, Mic, PhoneOff } from "lucide-react";
+import { AlertCircle, AudioLines, Loader2, Mic, PhoneOff } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { TutorUnavailable } from "@/components/chat/tutor-unavailable";
 import { LessonShell, SessionSummary } from "@/components/learn";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
@@ -92,9 +93,10 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
     const result = voice.result;
     const minutes = Math.max(0, Math.round(result.seconds / 60));
     return (
-      <LessonShell exitHref="/dashboard" exitLabel="Back to dashboard" topBarCenter={<p className="font-bold">{language.flag} Voice practice</p>}>
+      <LessonShell language={languageCode} exitHref="/dashboard" exitLabel="Back to dashboard" topBarCenter={<p className="text-lg font-extrabold">Voice practice</p>}>
         <div className="my-auto py-4">
           <SessionSummary
+            scene="talk"
             title={result.seconds >= 20 ? "Great conversation!" : "Call ended"}
             subtitle={`${formatDuration(result.seconds)} of ${language.name} speaking practice`}
             xpGained={result.xpGained}
@@ -108,16 +110,16 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
             primaryAction={{ label: "Talk again", onClick: voice.reset }}
             secondaryAction={{ label: "Continue your lessons", href: `/learn/journey?lang=${languageCode}` }}
           >
-            <div className="space-y-2 text-sm text-slate-600">
+            <div className="space-y-2 text-[17px] leading-snug text-quiet">
               {result.capReached && <p>You&apos;ve earned today&apos;s voice XP. Extra practice still counts for your skills!</p>}
-              {voice.error && <p className="text-rose-600">{voice.error}</p>}
+              {voice.error && <p className="font-semibold text-coral-800">{voice.error}</p>}
               <p>
                 Want to polish what you said?{" "}
-                <Link href={`/learn/${languageCode}`} className="font-semibold text-indigo-600 underline-offset-2 hover:underline">
+                <Link href={`/learn/${languageCode}`} className="font-bold text-ink-500 underline-offset-4 hover:underline">
                   Chat with your tutor
                 </Link>{" "}
                 or{" "}
-                <Link href={`/flashcards?lang=${languageCode}`} className="font-semibold text-indigo-600 underline-offset-2 hover:underline">
+                <Link href={`/flashcards?lang=${languageCode}`} className="font-bold text-ink-500 underline-offset-4 hover:underline">
                   review your words
                 </Link>
                 .
@@ -131,16 +133,15 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
 
   const topBarCenter = (
     <div className="min-w-0">
-      <p className="truncate text-base font-bold leading-tight">
-        <span aria-hidden>{language.flag} </span>
+      <p className="truncate text-lg font-extrabold leading-tight">
         {copy.title}
       </p>
-      <p className="truncate text-xs text-indigo-100/80">{live ? `Live · ${formatDuration(elapsed)}` : info?.levelLabel ?? language.name}</p>
+      <p className="truncate text-[15px] leading-tight text-quiet">{live ? `Live · ${formatDuration(elapsed)}` : info?.levelLabel ?? language.name}</p>
     </div>
   );
 
   const footer = !unavailable ? (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-4 pt-2 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
       <DevicePicker
         inputs={inputs}
         value={deviceId}
@@ -154,9 +155,10 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
           type="button"
           onClick={() => void voice.end()}
           disabled={voice.status === "ending"}
-          className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 text-lg font-bold text-white shadow-lg transition hover:bg-rose-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-200 disabled:opacity-70"
+          data-tone="wrong"
+          className={cn(brand.cta, "w-full")}
         >
-          {voice.status === "ending" ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <PhoneOff aria-hidden className="h-5 w-5" />}
+          {voice.status === "ending" ? <Loader2 aria-hidden className="animate-spin" /> : <PhoneOff aria-hidden />}
           {voice.status === "ending" ? "Saving…" : "End conversation"}
         </button>
       ) : (
@@ -164,9 +166,9 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
           type="button"
           onClick={start}
           disabled={voice.status === "connecting" || !info}
-          className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200 disabled:opacity-70"
+          className={cn(brand.cta, "w-full")}
         >
-          {voice.status === "connecting" ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <Mic aria-hidden className="h-5 w-5" />}
+          {voice.status === "connecting" ? <Loader2 aria-hidden className="animate-spin" /> : <Mic aria-hidden />}
           {voice.status === "connecting" ? "Connecting…" : "Start talking"}
         </button>
       )}
@@ -174,24 +176,23 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
   ) : undefined;
 
   return (
-    <LessonShell exitHref={`/learn/conversation?lang=${languageCode}`} exitLabel="Back to voice modes" topBarCenter={topBarCenter} footer={footer}>
+    <LessonShell layout="page" language={languageCode} exitHref={`/learn/conversation?lang=${languageCode}`} exitLabel="Back to voice modes" topBarCenter={topBarCenter} footer={footer}>
       {unavailable ? (
         <TutorUnavailable language={languageCode} />
       ) : (
         <div className="flex flex-1 flex-col gap-5">
-          <div className="flex flex-col items-center gap-3 pt-2 text-center">
+          <div className={cn("flex flex-col items-center gap-5 pt-2 text-center", !live && voice.lines.length === 0 && "my-auto")}>
             <motion.div
               aria-hidden
               className={cn(
-                "flex h-28 w-28 items-center justify-center rounded-full text-5xl shadow-2xl",
-                live ? "bg-gradient-to-br from-emerald-300 to-teal-500" : "bg-white/10 ring-1 ring-white/20"
+                "flex items-center justify-center rounded-full bg-field", live ? "h-28 w-28" : "h-40 w-40"
               )}
               animate={live && voice.tutorSpeaking && !reduceMotion ? { scale: [1, 1.08, 1] } : { scale: 1 }}
               transition={{ duration: 1.2, repeat: live && voice.tutorSpeaking && !reduceMotion ? Infinity : 0 }}
             >
-              {language.flag}
+              {live && voice.tutorSpeaking ? <AudioLines strokeWidth={2} className="h-14 w-14" /> : <Mic strokeWidth={2} className={live ? "h-12 w-12" : "h-16 w-16"} />}
             </motion.div>
-            <p role="status" aria-live="polite" className="text-sm font-semibold text-indigo-50">
+            <p role="status" aria-live="polite" className="text-balance text-[28px] font-extrabold leading-tight">
               {voice.status === "connecting"
                 ? "Connecting to your tutor…"
                 : live
@@ -201,11 +202,11 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
                   : "Ready when you are"}
             </p>
             {!live && voice.status !== "connecting" && (
-              <div className="max-w-md space-y-1 text-sm text-indigo-100/80">
+              <div className="max-w-md space-y-2 text-pretty text-[17px] leading-snug text-quiet">
                 <p>{copy.blurb}</p>
                 {unit && (
                   <p>
-                    You&apos;ll practise <span className="font-semibold text-white">{unit.emoji} {unit.title}</span>.
+                    You&apos;ll practise <span className="font-bold text-ink-900">{unit.title}</span>.
                   </p>
                 )}
                 <p>Use headphones for the best experience.</p>
@@ -214,8 +215,8 @@ export function VoiceSession({ language: languageCode, mode, unitId }: { languag
           </div>
 
           {(voice.error || infoError) && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
-              <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-rose-200" />
+            <div role="alert" className="flex items-start gap-2.5 rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
+              <AlertCircle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
               <span>{voice.error ?? infoError}</span>
             </div>
           )}

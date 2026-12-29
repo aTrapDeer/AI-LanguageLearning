@@ -13,7 +13,7 @@ const config: Config = {
   			display: ['var(--font-figtree)', ...defaultTheme.fontFamily.sans]
   		},
   		colors: {
-  			// Brand night: the deep indigo/violet the lesson screens are set in.
+  			// Night ink for text, violet (500) for the one thing to do next.
   			ink: {
   				'50': '#f4f2fb',
   				'100': '#e9e5f8',
@@ -44,6 +44,32 @@ const config: Config = {
   				DEFAULT: '#f7f5f0',
   				deep: '#efebe2'
   			},
+  			// Same values as brand.module.css: tappable surfaces, hairlines, quiet text, right and wrong.
+  			lilac: {
+  				'50': '#f8f6fe',
+  				'100': '#f1eeff',
+  				'200': '#e9e3ff',
+  				'300': '#d6cef3',
+  				'400': '#c8baf5'
+  			},
+  			line: '#dedbe1',
+  			quiet: '#625e74',
+  			mint: {
+  				'100': '#e0f9ed',
+  				'200': '#c3f6d9',
+  				'400': '#74d2a7',
+  				'700': '#126443',
+  				'800': '#0c5435'
+  			},
+  			coral: {
+  				'100': '#fff0eb',
+  				'200': '#ffe3da',
+  				'400': '#f4a78f',
+  				'700': '#9b351f',
+  				'800': '#8e2d1a'
+  			},
+  			// The colour of the language being learned; set by data-field on a brand.page element.
+  			field: 'var(--field)',
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
@@ -91,11 +117,9 @@ const config: Config = {
   			third: 'moveInCircle 40s linear infinite',
   			fourth: 'moveHorizontal 40s ease infinite',
   			fifth: 'moveInCircle 20s ease infinite',
-  			float: 'float 18s ease-in-out infinite',
   			'soft-ping': 'softPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite',
   			rise: 'rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both',
-  			wave: 'wave 1.1s ease-in-out infinite',
-  			'float-slow': 'float 26s ease-in-out infinite reverse'
+  			wave: 'wave 1.1s ease-in-out infinite'
   		},
   		keyframes: {
   			rise: {
@@ -109,14 +133,6 @@ const config: Config = {
   			wave: {
   				'0%, 100%': { transform: 'scaleY(0.35)' },
   				'50%': { transform: 'scaleY(1)' }
-  			},
-  			float: {
-  				'0%, 100%': {
-  					transform: 'translate3d(0, 0, 0) scale(1)'
-  				},
-  				'50%': {
-  					transform: 'translate3d(4%, -6%, 0) scale(1.08)'
-  				}
   			},
   			moveHorizontal: {
   				'0%': {

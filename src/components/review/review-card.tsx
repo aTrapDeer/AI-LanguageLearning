@@ -42,7 +42,7 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
   };
 
   const romanization = card.romanization ? (
-    <p className="mt-1 text-base font-medium text-slate-500" aria-label={`${config?.romanizationName ?? "Reading"}: ${card.romanization}`}>
+    <p className="mt-1 text-[17px] text-quiet" aria-label={`${config?.romanizationName ?? "Reading"}: ${card.romanization}`}>
       {card.romanization}
     </p>
   ) : null;
@@ -60,11 +60,11 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
       dragElastic={0.7}
       onDragEnd={handleDragEnd}
       whileDrag={{ rotate: 0 }}
-      className="relative w-full touch-pan-y select-none rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl shadow-indigo-950/40 sm:p-8"
+      className="relative w-full touch-pan-y select-none rounded-[26px] bg-white p-6 text-center sm:rounded-[30px] sm:p-9"
     >
-      <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide">
-        <span className="text-indigo-500">{recognize ? "What does this mean?" : `Say it in ${languageName}`}</span>
-        {isNew && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-700">New word</span>}
+      <div className="flex min-h-8 items-center justify-between gap-2 text-base font-bold">
+        <span className="text-left leading-tight">{recognize ? "What does this mean?" : `Say it in ${languageName}`}</span>
+        {isNew && <span className="shrink-0 rounded-full bg-lilac-200 px-3 py-1 text-sm text-ink-500">New word</span>}
       </div>
 
       <button
@@ -72,17 +72,17 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
         onClick={revealed ? undefined : onReveal}
         disabled={revealed}
         aria-label={revealed ? undefined : "Show answer"}
-        className="mt-6 flex w-full flex-col items-center gap-3 rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-default"
+        className="mt-6 flex w-full flex-col items-center gap-3 rounded-2xl disabled:cursor-default sm:mt-9"
       >
         {recognize ? (
-          <TargetText text={card.word} language={language} className="text-4xl font-extrabold leading-tight sm:text-5xl" />
+          <TargetText text={card.word} language={language} className="text-[42px] font-extrabold leading-tight sm:text-[60px]" />
         ) : (
-          <span className="break-words text-3xl font-extrabold leading-tight sm:text-4xl">{card.translation}</span>
+          <span className="text-balance break-words text-[34px] font-extrabold leading-tight sm:text-[46px]">{card.translation}</span>
         )}
       </button>
       {recognize && (
-        <div className="mt-3 flex justify-center">
-          <SpeakButton text={card.word} romanization={card.romanization} language={language} surface="light" />
+        <div className="mt-4 flex justify-center">
+          <SpeakButton text={card.word} romanization={card.romanization} language={language} />
         </div>
       )}
 
@@ -95,39 +95,39 @@ export function ReviewCard({ card, language, revealed, onReveal, onSwipe }: Revi
             transition={{ duration: reduceMotion ? 0 : 0.25 }}
             className="overflow-hidden"
           >
-            <div className="mx-auto my-5 h-px w-16 bg-slate-200" />
+            <div className="my-6 border-t-2 border-dashed border-line" />
             {card.imageUrl && (
-              <div className="mb-4 flex justify-center">
-                <VocabPicture url={card.imageUrl} className="h-24 w-24 sm:h-28 sm:w-28" />
+              <div className="mb-5 flex justify-center">
+                <VocabPicture url={card.imageUrl} className="h-28 w-28 sm:h-32 sm:w-32" />
               </div>
             )}
             {recognize ? (
               <>
                 {romanization}
-                <p className="mt-2 break-words text-2xl font-bold text-slate-800">{card.translation}</p>
+                <p className="mt-1 break-words text-[26px] font-extrabold leading-tight sm:text-3xl">{card.translation}</p>
               </>
             ) : (
               <div className="flex flex-col items-center">
                 <div className="flex items-center gap-3">
-                  <TargetText text={card.word} language={language} className="text-3xl font-extrabold sm:text-4xl" />
-                  <SpeakButton text={card.word} romanization={card.romanization} language={language} surface="light" />
+                  <TargetText text={card.word} language={language} className="text-[34px] font-extrabold leading-tight sm:text-[46px]" />
+                  <SpeakButton text={card.word} romanization={card.romanization} language={language} />
                 </div>
                 {romanization}
               </div>
             )}
 
             {card.exampleSentence && (
-              <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-left">
+              <div className="mt-6 rounded-[20px] bg-lilac-100 p-4 text-left">
                 <div className="flex items-start gap-2">
-                  <TargetText text={card.exampleSentence} language={language} className="flex-1 text-base font-medium text-slate-800" />
-                  <SpeakButton text={card.exampleSentence} language={language} surface="light" size="sm" />
+                  <TargetText text={card.exampleSentence} language={language} className="flex-1 text-lg font-bold leading-snug" />
+                  <SpeakButton text={card.exampleSentence} language={language} size="sm" />
                 </div>
-                {card.exampleTranslation && <p className="mt-1 text-sm text-slate-500">{card.exampleTranslation}</p>}
+                {card.exampleTranslation && <p className="mt-1 text-[15px] leading-snug text-quiet">{card.exampleTranslation}</p>}
               </div>
             )}
           </motion.div>
         ) : (
-          <motion.p key="hint" exit={{ opacity: 0 }} className="mt-6 text-sm text-slate-400">
+          <motion.p key="hint" exit={{ opacity: 0 }} className="mt-8 text-balance text-base text-quiet">
             Say the answer in your head, then reveal it.
           </motion.p>
         )}
