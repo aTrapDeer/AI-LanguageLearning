@@ -2,19 +2,21 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { getAccountSetupStatus } from "@/lib/database";
+import { readStarterChoice, starterSetupPath } from "@/lib/starter-lesson";
 
 function resolveCallbackPath(callbackUrl: string | undefined) {
   if (!callbackUrl) {
     return "/dashboard";
   }
 
-  if (callbackUrl.startsWith("/")) {
+  // "//host" and "/\\host" look like paths but leave the site.
+  if (/^\/(?![/\\])/.test(callbackUrl)) {
     return callbackUrl;
   }
 
   try {
     const url = new URL(callbackUrl);
-    return `${url.pathname}${url.search}${url.hash}`;
+    return url.pathname.startsWith("//") ? "/dashboard" : `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return "/dashboard";
   }
@@ -46,7 +48,9 @@ export default async function PostLoginPage({
   const isAccountSetupComplete = await getAccountSetupStatus(session.user.id);
 
   if (!isAccountSetupComplete) {
-    redirect("/account-setup");
+    // The language and words picked on the landing page come along.
+    const choice = readStarterChoice(targetPath);
+    redirect(choice ? starterSetupPath(choice) : "/account-setup");
   }
 
   redirect(targetPath);

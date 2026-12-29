@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 350" width="540" height="350" aria-hidden="true">
+<ellipse cx="270" cy="303" rx="262" ry="41" fill="#5f50ad"/>
+<ellipse cx="270" cy="299" rx="262" ry="40" fill="#8772df"/>
+<ellipse cx="270" cy="299" rx="238" ry="32" stroke="#d7caff" stroke-width="5" fill="none"/>
+<ellipse cx="270" cy="299" rx="211" ry="24" fill="#5f50ad"/>
+<path fill="#ac4324" d="M137 265h25v31h-25Z"/>
+<path fill="#f98212" d="M137 273h14v16h-14Z"/>
+<path fill="#d75920" d="M64 295q0-11 86-11t86 11v7q-4 13-86 13t-86-13Z"/>
+<ellipse fill="#ff9e27" cx="150" cy="295" rx="86" ry="12"/>
+<path fill="#f98212" d="M79 295q54-6 57-24h27q3 18 58 24-74 13-142 0Z"/>
+<g transform="translate(0 4)">
+<g transform="rotate(20 150 140)">
+<rect fill="#453583" x="144" y="1" width="12" height="276" rx="6"/>
+<path fill="none" stroke="#d75920" stroke-width="19" d="M150 14a126 126 0 1 0 52 241"/>
+<path fill="none" stroke="#ff9021" stroke-width="12" d="M150 11a129 129 0 1 0 52 247"/>
+<rect fill="#d75920" x="134" y="4" width="32" height="19" rx="6"/>
+<rect fill="#d75920" x="134" y="256" width="32" height="19" rx="6"/>
+</g>
+<g transform="translate(150 140)">
+<circle r="112" fill="#5f50ad"/>
+<circle cx="-9" cy="-7" r="101" fill="#8772df"/>
+<path fill="#9c88ef" d="M-111 7a111 111 0 0 1 145-113Q-80-95-88 48Z"/>
+<path fill="#17866d" d="M-32-32q10-5 25 0l6 9 29 3 15 24 19-4q-2 13-21 25l-2 18-19 27-5 15-17 4-5-20-13-18 2-22-7-8-30 2-15-18 4-17Z"/>
+<path fill="#68cca0" d="M-32-32q10-5 25 0l6 9 29 3 15 24 19-4-33 22-6 18L3 61l-7 14-3-6-13-18 2-22-7-8-30 2-15-18 4-17Z"/>
+<path fill="#4ec594" d="M-40-36h-12l2-12h10l2-7 16-6 7-8 12 3 10-13 13 4 21-23Q83-81 102-43l-12 9-2 18-17 5-7 21-10-3-9-24-16-6-9-14-12 1 7 10-10-1-7-15-11 1 4 8-5 1-10-12-12 1Z"/>
+<path fill="#68cca0" d="M-40-36h-12l2-12h10l2-7 16-6 7-8 12 3 10-13 13 4 21-23q21 9 29 20L41-60 23-61 6-48-26-50ZM-22-75l15-21 20-7 5 8-21 6-8 18ZM-44-59l-3-15 11 9-1 6Z"/>
+<path fill="#68cca0" d="M-100-46q13-33 50-52l12 10-5 20-16 4-7 17-18 15-9 19-10-8Zm-10 35 16 12 3 17 16 11 8 17-6 17q-26-24-37-74Z"/>
+<path fill="#4ec594" d="M49 49q-1 20-14 24l-1-13Z"/>
+<path fill="none" stroke="#dbf6e8" stroke-width="7" stroke-linecap="round" d="M-84-52q11-19 33-32m13-7 6-2"/>
+</g>
+</g>
+<g fill="none" stroke-linecap="round">
+<path stroke="#453583" stroke-width="15" d="M384 151v130"/>
+<path stroke="#453583" stroke-width="20" d="m383 157-77 151m79-151 86 151"/>
+<path stroke="#8772df" stroke-width="20" d="m383 157-70 137m72-137 78 137"/>
+<path stroke="#bcaaff" stroke-width="6" d="m378 159-70 134m74-132 76 134"/>
+</g>
+<rect x="371" y="101" width="26" height="64" fill="#453583"/>
+<g transform="translate(396 115) rotate(-25) scale(.9 1)">
+<rect x="-148" y="-12" width="52" height="24" rx="4" fill="#453583"/>
+<rect x="-149" y="-18" width="16" height="36" rx="5" fill="#8772df"/>
+<path fill="#d75920" d="M-114-22 126-45v90l-240-23Z"/>
+<path fill="#ffb32e" d="M-114-20 126-42v68l-240-13Z"/>
+<path fill="#ffda58" d="M-114-19 126-41V-6l-240 4Z"/>
+<path fill="#fff5cd" d="M-98-17 105-35v12l-203 13Z"/>
+<path fill="#f98212" d="M-114-22h12v44h-12Zm68-7h17v58h-17ZM86-42h15v84H86Z"/>
+<rect x="109" y="-49" width="28" height="98" rx="6" fill="#5f50ad"/>
+<ellipse cx="136" rx="19" ry="49" fill="#453583"/>
+<ellipse cx="137" rx="12" ry="38" fill="#9ee0f0"/>
+<path fill="#fff8e7" d="M126-18q5-22 12-19l9 20-21 24Z"/>
+</g>
+<circle cx="384" cy="168" r="31" fill="#d75920"/>
+<circle cx="380" cy="164" r="29" fill="#f98212"/>
+<g transform="translate(380 164) rotate(12)" fill="#fff8e7">
+<ellipse rx="8" ry="22"/><ellipse rx="22" ry="8"/>
+<ellipse rx="8" ry="22" transform="rotate(45)"/><ellipse rx="8" ry="22" transform="rotate(-45)"/>
+<circle r="9" fill="#ffb250"/>
+</g>
+<g transform="translate(237 265) rotate(-11)">
+<path fill="#f98212" d="M0-65 18-20 62-20 27 10 38 54 0 32-38 54-27 10-62-20-18-20Z"/>
+<path fill="#ffda58" d="M0 0 38 54 0 32ZM0 0-38 54-27 10Z"/>
+<path fill="#fff8e7" d="M0 0-18-20 0-65ZM0 0-27 10-62-20Z"/>
+<path fill="#ff9e27" d="M0 0 62-20 27 10ZM0 0V-65L18-20ZM0 0-62-20H-18Z"/>
+</g>
+</svg>

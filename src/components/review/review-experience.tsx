@@ -115,7 +115,7 @@ export function ReviewExperience({ language, initialTab = "review", initialStatu
     );
 
   return (
-    <div className="relative isolate min-h-[100dvh] pb-10 pt-20 md:pt-24">
+    <div className="relative isolate min-h-[100dvh] pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 md:pt-24 lg:pb-10">
       <BrandBackground className="-z-10 fixed" />
       <div className="mx-auto w-full max-w-xl px-4">
         <div className="mb-4 flex items-center gap-3 text-white">

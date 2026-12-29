@@ -45,6 +45,9 @@ const providers: NextAuthOptions["providers"] = [
   }),
 ];
 
+/** The sign-in pages only offer Google where it is set up. */
+export const googleSignInEnabled = Boolean(googleClientId && googleClientSecret);
+
 if (googleClientId && googleClientSecret) {
   providers.unshift(
     GoogleProvider({

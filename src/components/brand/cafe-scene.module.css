@@ -1,0 +1,17 @@
+.coffee { transform-origin: 183px 184px; transform: scale(0.54, 0.42); transition: transform 0.4s ease; }
+.cafe[data-fill="1"] .coffee { transform: scale(0.7, 0.61); }
+.cafe[data-fill="2"] .coffee { transform: scale(0.86, 0.79); }
+.pot { transform: rotate(-36deg); transition: transform 0.42s ease; }
+.steam { opacity: 0; transform: translateY(24px); transition: opacity 0.36s, transform 0.44s; }
+.pour { transform-origin: 203px 175px; transition: opacity 0.14s; }
+.cafe[data-pouring] .pour { animation: flow 0.41s ease; }
+.cafe.served .coffee, .cafe[data-fill="3"] .coffee { transform: none; }
+.cafe.served .steam, .cafe[data-fill="3"] .steam { opacity: 1; transform: none; }
+.cafe.served .pot, .cafe[data-fill="3"] .pot { transform: translate(113px, -50px) rotate(0); }
+.cafe.served .pour, .cafe[data-fill="3"] .pour { opacity: 0; }
+
+@keyframes flow { 50% { transform: scale(1.22, 1.03); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cafe * { animation: none !important; transition: none !important; }
+}

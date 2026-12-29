@@ -158,3 +158,9 @@ export function resolveLanguageCode(value: unknown): SupportedLanguageCode | nul
 
   return LEGACY_ALIASES[trimmed.toLowerCase()] ?? null;
 }
+
+/** The name to use in running text: "Brazilian Portuguese" rather than "Portuguese (Brazilian)". */
+export function plainLanguageName(name: string): string {
+  const match = /^(.*?)\s*\((.*)\)$/.exec(name);
+  return match ? `${match[2]} ${match[1]}` : name;
+}

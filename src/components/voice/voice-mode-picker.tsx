@@ -35,7 +35,7 @@ export function VoiceModePicker({ language, unitId }: { language: LanguageConfig
     <LessonShell exitHref="/dashboard" exitLabel="Back to dashboard" topBarCenter={<p className="truncate font-bold">{language.flag} Speak {language.name}</p>}>
       <div className="flex flex-col gap-5 pb-6">
         <header>
-          <h1 className="text-2xl font-extrabold tracking-tight">Have a real conversation</h1>
+          <h1 className="text-2xl font-extrabold">Have a real conversation</h1>
           <p className="mt-1 text-sm text-indigo-100/80">
             Talk out loud with your tutor. It knows your level, your current unit and the words you&apos;re learning.
           </p>

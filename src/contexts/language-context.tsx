@@ -126,10 +126,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
         if (progressResponse.status === 404 || progressResponse.status === 406) {
           // No progress found for this language - redirect to account setup
-
-          // Keep legacy storage flags as a fallback while using an explicit add-language route.
-          localStorage.setItem('setupLanguage', language.code);
-          localStorage.setItem('setupRedirect', getCurrentLocation());
           router.push(buildAccountSetupUrl(language.code));
           return;
         }
