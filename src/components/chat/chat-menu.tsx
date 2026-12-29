@@ -37,7 +37,7 @@ export function ChatMenu({ language, onNewConversation, toggles }: ChatMenuProps
   }, [open]);
 
   const itemClass =
-    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none";
+    "flex w-full items-center min-h-11 gap-3 rounded-xl px-3 py-2 text-left text-base font-semibold hover:bg-lilac-100";
 
   return (
     <div ref={rootRef} className="relative">
@@ -47,13 +47,13 @@ export function ChatMenu({ language, onNewConversation, toggles }: ChatMenuProps
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Chat options"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-ink-900/10"
       >
-        <MoreVertical aria-hidden className="h-5 w-5" />
+        <MoreVertical aria-hidden className="h-6 w-6" />
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-50 w-64 rounded-2xl bg-white p-1.5 shadow-2xl ring-1 ring-slate-200">
+        <div role="menu" className="absolute right-0 top-12 z-50 w-72 rounded-[20px] bg-white p-2 shadow-[0_12px_36px_rgb(24_18_63/0.18)] ring-1 ring-line">
           {onNewConversation && (
             <button
               type="button"
@@ -64,7 +64,7 @@ export function ChatMenu({ language, onNewConversation, toggles }: ChatMenuProps
                 onNewConversation();
               }}
             >
-              <MessageSquarePlus aria-hidden className="h-4 w-4 text-indigo-600" />
+              <MessageSquarePlus aria-hidden className="h-5 w-5 text-ink-500" />
               New conversation
             </button>
           )}
@@ -78,18 +78,18 @@ export function ChatMenu({ language, onNewConversation, toggles }: ChatMenuProps
                 aria-checked={toggle.checked}
                 checked={toggle.checked}
                 onChange={(event) => toggle.onChange(event.target.checked)}
-                className="h-4 w-4 accent-indigo-600"
+                className="h-5 w-5 accent-ink-500"
               />
             </label>
           ))}
 
-          <div className="my-1 h-px bg-slate-100" />
+          <div className="my-1 h-px bg-line" />
           <Link role="menuitem" href={`/learn/conversation?lang=${language}`} className={itemClass}>
-            <Mic aria-hidden className="h-4 w-4 text-emerald-600" />
+            <Mic aria-hidden className="h-5 w-5 text-ink-500" />
             Voice conversation
           </Link>
           <Link role="menuitem" href={`/learn/journey?lang=${language}`} className={itemClass}>
-            <BookOpen aria-hidden className="h-4 w-4 text-amber-600" />
+            <BookOpen aria-hidden className="h-5 w-5 text-ink-500" />
             Lesson path
           </Link>
         </div>

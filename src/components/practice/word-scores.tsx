@@ -9,20 +9,20 @@ export function WordScores({ words, language }: { words: PracticeWordScore[]; la
   if (words.length === 0) return null;
   return (
     <section aria-labelledby="word-scores">
-      <h3 id="word-scores" className="text-sm font-bold text-slate-700">
+      <h3 id="word-scores" className="text-xl font-extrabold">
         Word by word
       </h3>
-      <ul className="mt-1 divide-y divide-slate-100">
+      <ul className="mt-1.5 divide-y divide-line">
         {words.map((word) => (
-          <li key={word.id} className="flex items-center gap-3 py-2">
+          <li key={word.id} className="flex items-center gap-3 py-2.5">
             <div className="min-w-0 flex-1">
               <p className="truncate">
-                <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="font-bold text-slate-900">
+                <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="text-lg font-bold">
                   {word.word}
                 </span>{" "}
-                <span className="text-sm text-slate-500">{word.translation}</span>
+                <span className="text-base text-quiet">{word.translation}</span>
               </p>
-              <p className="text-xs tabular-nums text-slate-500">
+              <p className="text-[15px] tabular-nums text-quiet">
                 {word.correct} of {word.total} right
               </p>
             </div>
@@ -30,7 +30,7 @@ export function WordScores({ words, language }: { words: PracticeWordScore[]; la
               {word.strengthBefore !== word.strengthAfter && (
                 <>
                   <StrengthMeter strength={word.strengthBefore} showLabel={false} />
-                  <ArrowRight aria-hidden className="h-3 w-3 text-slate-400" />
+                  <ArrowRight aria-hidden className="h-4 w-4 text-quiet" />
                 </>
               )}
               <StrengthMeter strength={word.strengthAfter} />

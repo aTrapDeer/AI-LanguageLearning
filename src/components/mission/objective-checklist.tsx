@@ -15,27 +15,27 @@ export function ObjectiveIcon({ status, next = false, className }: { status: Mis
   const base = cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", className);
   if (status === "met") {
     return (
-      <span className={cn(base, "bg-emerald-400 text-emerald-950")}>
+      <span className={cn(base, "bg-mint-200 text-mint-800")}>
         <Check aria-hidden className="h-4 w-4" strokeWidth={3} />
       </span>
     );
   }
   if (status === "hinted") {
     return (
-      <span className={cn(base, "bg-amber-300 text-amber-950")}>
+      <span className={cn(base, "bg-ember-200 text-ember-900")}>
         <Lightbulb aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />
       </span>
     );
   }
   if (status === "missed") {
     return (
-      <span className={cn(base, "bg-rose-400/90 text-rose-950")}>
+      <span className={cn(base, "bg-coral-200 text-coral-800")}>
         <X aria-hidden className="h-4 w-4" strokeWidth={3} />
       </span>
     );
   }
   return (
-    <span className={cn(base, next ? "text-amber-200" : "text-white/40")}>
+    <span className={cn(base, next ? "text-ink-500" : "text-[#9d98ad]")}>
       <Circle aria-hidden className="h-5 w-5" strokeWidth={next ? 2.5 : 2} />
     </span>
   );
@@ -74,37 +74,37 @@ export function ObjectiveChecklist({ objectives, nextId, turnsLeft }: ObjectiveC
   }, [objectives]);
 
   return (
-    <section aria-label="Mission goals" className="sticky top-0 z-10 -mx-1 mb-3 rounded-2xl bg-indigo-950/80 px-3 py-2.5 shadow-lg ring-1 ring-white/15 backdrop-blur">
+    <section aria-label="Mission goals" className="sticky top-0 z-10 -mx-1 mb-5 rounded-[20px] bg-white px-4 py-3 shadow-[inset_0_0_0_2px_#dedbe1,0_8px_0_#fcfaf5]">
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
           aria-controls="mission-goal-list"
-          className="-ml-1 inline-flex min-h-[2.25rem] min-w-0 flex-1 items-center gap-2 rounded-lg px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="-ml-1 inline-flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 text-left"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-100/80">Goals</span>
+          <span className="text-lg font-extrabold">Goals</span>
           <span className="flex items-center gap-1" aria-hidden>
             {objectives.map((objective) => (
               <span
                 key={objective.id}
                 className={cn(
-                  "h-2 w-5 rounded-full transition-colors duration-300 motion-reduce:transition-none",
-                  objective.status === "met" ? "bg-emerald-400" : objective.status === "hinted" ? "bg-amber-300" : objective.status === "missed" ? "bg-rose-400" : "bg-white/20"
+                  "h-2.5 w-5 rounded-full transition-colors duration-300 motion-reduce:transition-none",
+                  objective.status === "met" ? "bg-[#1f8a5b]" : objective.status === "hinted" ? "bg-ember-400" : objective.status === "missed" ? "bg-coral-400" : "bg-line"
                 )}
               />
             ))}
           </span>
-          <span className="text-sm font-semibold tabular-nums text-white">
+          <span className="text-base font-bold tabular-nums">
             {done}/{objectives.length}
             <span className="sr-only"> done</span>
           </span>
-          <ChevronDown aria-hidden className={cn("ml-auto h-4 w-4 shrink-0 text-indigo-100/80 transition-transform motion-reduce:transition-none", expanded && "rotate-180")} />
+          <ChevronDown aria-hidden className={cn("ml-auto h-5 w-5 shrink-0 transition-transform motion-reduce:transition-none", expanded && "rotate-180")} />
         </button>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums",
-            turnsLeft <= 2 ? "bg-amber-300 text-amber-950" : "bg-white/10 text-white"
+            "shrink-0 rounded-full px-3 py-1.5 text-[15px] font-bold leading-none tabular-nums",
+            turnsLeft <= 2 ? "bg-ember-200" : "bg-lilac-100"
           )}
         >
           {turnsLeft} {turnsLeft === 1 ? "turn" : "turns"} left
@@ -116,12 +116,12 @@ export function ObjectiveChecklist({ objectives, nextId, turnsLeft }: ObjectiveC
           {objectives.map((objective) => {
             const isNext = objective.id === nextId;
             return (
-              <li key={objective.id} className={cn("flex items-start gap-2.5 rounded-lg px-1 py-0.5", isNext && "bg-white/10")}>
+              <li key={objective.id} className={cn("flex items-start gap-3 rounded-xl px-2 py-1", isNext && "bg-lilac-100")}>
                 <ObjectiveIcon status={objective.status} next={isNext} />
                 <span
                   className={cn(
-                    "pt-0.5 text-sm leading-snug",
-                    objective.status === "open" ? (isNext ? "font-semibold text-white" : "text-indigo-100/80") : "text-indigo-100/70 line-through decoration-white/30"
+                    "pt-px text-base leading-snug",
+                    objective.status === "open" ? (isNext ? "font-bold" : "text-quiet") : "text-quiet line-through decoration-[#b4afc2]"
                   )}
                 >
                   {objective.label}
@@ -133,8 +133,8 @@ export function ObjectiveChecklist({ objectives, nextId, turnsLeft }: ObjectiveC
         </ol>
       ) : (
         next && (
-          <p className="mt-1 flex items-start gap-2 text-sm leading-snug text-white">
-            <span className="pt-px text-xs font-bold uppercase tracking-wide text-amber-200">Next</span>
+          <p className="mt-0.5 flex items-start gap-2 text-base leading-snug">
+            <span className="font-extrabold text-ink-500">Next</span>
             <span className="min-w-0">{next.label}</span>
           </p>
         )

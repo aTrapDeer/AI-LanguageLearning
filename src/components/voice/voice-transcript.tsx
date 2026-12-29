@@ -13,19 +13,19 @@ export function VoiceTranscript({ lines, rtl, speechLocale }: { lines: VoiceLine
   }, [lines]);
 
   if (lines.length === 0) {
-    return <p className="text-center text-sm text-indigo-100/70">Your conversation will appear here as you talk.</p>;
+    return <p className="text-center text-[17px] text-quiet">Your conversation will appear here as you talk.</p>;
   }
 
   return (
-    <ol className="flex flex-col gap-2" aria-label="Conversation transcript">
+    <ol className="flex flex-col gap-3" aria-label="Conversation transcript">
       {lines.map((line) => (
         <li
           key={line.id}
           lang={line.role === "assistant" ? speechLocale : undefined}
           dir={line.role === "assistant" && rtl ? "rtl" : "auto"}
           className={cn(
-            "w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed",
-            line.role === "user" ? "ml-auto rounded-tr-md bg-indigo-500 text-white" : "rounded-tl-md bg-white text-slate-900",
+            "w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[22px] px-[18px] py-3 text-[18px] font-semibold leading-snug",
+            line.role === "user" ? "ml-auto rounded-br-[5px] bg-ink-500 text-white" : "rounded-bl-[5px] bg-lilac-200",
             !line.final && "opacity-70"
           )}
         >

@@ -3,6 +3,7 @@
 import { AnimatePresence } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { LessonShell } from "@/components/learn";
 import {
   createQueue,
@@ -21,6 +22,7 @@ import { GradeButtons } from "./grade-buttons";
 import { ReviewCard } from "./review-card";
 import { checkStep, gradeCheck, ReviewCheck, ReviewCheckFeedback } from "./review-check";
 import type { GradeResult } from "@/lib/lesson/types";
+import { cn } from "@/lib/utils";
 
 export interface SessionOutcome {
   result: CompleteResponse | null;
@@ -212,33 +214,34 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
     checkResult ? (
       <ReviewCheckFeedback step={check} language={session.language} result={checkResult} onContinue={continueAfterCheck} />
     ) : (
-      <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+      <div className="px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
         <button
           type="button"
           onClick={submitCheck}
           disabled={!checkDraft}
-          className="h-14 w-full rounded-2xl bg-emerald-500 text-lg font-extrabold uppercase tracking-wide text-white shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none"
+          data-waiting
+          className={cn(brand.cta, "w-full")}
         >
           Check
         </button>
       </div>
     )
   ) : (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+    <div className="mx-auto w-full max-w-2xl px-[18px] pb-5 pt-2 sm:px-0 sm:pb-10">
       {revealed && card ? (
         <>
           <GradeButtons srs={card.srs} onGrade={grade} />
-          <p className="mt-2 text-center text-xs text-white/60 sm:hidden">Tip: swipe the card left for Again, right for Good</p>
+          <p className="mt-4 text-center text-[15px] sm:hidden">Or swipe the card: left for Again, right for Good</p>
         </>
       ) : (
         <button
           type="button"
           onClick={() => setRevealed(true)}
           disabled={!card}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white text-lg font-extrabold text-indigo-700 shadow-lg transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 active:scale-[0.98]"
+          className={cn(brand.cta, "w-full")}
         >
           Show answer
-          <kbd aria-hidden className="hidden rounded bg-indigo-100 px-1.5 text-xs font-bold text-indigo-600 sm:inline">
+          <kbd aria-hidden className="hidden rounded-md bg-white/20 px-2 font-sans text-sm font-bold leading-6 sm:inline">
             Space
           </kbd>
         </button>
@@ -248,44 +251,51 @@ export function ReviewSession({ session, onFinish, onAbandon }: ReviewSessionPro
 
   return (
     <LessonShell
+      language={session.language}
+      layout={finishing || check ? "sheet" : "field"}
       onExit={handleExit}
       exitLabel={gradedAnyRef.current ? "Finish session" : "Leave review"}
       progress={queueProgress(queue)}
       progressLabel="Review progress"
       topBarEnd={
-        <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-semibold tabular-nums text-white" aria-label={`${remaining} cards left`}>
+        <span className="text-base font-bold tabular-nums" aria-label={`${remaining} cards left`}>
           {remaining} left
         </span>
       }
       footer={footer}
-      contentClassName="[justify-content:safe_center]"
+      contentClassName={cn("[justify-content:safe_center]", !finishing && !check && "sm:!px-0")}
     >
       {finishing ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-white/90" role="status">
-          <Loader2 aria-hidden className="h-8 w-8 animate-spin" />
-          <p className="font-semibold">Saving your progress…</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4" role="status">
+          <Loader2 aria-hidden className="h-10 w-10 animate-spin text-ink-500" />
+          <p className="text-xl font-bold">Saving your progress…</p>
         </div>
       ) : (
         <>
           {failedSaves > 0 && (
-            <p role="alert" className="mb-3 rounded-xl bg-rose-500/20 px-3 py-2 text-center text-sm text-rose-100">
+            <p role="alert" className="mb-4 rounded-2xl bg-coral-200 px-4 py-2.5 text-center text-base font-semibold text-coral-800">
               {failedSaves === 1 ? "One grade" : `${failedSaves} grades`} couldn&apos;t be saved. Check your connection.
             </p>
           )}
-          <AnimatePresence mode="wait" initial={false}>
-            {card && check ? (
-              <ReviewCheck key={`${card.id}-check`} step={check} language={session.language} result={checkResult} onDraft={setCheckDraft} />
-            ) : card && (
-              <ReviewCard
-                key={`${card.id}-${attempt}`}
-                card={card}
-                language={session.language}
-                revealed={revealed}
-                onReveal={() => setRevealed(true)}
-                onSwipe={(direction) => grade(direction === "left" ? "again" : "good")}
-              />
-            )}
-          </AnimatePresence>
+          <div className={check ? "flex flex-1 flex-col" : "relative isolate"}>
+            {/* The cards still to come, peeking out behind the current one. */}
+            {!check && remaining > 2 && <span aria-hidden className="absolute inset-x-[11%] -top-[18px] bottom-10 -z-10 rounded-[26px] bg-[#9985eb]" />}
+            {!check && remaining > 1 && <span aria-hidden className="absolute inset-x-[6%] -top-[9px] bottom-10 -z-10 rounded-[26px] bg-[#d4caff]" />}
+            <AnimatePresence mode="wait" initial={false}>
+              {card && check ? (
+                <ReviewCheck key={`${card.id}-check`} step={check} language={session.language} result={checkResult} onDraft={setCheckDraft} />
+              ) : card && (
+                <ReviewCard
+                  key={`${card.id}-${attempt}`}
+                  card={card}
+                  language={session.language}
+                  revealed={revealed}
+                  onReveal={() => setRevealed(true)}
+                  onSwipe={(direction) => grade(direction === "left" ? "again" : "good")}
+                />
+              )}
+            </AnimatePresence>
+          </div>
         </>
       )}
     </LessonShell>

@@ -13,14 +13,14 @@ export function TipCard({ step }: { step: TipStep }) {
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="rounded-3xl border-2 border-amber-200 bg-amber-50 p-6 text-slate-900 shadow-xl"
+        className="rounded-[26px] bg-field p-6 sm:p-9"
       >
-        <div className="flex items-center gap-2 text-amber-700">
+        <div className="flex items-center gap-2">
           <Lightbulb aria-hidden className="h-6 w-6" />
-          <span className="text-sm font-bold uppercase tracking-wide">Quick tip</span>
+          <span className="text-base font-bold">Quick tip</span>
         </div>
-        <h2 className="mt-3 text-2xl font-extrabold">{step.title}</h2>
-        <p className="mt-2 text-lg leading-relaxed text-slate-700">{step.body}</p>
+        <h2 className="mt-4 text-balance text-[28px] font-extrabold leading-tight sm:text-[34px]">{step.title}</h2>
+        <p className="mt-3 text-pretty text-lg leading-relaxed sm:text-xl sm:leading-relaxed">{step.body}</p>
       </motion.div>
     </div>
   );

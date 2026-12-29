@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { CircleAlert, Compass, Globe, Hammer, Hourglass, Lock, Puzzle, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { CurriculumUnit } from "@/lib/curriculum";
 import type { LessonErrorCode } from "@/lib/lesson/api-types";
+import { sceneForUnit, sceneUrl } from "@/lib/unit-scenes";
+import { cn } from "@/lib/utils";
 
 /** Short "what you'll learn" lines from the unit's curriculum entry. */
 export function learnLines(unit: Pick<CurriculumUnit, "vocabularyDomain" | "grammarFocus">): string[] {
@@ -29,7 +33,7 @@ function waitingMessage(seconds: number): string {
 }
 
 /** Shown while a lesson is being fetched or generated (a first-time generation takes several seconds). */
-export function LessonLoading({ unit }: { unit: Pick<CurriculumUnit, "emoji" | "title" | "goal" | "vocabularyDomain" | "grammarFocus"> | null }) {
+export function LessonLoading({ unit }: { unit: Pick<CurriculumUnit, "id" | "title" | "goal" | "vocabularyDomain" | "grammarFocus"> | null }) {
   const reduceMotion = usePrefersReducedMotion();
   const [seconds, setSeconds] = useState(0);
   const lines = unit ? learnLines(unit) : [];
@@ -45,26 +49,28 @@ export function LessonLoading({ unit }: { unit: Pick<CurriculumUnit, "emoji" | "
     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" role="status" aria-live="polite">
       <motion.div
         aria-hidden
-        className="text-7xl"
-        animate={reduceMotion ? undefined : { y: [0, -12, 0] }}
-        transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        className="flex w-full max-w-sm justify-center rounded-[22px] bg-field px-6 py-5"
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
       >
-        {unit?.emoji ?? "📘"}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG */}
+        <img src={sceneUrl(unit ? sceneForUnit(unit) : "books")} alt="" width={586} height={344} className="h-auto w-full max-w-[230px]" />
       </motion.div>
       <div className="max-w-sm">
-        <p className="text-2xl font-extrabold">{unit?.title ?? "Your lesson"}</p>
-        {unit?.goal && <p className="mt-2 text-balance text-white/85">{unit.goal}</p>}
+        <p className="text-balance text-[28px] font-extrabold leading-tight">{unit?.title ?? "Your lesson"}</p>
+        {unit?.goal && <p className="mt-2 text-balance text-[17px] leading-snug text-quiet">{unit.goal}</p>}
       </div>
 
       {line && (
-        <div className="w-full max-w-sm rounded-2xl bg-white/10 px-4 py-3" aria-hidden>
-          <p className="text-xs font-bold uppercase tracking-wider text-white/60">What you&apos;ll learn</p>
+        <div className="w-full max-w-sm rounded-2xl bg-lilac-100 px-4 py-3" aria-hidden>
+          <p className="text-[15px] font-semibold text-quiet">What you&apos;ll learn</p>
           <motion.p
             key={line}
             initial={reduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="mt-1 min-h-[2.5rem] text-pretty text-[15px] font-semibold text-white"
+            className="mt-0.5 min-h-[2.75rem] text-pretty text-[17px] font-bold leading-snug"
           >
             {line}
           </motion.p>
@@ -72,39 +78,39 @@ export function LessonLoading({ unit }: { unit: Pick<CurriculumUnit, "emoji" | "
       )}
 
       <div className="w-full max-w-sm">
-        <div className="relative h-2 overflow-hidden rounded-full bg-white/15" aria-hidden>
+        <div className="relative h-2.5 overflow-hidden rounded-full bg-[#e6e1f2]" aria-hidden>
           {reduceMotion ? (
-            <div className="absolute inset-0 rounded-full bg-white/40 motion-safe:animate-pulse" />
+            <div className="absolute inset-0 rounded-full bg-lilac-400" />
           ) : (
             <motion.div
-              className="absolute inset-y-0 w-1/3 rounded-full bg-gradient-to-r from-sky-300 to-indigo-200"
+              className="absolute inset-y-0 w-1/3 rounded-full bg-ink-500"
               initial={{ left: "-33%" }}
               animate={{ left: "100%" }}
               transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
             />
           )}
         </div>
-        <p className="mt-3 text-sm text-white/75">{waitingMessage(seconds)}</p>
+        <p className="mt-3 text-base text-quiet">{waitingMessage(seconds)}</p>
       </div>
     </div>
   );
 }
 
-const ERROR_COPY: Partial<Record<LessonErrorCode, { title: string; body: string; emoji: string }>> = {
+const ERROR_COPY: Partial<Record<LessonErrorCode, { title: string; body: string; icon: LucideIcon }>> = {
   generation_unavailable: {
-    emoji: "🛠️",
+    icon: Hammer,
     title: "This lesson isn't ready yet",
-    body: "We can't prepare new material for this unit right now. Try again in a little while — or practise the topic with your tutor in the meantime.",
+    body: "We can't prepare new material for this unit right now. Try again in a little while, or practise the topic with your tutor in the meantime.",
   },
   generation_failed: {
-    emoji: "🧩",
+    icon: Puzzle,
     title: "That didn't come together",
     body: "Something went wrong while preparing this lesson. Give it another try.",
   },
-  ai_quota_exceeded: { emoji: "⏳", title: "That's all for today", body: "" },
-  unit_locked: { emoji: "🔒", title: "This unit is locked", body: "" },
-  unit_not_found: { emoji: "🧭", title: "Unit not found", body: "That unit doesn't exist. Head back to your path to pick one." },
-  language_not_setup: { emoji: "🌍", title: "Add this language first", body: "Set up this language on your account to start its lessons." },
+  ai_quota_exceeded: { icon: Hourglass, title: "That's all for today", body: "" },
+  unit_locked: { icon: Lock, title: "This unit is locked", body: "" },
+  unit_not_found: { icon: Compass, title: "Unit not found", body: "That unit doesn't exist. Head back to your path to pick one." },
+  language_not_setup: { icon: Globe, title: "Add this language first", body: "Set up this language on your account to start its lessons." },
 };
 
 export function LessonError({
@@ -122,39 +128,39 @@ export function LessonError({
   pathHref: string;
   onRetry: () => void;
 }) {
-  const copy = ERROR_COPY[code] ?? { emoji: "😕", title: "Something went wrong", body: message };
+  const copy = ERROR_COPY[code] ?? { icon: CircleAlert, title: "Something went wrong", body: message };
   const canRetry = code !== "unit_locked" && code !== "unit_not_found" && code !== "language_not_setup";
   const setupHref = `/account-setup?${new URLSearchParams({ mode: "add-language", lang: language, redirect: pathHref }).toString()}`;
   const chatHref = `/learn/${encodeURIComponent(language)}${unitId ? `?unit=${encodeURIComponent(unitId)}` : ""}`;
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center" role="alert">
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl sm:p-8">
-        <div aria-hidden className="text-5xl">
-          {copy.emoji}
-        </div>
-        <h2 className="mt-3 text-2xl font-extrabold">{copy.title}</h2>
-        <p className="mt-2 text-slate-600">{copy.body || message}</p>
-        <div className="mt-6 flex flex-col gap-3">
+      <div className="w-full max-w-md text-center">
+        <span aria-hidden className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full bg-lilac-200 text-ink-500">
+          <copy.icon className="h-9 w-9" strokeWidth={2.2} />
+        </span>
+        <h2 className="mt-5 text-balance text-[28px] font-extrabold leading-tight">{copy.title}</h2>
+        <p className="mt-2 text-pretty text-[17px] leading-snug text-quiet">{copy.body || message}</p>
+        <div className="mt-7 flex flex-col gap-3.5">
           {code === "language_not_setup" ? (
-            <Link href={setupHref} className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 font-bold text-white">
+            <Link href={setupHref} className={brand.cta}>
               Add language
             </Link>
           ) : canRetry ? (
             <button
               type="button"
               onClick={onRetry}
-              className="h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+              className={brand.cta}
             >
               Try again
             </button>
           ) : null}
           {(code === "generation_unavailable" || code === "generation_failed" || code === "ai_quota_exceeded") && (
-            <Link href={chatHref} className="inline-flex h-12 items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 hover:bg-slate-50">
+            <Link href={chatHref} className={brand.ghost}>
               Practise with the tutor
             </Link>
           )}
-          <Link href={pathHref} className="inline-flex h-12 items-center justify-center rounded-xl font-semibold text-indigo-700 hover:bg-indigo-50">
+          <Link href={pathHref} className={cn(brand.textlink, "text-ink-500")}>
             Back to your path
           </Link>
         </div>

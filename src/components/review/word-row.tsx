@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 import { WordDetail } from "./word-detail";
 
 export const STATUS_META: Record<KnowledgeStatus, { label: string; className: string; hint: string }> = {
-  known: { label: "Known", className: "bg-emerald-100 text-emerald-800", hint: "Recalled on its own on different days" },
-  learning: { label: "Learning", className: "bg-sky-100 text-sky-800", hint: "Tested on its own, not yet known" },
-  unverified: { label: "Unverified", className: "bg-amber-100 text-amber-800", hint: "Only met inside sentences so far" },
+  known: { label: "Known", className: "bg-mint-200 text-mint-800", hint: "Recalled on its own on different days" },
+  learning: { label: "Learning", className: "bg-lilac-200 text-ink-700", hint: "Tested on its own, not yet known" },
+  unverified: { label: "Unverified", className: "bg-ember-100 text-ember-900", hint: "Only met inside sentences so far" },
 };
 
 export interface WordRowProps {
@@ -35,27 +35,27 @@ export function WordRow({ item, language, onDelete, onFocus }: WordRowProps) {
           onClick={() => onFocus(item.id, !item.focused)}
           aria-pressed={item.focused}
           aria-label={item.focused ? `Unstar ${item.word}` : `Star ${item.word} to focus on it`}
-          className="inline-flex h-11 w-9 shrink-0 items-center justify-center rounded-lg transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="-ml-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-ember-50"
         >
-          <Star aria-hidden className={cn("h-5 w-5", item.focused ? "fill-amber-400 text-amber-500" : "text-slate-300")} />
+          <Star aria-hidden className={cn("h-[22px] w-[22px]", item.focused ? "fill-ember-400 text-ember-500" : "text-[#9d98ad]")} />
         </button>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-baseline gap-x-2">
-              <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="break-words text-base font-bold text-slate-900">
+              <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="break-words text-lg font-bold leading-snug">
                 {item.word}
               </span>
-              {item.romanization && <span className="text-sm text-slate-500">{item.romanization}</span>}
+              {item.romanization && <span className="text-base text-quiet">{item.romanization}</span>}
             </span>
-            <span className="block truncate text-sm text-slate-600">{item.translation}</span>
+            <span className="block truncate text-base text-quiet">{item.translation}</span>
           </span>
-          <StrengthMeter strength={item.strength} className="w-[92px] shrink-0" />
-          <ChevronDown aria-hidden className={cn("h-4 w-4 shrink-0 text-slate-400 transition-transform", open && "rotate-180")} />
+          <StrengthMeter strength={item.strength} className="w-[104px] shrink-0" />
+          <ChevronDown aria-hidden className={cn("h-5 w-5 shrink-0 text-quiet transition-transform", open && "rotate-180")} />
         </button>
       </div>
       {open && (

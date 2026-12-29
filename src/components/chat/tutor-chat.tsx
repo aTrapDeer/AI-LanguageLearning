@@ -5,6 +5,7 @@ import { AlertCircle, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { LessonShell, StreakBadge } from "@/components/learn";
 import { notifyLearnSummaryChanged, useLearnSummary } from "@/hooks/use-learn-summary";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -13,6 +14,7 @@ import { getLanguageConfig, type SupportedLanguageCode } from "@/lib/language-co
 import type { TutorReply, TutorVocabulary } from "@/lib/tutor/schema";
 import type { TutorScenarioId } from "@/lib/tutor/scenarios";
 import type { TutorActivityDto, TutorMessageDto, TutorSessionDto, TutorStateResponse } from "@/lib/tutor/types";
+import { cn } from "@/lib/utils";
 import { ChatMenu } from "./chat-menu";
 import { Composer } from "./composer";
 import { FeedbackCard } from "./feedback-card";
@@ -238,11 +240,10 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
 
   const topBarCenter = (
     <div className="min-w-0">
-      <p className="truncate text-base font-bold leading-tight">
-        <span aria-hidden>{language.flag} </span>
+      <p className="truncate text-lg font-extrabold leading-tight">
         {view === "picker" || !session ? `${language.name} tutor` : session.title}
       </p>
-      {state && <p className="truncate text-xs text-indigo-100/80">{state.levelLabel}</p>}
+      {state && <p className="truncate text-[15px] leading-tight text-quiet">{state.levelLabel}</p>}
     </div>
   );
 
@@ -265,7 +266,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
 
   const footer =
     view === "chat" && session ? (
-      <div className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-3 pt-2 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl space-y-3 border-t border-line px-[18px] pb-4 pt-3 sm:px-8 sm:pb-6">
         {unavailable ? (
           <TutorUnavailable language={languageCode} compact />
         ) : (
@@ -275,12 +276,12 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
               inputRef.current?.focus();
             }} />
             {(sendError || recorder.error || audio.error) && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
-                <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-rose-200" />
+              <div role="alert" className="flex items-start gap-2.5 rounded-2xl bg-coral-200 px-4 py-3 text-base font-semibold leading-snug text-coral-800">
+                <AlertCircle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
                 <span className="min-w-0 flex-1">{sendError ?? recorder.error ?? audio.error}</span>
                 {sendError && (
-                  <button type="button" onClick={() => void send()} className="inline-flex shrink-0 items-center gap-1 font-semibold text-white underline-offset-2 hover:underline">
-                    <RotateCcw aria-hidden className="h-3.5 w-3.5" />
+                  <button type="button" onClick={() => void send()} className="inline-flex shrink-0 items-center gap-1.5 font-extrabold underline-offset-4 hover:underline">
+                    <RotateCcw aria-hidden className="h-4 w-4" />
                     Retry
                   </button>
                 )}
@@ -307,7 +308,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
     ) : undefined;
 
   return (
-    <LessonShell exitHref="/dashboard" exitLabel="Back to dashboard" topBarCenter={topBarCenter} topBarEnd={topBarEnd} footer={footer}>
+    <LessonShell layout="page" language={languageCode} exitHref="/dashboard" exitLabel="Back to dashboard" topBarCenter={topBarCenter} topBarEnd={topBarEnd} footer={footer}>
       <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4rem)] z-50 flex justify-center px-4">
         <AnimatePresence>
           {toast && (
@@ -318,7 +319,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.9 }}
               animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="max-w-full rounded-full bg-amber-300 px-4 py-1.5 text-center text-sm font-bold text-slate-900 shadow-lg"
+              className="max-w-full rounded-full bg-ink-900 px-5 py-2.5 text-center text-base font-bold leading-tight text-white"
             >
               {toast.text}
             </motion.div>
@@ -333,9 +334,9 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
       )}
 
       {loadError && (
-        <div role="alert" className="mx-auto mt-10 max-w-sm rounded-2xl bg-white/10 p-5 text-center text-sm ring-1 ring-white/15">
+        <div role="alert" className="m-auto max-w-sm text-center text-lg">
           <p>{loadError}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-full bg-white px-4 py-2 font-semibold text-indigo-700">
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={cn(brand.cta, "mt-5")}>
             Try again
           </button>
         </div>
@@ -347,7 +348,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
         ) : (
           <>
             {startError && (
-              <p role="alert" className="mb-3 rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
+              <p role="alert" className="mb-4 rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold text-coral-800">
                 {startError}
               </p>
             )}
@@ -364,7 +365,7 @@ export function TutorChat({ language: languageCode, initialScenarioId, initialUn
       )}
 
       {state && view === "chat" && session && (
-        <div className="flex flex-col gap-3 pb-2" aria-live="polite" aria-relevant="additions">
+        <div className="flex flex-col gap-4 pb-2" aria-live="polite" aria-relevant="additions">
           {messages.map((message) =>
             message.role === "user" ? (
               <LearnerBubble key={message.id} text={message.content} pending={message.id === PENDING_ID} />

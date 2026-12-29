@@ -35,29 +35,29 @@ export function IntroCard({ step, language, showRomanization }: { step: IntroSte
         initial={reduceMotion ? false : { opacity: 0, y: 12, rotateX: -12 }}
         animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ type: "spring", stiffness: 220, damping: 22 }}
-        className="my-auto rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl sm:p-8"
+        className="my-auto text-center"
       >
         {word.picture?.url && (
-          <div className="mb-4 flex justify-center">
-            <VocabPicture url={word.picture.url} className="h-32 w-32 sm:h-40 sm:w-40" />
+          <div className="mb-5 flex justify-center">
+            <VocabPicture url={word.picture.url} className="h-36 w-36 sm:h-44 sm:w-44" />
           </div>
         )}
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-4">
           <TargetText
             text={word.word}
             language={language}
             romanization={word.romanization}
             showRomanization={showRomanization}
-            className="text-4xl font-extrabold text-indigo-700 sm:text-5xl"
-            romanizationClassName="mt-1 text-base text-slate-500"
+            className="text-[42px] font-extrabold leading-tight sm:text-[56px]"
+            romanizationClassName="mt-1 text-[17px] text-quiet"
           />
-          <SpeakButton text={word.word} romanization={word.romanization} language={language} label={`Listen to ${word.word}`} />
+          <SpeakButton text={word.word} romanization={word.romanization} language={language} label={`Listen to ${word.word}`} className="!h-[54px] !w-[54px]" />
         </div>
-        <p className="mt-4 text-2xl font-bold">{word.translation}</p>
-        {word.partOfSpeech && <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{word.partOfSpeech}</p>}
+        <p className="mt-4 text-[22px] font-bold sm:text-2xl">{word.translation}</p>
+        {word.partOfSpeech && <p className="mt-1 text-[15px] font-semibold text-quiet">{word.partOfSpeech}</p>}
 
         {word.example && (
-          <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-left">
+          <div className="mt-7 rounded-[20px] bg-lilac-100 p-4 text-left sm:p-5">
             <div className="flex items-start gap-2">
               <div className={cn("flex min-w-0 flex-1 flex-col", rtl ? "items-end text-right" : "items-start")}>
                 <TargetText
@@ -67,10 +67,10 @@ export function IntroCard({ step, language, showRomanization }: { step: IntroSte
                   language={language}
                   romanization={word.exampleRomanization}
                   showRomanization={showRomanization}
-                  className="text-lg font-semibold text-slate-800"
-                  romanizationClassName="text-slate-500"
+                  className="text-lg font-bold leading-snug"
+                  romanizationClassName="text-quiet"
                 />
-                {word.exampleTranslation && <p className="mt-1 text-sm text-slate-600">{word.exampleTranslation}</p>}
+                {word.exampleTranslation && <p className="mt-1 text-[15px] leading-snug text-quiet">{word.exampleTranslation}</p>}
               </div>
               <SpeakButton
                 text={word.example}

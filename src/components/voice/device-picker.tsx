@@ -45,13 +45,13 @@ export function DevicePicker({ inputs, value, onChange }: DevicePickerProps) {
   if (inputs.length === 0) return null;
 
   return (
-    <label className="flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-indigo-50 ring-1 ring-white/15">
-      <Mic aria-hidden className="h-4 w-4 shrink-0" />
+    <label className="flex h-12 items-center gap-2.5 rounded-2xl bg-lilac-100 px-4">
+      <Mic aria-hidden className="h-5 w-5 shrink-0 text-ink-500" />
       <span className="sr-only">Microphone</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-0 flex-1 truncate bg-transparent text-sm font-medium text-white focus:outline-none [&>option]:text-slate-900"
+        className="min-w-0 flex-1 truncate bg-transparent text-base font-semibold focus:outline-none"
       >
         {inputs.map((input) => (
           <option key={input.deviceId} value={input.deviceId}>

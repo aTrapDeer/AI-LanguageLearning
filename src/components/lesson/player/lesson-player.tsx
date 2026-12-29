@@ -1,8 +1,10 @@
 "use client";
 
 import { motion, useAnimationControls } from "framer-motion";
+import { Flame, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { LessonShell } from "@/components/learn";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { getUnitById } from "@/lib/curriculum";
@@ -136,8 +138,9 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
   const topBarEnd = (
     <>
       {playing && playing.progress.combo >= 2 && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/25 px-2.5 py-1 text-sm font-bold tabular-nums text-orange-100" aria-label={`${playing.progress.combo} correct in a row`}>
-          🔥 {playing.progress.combo}
+        <span className="inline-flex h-8 items-center gap-1 rounded-full bg-white px-2.5 text-base font-extrabold tabular-nums" aria-label={`${playing.progress.combo} correct in a row`}>
+          <Flame aria-hidden className="h-[18px] w-[18px] fill-ember-400 text-ember-500" />
+          {playing.progress.combo}
         </span>
       )}
       {config?.romanizationName && state.status !== "loading" && state.status !== "error" && (
@@ -147,8 +150,8 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
           aria-pressed={showRomanization}
           title={`${showRomanization ? "Hide" : "Show"} ${config.romanizationName}`}
           className={cn(
-            "rounded-full px-2.5 py-1 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-            showRomanization ? "bg-white/20 text-white" : "bg-white/5 text-white/60 line-through"
+            "h-11 rounded-full px-3 text-base font-bold hover:bg-ink-900/10",
+            !showRomanization && "line-through decoration-2 opacity-70"
           )}
         >
           {language === "zh" ? "Pinyin" : "Aa"}
@@ -159,7 +162,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
 
   if (state.status === "loading") {
     return (
-      <LessonShell onExit={() => router.push(pathHref)} progress={0} progressLabel="Lesson progress">
+      <LessonShell language={language} onExit={() => router.push(pathHref)} progress={0} progressLabel="Lesson progress">
         <LessonLoading unit={unit} />
       </LessonShell>
     );
@@ -167,7 +170,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
 
   if (state.status === "error") {
     return (
-      <LessonShell exitHref={pathHref} topBarCenter={<span className="font-bold">{unit ? `${unit.emoji} ${unit.title}` : "Lesson"}</span>}>
+      <LessonShell language={language} exitHref={pathHref} topBarCenter={<p className="truncate text-lg font-bold">{unit?.title ?? "Lesson"}</p>}>
         <LessonError code={state.code} message={state.message} language={language} unitId={unitId} pathHref={pathHref} onRetry={reload} />
       </LessonShell>
     );
@@ -175,21 +178,19 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
 
   if (state.status === "completing") {
     return (
-      <LessonShell exitHref={pathHref} progress={1} progressLabel="Lesson progress">
+      <LessonShell language={language} exitHref={pathHref} progress={1} progressLabel="Lesson progress">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" role="status" aria-live="polite">
           {state.error ? (
             <>
-              <p className="text-xl font-bold">We couldn&apos;t save your result yet.</p>
-              <p className="text-white/75">{state.error}</p>
-              <button type="button" onClick={retryComplete} className="h-12 rounded-xl bg-white px-6 font-bold text-indigo-700">
+              <p className="text-2xl font-extrabold">We couldn&apos;t save your result yet.</p>
+              <p className="text-[17px] text-quiet">{state.error}</p>
+              <button type="button" onClick={retryComplete} className={brand.cta}>
                 Try again
               </button>
             </>
           ) : (
             <>
-              <div aria-hidden className="text-6xl motion-safe:animate-bounce">
-                🏁
-              </div>
+              <Loader2 aria-hidden className="h-10 w-10 text-ink-500 motion-safe:animate-spin" />
               <p className="text-xl font-bold">Adding up your score…</p>
             </>
           )}
@@ -200,7 +201,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
 
   if (state.status === "done") {
     return (
-      <LessonShell exitHref={pathHref} topBarCenter={<span className="font-bold">{`${state.lesson.unit.emoji} ${state.lesson.unit.title}`}</span>}>
+      <LessonShell language={language} exitHref={pathHref} topBarCenter={<p className="truncate text-lg font-bold">{state.lesson.unit.title}</p>}>
         <LessonComplete
           language={language}
           lesson={state.lesson}
@@ -232,24 +233,25 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
         onContinue={proceed}
       />
     ) : step.kind === "match" ? null : (
-      <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+      <div className="px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
         <button
           type="button"
           onClick={() => draft && submit(draft)}
           disabled={!draft}
-          className="h-14 w-full rounded-2xl bg-emerald-500 text-lg font-extrabold uppercase tracking-wide text-white shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none"
+          data-waiting
+          className={cn(brand.cta, "w-full")}
         >
           Check
         </button>
       </div>
     )
   ) : (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-2 sm:px-6">
+    <div className="px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
       <button
         type="button"
         onClick={proceed}
         autoFocus
-        className="h-14 w-full rounded-2xl bg-white text-lg font-extrabold uppercase tracking-wide text-indigo-700 shadow-lg transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+        className={cn(brand.cta, "w-full")}
       >
         {step.kind === "intro" ? "Got it" : "Continue"}
       </button>
@@ -258,6 +260,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
 
   return (
     <LessonShell
+      language={language}
       onExit={exit}
       exitLabel="Save and exit"
       progress={progressRatio(playing.progress)}
@@ -277,7 +280,7 @@ export function LessonPlayer({ language, unitId }: LessonPlayerProps) {
       >
         <motion.div animate={shake} className="flex flex-1 flex-col">
           {isRetry(playing.progress, step.id) && !result && (
-            <p className="mb-3 inline-flex w-fit items-center gap-1 rounded-full bg-amber-300/20 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-200">
+            <p className="mb-3 w-fit rounded-full bg-ember-50 px-3 py-1 text-sm font-bold text-ember-800">
               Let&apos;s try that again
             </p>
           )}

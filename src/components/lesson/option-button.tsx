@@ -18,11 +18,11 @@ export interface OptionButtonProps {
 }
 
 const STATE_CLASSES: Record<OptionState, string> = {
-  idle: "border-white/20 bg-white/[0.08] hover:border-white/40 hover:bg-white/[0.14]",
-  selected: "border-sky-300 bg-sky-400/20 ring-2 ring-sky-300/60",
-  correct: "border-emerald-300 bg-emerald-400/25 ring-2 ring-emerald-300/60",
-  wrong: "border-rose-300 bg-rose-400/25 ring-2 ring-rose-300/60",
-  dimmed: "border-white/10 bg-white/[0.04] opacity-50",
+  idle: "bg-lilac-100 shadow-[0_3px_#d6cef3] hover:bg-[#e4dcff]",
+  selected: "bg-[#e0d8ff] shadow-[inset_0_0_0_2px_#5f50ad]",
+  correct: "bg-mint-200 text-mint-800 shadow-[0_3px_#74d2a7]",
+  wrong: "bg-coral-200 text-coral-800 shadow-[0_3px_#f4a78f]",
+  dimmed: "bg-[#f5f3f9] text-quiet",
 };
 
 /** Large, thumb-friendly answer button with selected / correct / wrong states. */
@@ -34,9 +34,7 @@ export function OptionButton({ state, onClick, disabled, hotkey, children, class
       disabled={disabled}
       aria-pressed={state === "selected"}
       className={cn(
-        "group relative flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-lg font-semibold text-white transition",
-        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 disabled:cursor-default",
-        "motion-safe:active:scale-[0.98]",
+        "group relative flex min-h-[54px] w-full items-center gap-3 rounded-[14px] px-4 py-2.5 text-left text-lg font-bold leading-snug disabled:cursor-default sm:min-h-[60px] sm:text-xl",
         layout === "tile" && "justify-center text-center",
         STATE_CLASSES[state],
         className
@@ -45,14 +43,14 @@ export function OptionButton({ state, onClick, disabled, hotkey, children, class
       {hotkey !== undefined && layout === "row" && (
         <kbd
           aria-hidden
-          className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/25 text-xs font-bold text-white/70 sm:inline-flex"
+          className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white font-sans text-sm font-bold text-quiet sm:inline-flex"
         >
           {hotkey}
         </kbd>
       )}
       <span className={cn("min-w-0 flex-1", layout === "tile" && "flex justify-center")}>{children}</span>
-      {state === "correct" && <Check aria-hidden className="h-5 w-5 shrink-0 text-emerald-300" />}
-      {state === "wrong" && <X aria-hidden className="h-5 w-5 shrink-0 text-rose-300" />}
+      {state === "correct" && <Check aria-hidden strokeWidth={3} className="h-5 w-5 shrink-0" />}
+      {state === "wrong" && <X aria-hidden strokeWidth={3} className="h-5 w-5 shrink-0" />}
     </button>
   );
 }

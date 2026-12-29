@@ -53,11 +53,11 @@ export function ListenExercise(props: ExerciseProps<ListenStep>) {
             aria-label={heard ? "Play the audio again" : "Tap to listen"}
             aria-busy={status === "loading"}
             className={cn(
-              "inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-3xl bg-sky-400 text-white shadow-lg shadow-sky-900/40 transition hover:bg-sky-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60",
+              "inline-flex h-[108px] w-[108px] items-center justify-center rounded-full bg-ink-500 text-white shadow-[0_5px_#433687] hover:bg-[#52439f]",
               status === "playing" && "motion-safe:animate-pulse"
             )}
           >
-            {status === "loading" ? <Loader2 aria-hidden className="h-10 w-10 animate-spin" /> : <Volume2 aria-hidden className="h-10 w-10" />}
+            {status === "loading" ? <Loader2 aria-hidden className="h-11 w-11 animate-spin" /> : <Volume2 aria-hidden strokeWidth={2.2} className="h-12 w-12" />}
           </button>
           <button
             type="button"
@@ -65,14 +65,14 @@ export function ListenExercise(props: ExerciseProps<ListenStep>) {
             aria-label="Play slowly"
             aria-busy={slowStatus === "loading"}
             className={cn(
-              "inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60",
+              "inline-flex h-14 w-14 items-center justify-center rounded-full bg-lilac-200 text-[#503e9d] shadow-[0_3px_#c8baf5] hover:bg-[#d9ceff]",
               slowStatus === "playing" && "motion-safe:animate-pulse"
             )}
           >
             {slowStatus === "loading" ? <Loader2 aria-hidden className="h-6 w-6 animate-spin" /> : <Snail aria-hidden className="h-6 w-6" />}
           </button>
         </div>
-        <p className="text-sm font-semibold text-white/75" aria-hidden>
+        <p className="text-base font-semibold text-quiet" aria-hidden>
           {status === "loading" || slowStatus === "loading" ? "Getting the audio…" : heard ? "Tap to hear it again" : "Tap to listen"}
         </p>
         {revealed && (
@@ -81,8 +81,8 @@ export function ListenExercise(props: ExerciseProps<ListenStep>) {
             language={language}
             romanization={step.audio.romanization}
             showRomanization={showRomanization}
-            className="text-3xl font-extrabold"
-            romanizationClassName="text-white/80"
+            className="text-[34px] font-extrabold leading-tight"
+            romanizationClassName="text-[17px] text-quiet"
           />
         )}
       </div>

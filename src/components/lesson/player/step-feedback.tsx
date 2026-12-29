@@ -89,7 +89,7 @@ export function StepFeedback({ step, result, language, showRomanization, variant
 
   if (result.correct) {
     const title =
-      result.note === "accent" ? "Almost — watch the accent!" : result.note === "typo" ? "Almost — check the spelling!" : isRetry ? "Got it this time!" : PRAISE[seedFromString(step.id) % PRAISE.length];
+      result.note === "accent" ? "Almost! Watch the accent" : result.note === "typo" ? "Almost! Check the spelling" : isRetry ? "Got it this time!" : PRAISE[seedFromString(step.id) % PRAISE.length];
     return (
       <FeedbackBanner
         status="correct"
@@ -109,7 +109,7 @@ export function StepFeedback({ step, result, language, showRomanization, variant
     );
   }
 
-  const why = [result.note === "article" ? "Don't forget the article — it's part of the word." : null, step.explanation]
+  const why = [result.note === "article" ? "Don't forget the article: it's part of the word." : null, step.explanation]
     .filter(Boolean)
     .join(" ");
 

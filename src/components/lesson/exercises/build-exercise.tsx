@@ -41,13 +41,13 @@ export function BuildExercise({ step, language, revealed, retry, onDraft }: Exer
   }, [onDraft, placed, revealed]);
 
   const tileClass =
-    "rounded-xl border-2 border-b-4 border-white/25 bg-white px-3 py-2 text-lg font-semibold text-slate-900 shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 disabled:cursor-default";
+    "min-h-[46px] min-w-11 rounded-xl bg-lilac-100 px-3.5 py-2 text-lg font-bold text-ink-900 shadow-[0_3px_#d6cef3] disabled:cursor-default";
   const layoutTransition = reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 35 };
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PromptHeader>Build the sentence</PromptHeader>
-      <p className="text-center text-2xl font-bold">“{step.translation}”</p>
+      <p className="text-balance text-center text-[26px] font-extrabold leading-tight sm:text-[34px]">“{step.translation}”</p>
 
       <LayoutGroup id={`${step.id}-${retry}`}>
         <div
@@ -55,8 +55,8 @@ export function BuildExercise({ step, language, revealed, retry, onDraft }: Exer
           dir={dir}
           aria-label="Your answer"
           className={cn(
-            "flex min-h-[4.5rem] flex-wrap content-start items-start gap-2 border-b-2 pb-3",
-            revealed ? (revealed.correct ? "border-emerald-300" : "border-rose-300") : "border-white/30"
+            "flex min-h-[4.75rem] flex-wrap content-end items-end justify-center gap-2.5 border-b-2 border-dashed pb-4",
+            revealed ? (revealed.correct ? "border-mint-400" : "border-coral-400") : "border-[#c9c6d8]"
           )}
         >
           {placed.map((id) => {
@@ -70,7 +70,7 @@ export function BuildExercise({ step, language, revealed, retry, onDraft }: Exer
                 type="button"
                 disabled={Boolean(revealed)}
                 onClick={() => update(placed.filter((placedId) => placedId !== id))}
-                className={tileClass}
+                className={cn(tileClass, revealed && (revealed.correct ? "bg-mint-200 text-mint-800 shadow-[0_3px_#74d2a7]" : "bg-coral-200 text-coral-800 shadow-[0_3px_#f4a78f]"))}
               >
                 {tile.text}
               </motion.button>
@@ -78,7 +78,7 @@ export function BuildExercise({ step, language, revealed, retry, onDraft }: Exer
           })}
         </div>
 
-        <div lang={lang} dir={dir} role="group" aria-label="Word bank" className="flex flex-wrap justify-center gap-2 pt-2">
+        <div lang={lang} dir={dir} role="group" aria-label="Word bank" className="flex flex-wrap justify-center gap-2.5 pt-1">
           {bank.map((tile) => {
             const used = placed.includes(tile.id);
             return (
@@ -94,12 +94,12 @@ export function BuildExercise({ step, language, revealed, retry, onDraft }: Exer
                     type="button"
                     disabled={Boolean(revealed)}
                     onClick={() => update([...placed, tile.id])}
-                    className={cn(tileClass, "absolute inset-0 hover:bg-sky-50")}
+                    className={cn(tileClass, "absolute inset-0 hover:bg-[#e4dcff]")}
                   >
                     {tile.text}
                   </motion.button>
                 )}
-                {used && <span aria-hidden className="absolute inset-0 rounded-xl bg-white/15" />}
+                {used && <span aria-hidden className="absolute inset-0 rounded-xl bg-[#f5f3f9]" />}
               </div>
             );
           })}

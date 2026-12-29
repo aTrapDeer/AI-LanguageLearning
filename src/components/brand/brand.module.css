@@ -1,6 +1,6 @@
 /*
- * The look shared by the landing page, sign-up and the home page: a field in the colour of the chosen
- * language, white cards on it, violet for the one thing to do next.
+ * The look shared by every page: a field in the colour of the chosen language, white cards on it,
+ * violet for the one thing to do next.
  */
 .page {
   --ink: #18123f;
@@ -29,6 +29,8 @@
 
 .page button, .page a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color 0.14s, transform 0.12s, box-shadow 0.12s, color 0.14s; }
 .page :focus-visible { outline: 3px solid #302184; outline-offset: 3px; box-shadow: 0 0 0 4px white; }
+/* Text boxes already mark focus with their border; a second ring on top reads as a mistake. */
+.page :is(input:not([type="checkbox"], [type="radio"]), textarea):focus-visible { outline: none; box-shadow: 0 0 0 4px #d6cef3; }
 .page button:active:not(:disabled), .page a:active { transform: translateY(1px); }
 
 .wrap { width: min(calc(100% - var(--edge) * 2), 1192px); margin-inline: auto; }
@@ -42,6 +44,13 @@
 .cta { gap: 12px; min-height: 54px; padding: 13px 20px; border-radius: 16px; background: var(--violet); box-shadow: 0 4px var(--purple-edge); color: white; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
 .cta svg { width: 1.2em; height: 1.2em; flex: none; stroke-width: 2.3; }
 .cta:disabled { background: #686574; box-shadow: none; }
+.cta[data-tone="right"] { background: #126443; box-shadow: 0 4px #0a4029; }
+.cta[data-tone="wrong"] { background: #9b351f; box-shadow: 0 4px #6d2211; }
+/* A button that waits for an answer first, e.g. "Check". */
+.cta[data-waiting]:disabled { background: #eeeaf7; color: var(--quiet); }
+.ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 20px; border-radius: 16px; background: white; box-shadow: inset 0 0 0 2px var(--line), 0 3px var(--line); color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; }
+.ghost svg { width: 1.2em; height: 1.2em; flex: none; stroke-width: 2.3; }
+.ghost:disabled { color: var(--quiet); }
 .textlink { gap: 8px; border-radius: 10px; font-weight: 700; }
 .textlink svg { width: 1.2em; height: 1.2em; flex: none; stroke-width: 2.3; }
 
@@ -50,6 +59,7 @@
 .speak[data-playing] svg { animation: pulse 0.7s ease infinite; }
 
 .page .cta:active:not(:disabled), .page .speak:active { box-shadow: none; transform: translateY(3px); }
+.page .ghost:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--line); transform: translateY(3px); }
 
 .footer { background: #18123f; color: #fcfaf5; padding: 20px 0 calc(20px + env(safe-area-inset-bottom)); }
 .footer .bar { flex-direction: column; gap: 10px; }
@@ -60,7 +70,8 @@
 @keyframes pulse { 50% { transform: scale(1.18); } }
 
 @media (hover: hover) {
-  .cta:hover:not(:disabled) { background: #52439f; }
+  .cta:not([data-tone]):hover:not(:disabled) { background: #52439f; }
+  .ghost:hover:not(:disabled) { background: #f8f6fe; }
   .speak:hover { background: #d9ceff; }
   .textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
 }

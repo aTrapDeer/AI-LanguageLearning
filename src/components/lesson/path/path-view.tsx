@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BrandBackground } from "@/components/learn";
+import brand from "@/components/brand/brand.module.css";
 import { useLevelTestStatus } from "@/components/level-test/level-test-api";
 import { LevelTestEntry } from "@/components/level-test/level-test-entry";
 import { useLearnSummary } from "@/hooks/use-learn-summary";
@@ -10,6 +10,7 @@ import { usePrepareLesson } from "@/hooks/use-prepare-lesson";
 import { getSupportedLanguageName } from "@/lib/language-config";
 import type { PathUnit } from "@/lib/lesson/api-types";
 import type { StoryPathResponse } from "@/lib/story/api-types";
+import { cn } from "@/lib/utils";
 import { CheckpointCard } from "./checkpoint-card";
 import { PathHeader } from "./path-header";
 import { UnitNode } from "./unit-node";
@@ -73,33 +74,30 @@ export function PathView({ language, notice }: { language: string; notice?: stri
   let body: ReactNode;
   if (summary && !summary.hasProgress) {
     body = (
-      <div className="mt-10 rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl">
-        <div aria-hidden className="text-5xl">
-          🌍
-        </div>
-        <h1 className="mt-3 text-2xl font-extrabold">Start learning {languageName}</h1>
-        <p className="mt-2 text-slate-600">Add {languageName} to your account and we&apos;ll set up your path at the right level.</p>
-        <Link href={setupHref} className="mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 font-bold text-white">
+      <div className="mx-auto max-w-xl rounded-[26px] bg-field px-6 py-10 text-center sm:px-10 sm:py-14">
+        <h1 className="text-balance text-[34px] font-extrabold leading-tight sm:text-[46px]">Start learning {languageName}</h1>
+        <p className="mx-auto mt-3 max-w-[36ch] text-pretty text-lg leading-snug">Add {languageName} to your account and we&apos;ll set up your path at the right level.</p>
+        <Link href={setupHref} className={cn(brand.cta, "mt-7 w-full sm:w-auto")}>
           Add {languageName}
         </Link>
       </div>
     );
   } else if (summaryError || pathError) {
     body = (
-      <div className="mt-10 rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl" role="alert">
-        <p className="font-bold">{summaryError ?? pathError}</p>
-        <button type="button" onClick={() => window.location.reload()} className="mt-4 h-11 rounded-xl bg-indigo-600 px-5 font-bold text-white">
+      <div className="mx-auto mt-10 max-w-md text-center" role="alert">
+        <p className="text-xl font-bold">{summaryError ?? pathError}</p>
+        <button type="button" onClick={() => window.location.reload()} className={cn(brand.cta, "mt-5")}>
           Reload
         </button>
       </div>
     );
   } else if (loading || !summary || !path || viewLevel === null) {
     body = (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading your path">
-        <div className="h-40 rounded-3xl bg-white/10 motion-safe:animate-pulse" />
+      <div className="mx-auto max-w-md space-y-7" aria-busy="true" aria-label="Loading your path">
+        <div className="h-24 rounded-[22px] bg-paper-deep motion-safe:animate-pulse" />
         {OFFSETS.slice(0, 6).map((offset, index) => (
           <div key={index} className="flex justify-center" style={{ transform: `translateX(${offset}px)` }}>
-            <div className="h-[76px] w-[76px] rounded-full bg-white/10 motion-safe:animate-pulse" />
+            <div className="h-[80px] w-[80px] rounded-full bg-paper-deep motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
@@ -107,22 +105,21 @@ export function PathView({ language, notice }: { language: string; notice?: stri
   } else {
     const index = selected ? units.findIndex((unit) => unit.id === selected.id) : -1;
     body = (
-      <>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] lg:items-start lg:gap-x-16">
         <PathHeader
-          language={language}
           summary={summary}
           viewLevel={viewLevel}
           completedInView={units.filter((unit) => unit.completed).length}
           totalInView={units.length}
           onLevelChange={setViewLevel}
-          testEntry={<LevelTestEntry status={levelTest.status} surface="dark" />}
+          testEntry={<LevelTestEntry status={levelTest.status} />}
         />
         {notice && (
-          <p role="status" className="mt-3 rounded-2xl bg-amber-300/20 px-4 py-2 text-center text-sm font-semibold text-amber-100">
+          <p role="status" className="mt-4 rounded-2xl bg-lilac-200 px-4 py-2.5 text-base font-bold lg:col-start-1">
             {notice}
           </p>
         )}
-        <ol className="relative mx-auto mt-8 flex max-w-xs flex-col items-center gap-6 pb-4" aria-label={`Level ${viewLevel} units`}>
+        <ol className="relative mx-auto mt-9 flex w-full max-w-xs flex-col items-center gap-7 pb-6 lg:col-start-1 lg:mt-12" aria-label={`Level ${viewLevel} units`}>
           {units.map((unit, unitIndex) => {
             const checkpoint = path.checkpoints?.find((entry) => entry.afterUnitId === unit.id);
             return (
@@ -146,18 +143,18 @@ export function PathView({ language, notice }: { language: string; notice?: stri
           })}
         </ol>
         {selected && (
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-2 px-4 pb-4 pt-2 lg:bottom-0">
+          // Follows along at the bottom on phones; beside the path on larger screens.
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+10px)] z-10 -mx-2 lg:bottom-auto lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mx-0">
             <UnitPanel unit={selected} language={language} learnerLevel={path.learnerLevel} previousTitle={index > 0 ? units[index - 1].title : null} />
           </div>
         )}
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="relative isolate min-h-full text-white">
-      <BrandBackground className="-z-10 fixed" />
-      <div className="mx-auto w-full max-w-md px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[4.5rem] md:pt-24 lg:pb-2">{body}</div>
+    <div className={brand.page} data-field={language}>
+      <div className={cn(brand.wrap, "min-h-[100dvh] max-w-[1060px] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[5rem] md:pt-[6.5rem] lg:pb-16")}>{body}</div>
     </div>
   );
 }

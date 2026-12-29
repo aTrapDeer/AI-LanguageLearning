@@ -3,16 +3,14 @@
 import { useSession } from "next-auth/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { BrandBackground } from "@/components/learn";
 import { isCurriculumUnitId } from "@/lib/curriculum";
 import { resolveLanguageCode } from "@/lib/language-config";
 import { StoryPlayer } from "./story-player";
 
 function Loading() {
   return (
-    <div className="relative isolate flex min-h-[100dvh] items-center justify-center text-white" role="status" aria-live="polite">
-      <BrandBackground className="-z-10 fixed" />
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white" />
+    <div className="flex min-h-[100dvh] items-center justify-center" role="status" aria-live="polite">
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-lilac-300 border-t-ink-500" />
       <span className="sr-only">Loading…</span>
     </div>
   );

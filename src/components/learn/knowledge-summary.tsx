@@ -27,23 +27,23 @@ function Group({
   if (words.length === 0) return null;
   return (
     <div>
-      <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
+      <h3 className="flex items-center gap-1.5 text-[17px] font-bold">
         {icon}
         {title}
-        <span className="font-semibold text-slate-400">{words.length}</span>
+        <span className="font-semibold text-quiet">{words.length}</span>
       </h3>
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-      <ul className="mt-1.5 flex flex-wrap gap-1.5">
+      {hint && <p className="text-[15px] leading-snug text-quiet">{hint}</p>}
+      <ul className="mt-2 flex flex-wrap gap-2">
         {words.slice(0, MAX_SHOWN).map((word) => (
-          <li key={word.id} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm", tone)} title={word.translation}>
-            <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="font-bold text-slate-900">
+          <li key={word.id} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px]", tone)} title={word.translation}>
+            <span lang={config?.speechLocale} dir={config?.rtl ? "rtl" : "ltr"} className="font-bold">
               {word.word}
             </span>
-            <span className="text-slate-500">{word.translation}</span>
-            {word.after === "known" && word.before !== "known" && <span className="text-[10px] font-bold uppercase text-emerald-700">known</span>}
+            <span className="opacity-80">{word.translation}</span>
+            {word.after === "known" && word.before !== "known" && <span className="text-[13px] font-bold text-mint-700">known</span>}
           </li>
         ))}
-        {words.length > MAX_SHOWN && <li className="self-center text-xs text-slate-500">+{words.length - MAX_SHOWN} more</li>}
+        {words.length > MAX_SHOWN && <li className="self-center text-sm text-quiet">+{words.length - MAX_SHOWN} more</li>}
       </ul>
     </div>
   );
@@ -55,27 +55,27 @@ export function KnowledgeSummary({ summary, language, className }: { summary: Kn
   const { verified, strengthened, needsWork, seenInContext } = summary;
   if (verified.length + strengthened.length + needsWork.length === 0 && seenInContext === 0) return null;
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("space-y-5", className)}>
       <Group
-        icon={<BadgeCheck aria-hidden className="h-4 w-4 text-emerald-600" />}
+        icon={<BadgeCheck aria-hidden className="h-5 w-5 text-mint-700" />}
         title="Verified"
-        hint="Proved on their own — not just inside a sentence."
+        hint="Proved on their own, not just inside a sentence."
         words={verified}
         language={language}
-        tone="border-emerald-200 bg-emerald-50"
+        tone="bg-mint-100"
       />
-      <Group icon={<Sparkles aria-hidden className="h-4 w-4 text-indigo-500" />} title="Strengthened" words={strengthened} language={language} tone="border-indigo-100 bg-indigo-50/60" />
+      <Group icon={<Sparkles aria-hidden className="h-5 w-5 text-ink-500" />} title="Strengthened" words={strengthened} language={language} tone="bg-lilac-100" />
       <Group
-        icon={<TriangleAlert aria-hidden className="h-4 w-4 text-amber-600" />}
+        icon={<TriangleAlert aria-hidden className="h-5 w-5 text-ember-600" />}
         title="Needs work"
         hint="These come back in reviews and Smart practice."
         words={needsWork}
         language={language}
-        tone="border-amber-200 bg-amber-50"
+        tone="bg-ember-50"
       />
       {seenInContext > 0 && (
-        <p className="text-xs text-slate-500">
-          +{seenInContext} new {seenInContext === 1 ? "word" : "words"} met inside sentences — we&apos;ll check {seenInContext === 1 ? "it" : "them"} on {seenInContext === 1 ? "its" : "their"} own soon.
+        <p className="text-[15px] leading-snug text-quiet">
+          +{seenInContext} new {seenInContext === 1 ? "word" : "words"} met inside sentences. We&apos;ll check {seenInContext === 1 ? "it" : "them"} on {seenInContext === 1 ? "its" : "their"} own soon.
         </p>
       )}
     </div>

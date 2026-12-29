@@ -3,6 +3,7 @@
 import { AlertCircle, Flag, Lightbulb, Loader2, RotateCcw } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { Composer } from "@/components/chat/composer";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
 import { useRecorder } from "@/components/chat/use-recorder";
@@ -223,18 +224,10 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
 
   const topBarCenter = (
     <div className="min-w-0">
-      <p className="truncate text-base font-bold leading-tight">
-        {mission ? (
-          <>
-            <span aria-hidden>{mission.emoji} </span>
-            {mission.title}
-          </>
-        ) : (
-          "Mission"
-        )}
+      <p className="truncate text-lg font-extrabold leading-tight">
+        {mission?.title ?? "Mission"}
       </p>
-      <p className="truncate text-xs text-indigo-100/80">
-        <span aria-hidden>{language.flag} </span>
+      <p className="truncate text-[15px] leading-tight text-quiet">
         {mission && view === "play" ? `with ${mission.characterName}` : `${language.name} mission`}
       </p>
     </div>
@@ -246,9 +239,9 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
         type="button"
         onClick={() => setConfirmEnd(true)}
         disabled={busy !== null}
-        className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50"
+        className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-base font-bold hover:bg-ink-900/10 disabled:opacity-50"
       >
-        <Flag aria-hidden className="h-4 w-4" />
+        <Flag aria-hidden className="h-5 w-5" />
         End
       </button>
     ) : undefined;
@@ -256,7 +249,7 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
   let footer: ReactNode = undefined;
   if (view === "briefing" && detail) {
     footer = (
-      <div className="mx-auto w-full max-w-2xl space-y-2 px-4 pb-4 pt-2 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl space-y-3 border-t border-line px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
         {!detail.summary.unlocked ? (
           <MissionLocked reason={detail.summary.lockReason ?? "Keep going on your path to unlock this mission."} language={languageCode} />
         ) : unavailable ? (
@@ -264,7 +257,7 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
         ) : (
           <>
             {startError && (
-              <p role="alert" className="rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
+              <p role="alert" className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
                 {startError}
               </p>
             )}
@@ -273,15 +266,15 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
               onClick={() => void start(false)}
               disabled={starting || capReached}
               aria-busy={starting}
-              className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 text-lg font-extrabold text-slate-900 shadow-lg transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className={cn(brand.cta, "w-full")}
             >
-              {starting && <Loader2 aria-hidden className="h-5 w-5 animate-spin" />}
+              {starting && <Loader2 aria-hidden className="animate-spin" />}
               {starting ? "Setting the scene…" : detail.lastResult ? "Try again" : "Start mission"}
             </button>
             {detail.dailyLimit !== null && (
-              <p className="text-center text-xs text-indigo-100/80">
+              <p className="text-center text-base text-quiet">
                 {capReached
-                  ? "You've played today's missions. Come back tomorrow — lessons and the tutor are still open."
+                  ? "You've played today's missions. Come back tomorrow. Lessons and the tutor are still open."
                   : `${detail.dailyLimit - detail.attemptsToday} of ${detail.dailyLimit} missions left today`}
               </p>
             )}
@@ -292,19 +285,16 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
   } else if (view === "play" && attempt?.result) {
     const result = attempt.result;
     footer = (
-      <div className="mx-auto w-full max-w-2xl px-3 pb-4 pt-2 sm:px-6">
-        <div role="status" className="flex items-center gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-lg">
-          <span aria-hidden className="text-2xl">
-            {result.passed ? "🎉" : "⏱️"}
-          </span>
-          <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+      <div className="mx-auto w-full max-w-2xl border-t border-line px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-xl font-extrabold leading-snug">
             {result.passed ? "You reached the goal!" : result.endReason === "turns" ? "That was your last turn." : "Mission over."}
           </p>
           <button
             type="button"
             onClick={() => setReviewing(false)}
             autoFocus
-            className="h-11 shrink-0 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-4 text-sm font-bold text-white shadow-md hover:from-indigo-500 hover:to-purple-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+            className={cn(brand.cta, "w-full sm:w-auto")}
           >
             See your result
           </button>
@@ -313,25 +303,25 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
     );
   } else if (view === "play" && attempt) {
     footer = (
-      <div className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-3 pt-2 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl space-y-3 border-t border-line px-[18px] pb-4 pt-3 sm:px-8 sm:pb-6">
         {unavailable ? (
           <MissionUnavailable language={languageCode} compact />
         ) : (
           <>
             {confirmEnd && (
-              <div role="alertdialog" aria-labelledby="end-title" className="rounded-2xl bg-white p-3 text-slate-900 shadow-lg">
-                <p id="end-title" className="text-sm font-semibold">
+              <div role="alertdialog" aria-labelledby="end-title" className="rounded-[20px] bg-lilac-100 p-4">
+                <p id="end-title" className="text-lg font-bold leading-snug">
                   End the mission now? You&apos;ll be graded on what you&apos;ve done so far.
                 </p>
-                <div className="mt-2 flex gap-2">
-                  <button type="button" onClick={() => void end()} className="h-10 flex-1 rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-500">
+                <div className="mt-3 flex flex-col gap-3 min-[420px]:flex-row">
+                  <button type="button" onClick={() => void end()} data-tone="wrong" className={cn(brand.cta, "flex-1")}>
                     End mission
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmEnd(false)}
                     autoFocus
-                    className="h-10 flex-1 rounded-xl border-2 border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                    className={cn(brand.ghost, "flex-1")}
                   >
                     Keep going
                   </button>
@@ -344,23 +334,23 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
                 onClick={() => void hint()}
                 disabled={busy !== null || !nextObjective || hintShown}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200",
-                  hintShown ? "bg-white/5 text-indigo-100/60" : "bg-amber-300/20 text-amber-100 ring-1 ring-amber-200/40 hover:bg-amber-300/30",
+                  "inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-bold",
+                  hintShown ? "bg-[#f3f0ee] text-quiet" : "bg-ember-100 hover:bg-ember-200",
                   "disabled:cursor-not-allowed"
                 )}
               >
-                {busy === "hint" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Lightbulb aria-hidden className="h-4 w-4" />}
+                {busy === "hint" ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <Lightbulb aria-hidden className="h-5 w-5" />}
                 {hintShown ? "Hint shown" : "Hint"}
               </button>
-              <p className="min-w-0 truncate text-xs text-indigo-100/70">Speak or type in {language.name}</p>
+              <p className="min-w-0 truncate text-[15px] text-quiet">Speak or type in {language.name}</p>
             </div>
             {(actionError || recorder.error || audio.error) && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
-                <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-rose-200" />
+              <div role="alert" className="flex items-start gap-2.5 rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
+                <AlertCircle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
                 <span className="min-w-0 flex-1">{actionError?.text ?? recorder.error ?? audio.error}</span>
                 {actionError?.retry && draft.trim() && (
-                  <button type="button" onClick={() => void send()} className="inline-flex shrink-0 items-center gap-1 font-semibold text-white underline-offset-2 hover:underline">
-                    <RotateCcw aria-hidden className="h-3.5 w-3.5" />
+                  <button type="button" onClick={() => void send()} className="inline-flex shrink-0 items-center gap-1.5 font-extrabold underline-offset-4 hover:underline">
+                    <RotateCcw aria-hidden className="h-4 w-4" />
                     Retry
                   </button>
                 )}
@@ -389,7 +379,7 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
   }
 
   return (
-    <LessonShell exitHref={listHref(languageCode)} exitLabel="Back to missions" topBarCenter={topBarCenter} topBarEnd={topBarEnd} footer={footer}>
+    <LessonShell layout="page" language={languageCode} exitHref={listHref(languageCode)} exitLabel="Back to missions" topBarCenter={topBarCenter} topBarEnd={topBarEnd} footer={footer}>
       <div ref={anchorRef} aria-hidden className="h-0" />
       {view === "loading" && !loadError && (
         <div className="flex flex-1 items-center justify-center" role="status">
@@ -398,9 +388,9 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
       )}
 
       {loadError && (
-        <div role="alert" className="mx-auto mt-10 max-w-sm rounded-2xl bg-white/10 p-5 text-center text-sm ring-1 ring-white/15">
+        <div role="alert" className="m-auto max-w-sm text-center text-lg">
           <p>{loadError}</p>
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-full bg-white px-4 py-2 font-semibold text-indigo-700">
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={cn(brand.cta, "mt-5")}>
             Try again
           </button>
         </div>
@@ -411,7 +401,7 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
       {view === "play" && attempt && mission && (
         <>
           <ObjectiveChecklist objectives={attempt.objectives} nextId={attempt.nextObjectiveId} turnsLeft={attempt.turnsLeft} />
-          <div className="flex flex-col gap-3 pb-2" aria-live="polite" aria-relevant="additions">
+          <div className="flex flex-col gap-4 pb-2" aria-live="polite" aria-relevant="additions">
             {attempt.messages.map((message) => {
               if (message.role === "learner") return <LearnerTurn key={message.id} message={message} language={language} labels={labels} />;
               if (message.role === "hint") {
@@ -453,7 +443,7 @@ export function MissionPlayer({ language: languageCode, missionId }: { language:
         />
       )}
       {view === "result" && startError && (
-        <p role="alert" className="mx-auto mb-4 max-w-md rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-50 ring-1 ring-rose-300/40">
+        <p role="alert" className="mx-auto mb-4 max-w-md rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
           {startError}
         </p>
       )}

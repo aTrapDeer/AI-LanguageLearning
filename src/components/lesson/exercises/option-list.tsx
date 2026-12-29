@@ -48,7 +48,7 @@ export function OptionList({ stepId, options, answerId, language, showRomanizati
   };
 
   return (
-    <div role="group" aria-label="Answer options" className={cn("grid gap-3", layout === "grid" ? "grid-cols-2" : "grid-cols-1")}>
+    <div role="group" aria-label="Answer options" className={cn("grid gap-3.5", layout === "grid" ? "grid-cols-2" : "grid-cols-1")}>
       {ordered.map((option, index) => (
         <OptionButton
           key={option.id}
@@ -64,8 +64,8 @@ export function OptionList({ stepId, options, answerId, language, showRomanizati
               language={language}
               romanization={option.romanization}
               showRomanization={showRomanization}
-              className="text-xl"
-              romanizationClassName="text-xs"
+              className="text-xl leading-snug"
+              romanizationClassName="text-sm font-medium"
             />
           ) : (
             option.text

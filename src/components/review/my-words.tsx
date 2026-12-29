@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowRight, Dumbbell, Loader2, Plus, Search, Star, X } from "lucide-react";
+import { ArrowRight, Loader2, Plus, Search, Star, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import brand from "@/components/brand/brand.module.css";
+import { DumbbellSpot } from "@/components/brand/spots";
 import { workoutHref } from "@/lib/practice/links";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
 import type { VocabularyListItem, VocabularyListResponse } from "@/lib/review/types";
@@ -130,18 +132,18 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
   const chosen = filtered ? items.slice(0, 10).map((item) => item.id) : [];
 
   return (
-    <div className="rounded-3xl bg-white p-4 shadow-xl shadow-indigo-950/10 sm:p-6">
+    <div>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold text-slate-900">
-          My words{counts ? <span className="ml-2 text-base font-bold text-slate-400">{counts.total}</span> : null}
+        <h2 className="text-[32px] font-extrabold leading-tight sm:text-[40px]">
+          {counts && counts.total > 0 ? `${counts.total} ${counts.total === 1 ? "word" : "words"}` : "My words"}
         </h2>
         <button
           type="button"
           onClick={() => setAdding((value) => !value)}
           aria-expanded={adding}
-          className="inline-flex h-9 items-center gap-1 rounded-xl bg-indigo-50 px-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
+          className={cn(brand.ghost, "!min-h-11 shrink-0 !gap-1.5 !px-4 !py-1.5 !text-base")}
         >
-          {adding ? <X aria-hidden className="h-4 w-4" /> : <Plus aria-hidden className="h-4 w-4" />}
+          {adding ? <X aria-hidden /> : <Plus aria-hidden />}
           {adding ? "Close" : "Add word"}
         </button>
       </div>
@@ -149,23 +151,23 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
       {counts && counts.total > 0 && (!filtered || chosen.length > 0) && (
         <Link
           href={workoutHref(language, chosen)}
-          className="group mt-3 flex items-center gap-3 rounded-2xl bg-indigo-600 p-3 text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300"
+          className="group mt-4 flex items-center gap-4 rounded-[22px] bg-field p-4 sm:p-5"
         >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
-            <Dumbbell aria-hidden className="h-5 w-5" />
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/70">
+            <DumbbellSpot className="h-auto w-10" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-bold">{chosen.length > 0 ? `Train ${chosen.length === 1 ? "this word" : `these ${chosen.length} words`}` : "Word workout"}</span>
-            <span className="block text-sm text-white/80">
+            <span className="block text-xl font-extrabold leading-tight">{chosen.length > 0 ? `Train ${chosen.length === 1 ? "this word" : `these ${chosen.length} words`}` : "Word workout"}</span>
+            <span className="mt-0.5 block text-pretty text-base leading-snug">
               {chosen.length > 0 ? "From recognising them to typing them" : focusCount > 0 ? "Your starred words first, then your weakest" : "Your weakest words. Star the ones you want to focus on"}
             </span>
           </span>
-          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight aria-hidden className="h-6 w-6 shrink-0 transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
 
       {counts && counts.total > 0 && (
-        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Filter by how well you know them">
+        <div className="mt-4 grid grid-cols-3 gap-2.5" role="group" aria-label="Filter by how well you know them">
           {STATUS_ORDER.map((key) => (
             <button
               key={key}
@@ -174,18 +176,18 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
               onClick={() => setStatus((current) => (current === key ? null : key))}
               title={STATUS_META[key].hint}
               className={cn(
-                "rounded-xl px-1 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+                "flex flex-col-reverse rounded-2xl px-1 py-3 text-center",
                 STATUS_META[key].className,
-                status === key ? "ring-2 ring-slate-900/70" : status ? "opacity-60" : ""
+                status === key ? "shadow-[inset_0_0_0_2px_#18123f]" : status ? "opacity-60" : ""
               )}
             >
-              <span className="block text-[11px] font-bold uppercase tracking-wide">{STATUS_META[key].label}</span>
-              <span className="block text-lg font-extrabold tabular-nums">{counts[key]}</span>
+              <span className="block text-[15px] font-semibold leading-tight">{STATUS_META[key].label}</span>
+              <span className="block text-2xl font-extrabold leading-tight tabular-nums">{counts[key]}</span>
             </button>
           ))}
         </div>
       )}
-      {status && <p className="mt-2 text-xs text-slate-500">{STATUS_META[status].hint}. Tap again to show every word.</p>}
+      {status && <p className="mt-2.5 text-[15px] text-quiet">{STATUS_META[status].hint}. Tap again to show every word.</p>}
 
       {(focusCount > 0 || focusedOnly) && (
         <button
@@ -193,11 +195,11 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
           aria-pressed={focusedOnly}
           onClick={() => setFocusedOnly((value) => !value)}
           className={cn(
-            "mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
-            focusedOnly ? "border-amber-400 bg-amber-50 text-amber-900" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+            "mt-3 inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-bold",
+            focusedOnly ? "bg-ember-100 shadow-[inset_0_0_0_2px_#18123f]" : "bg-white shadow-[inset_0_0_0_2px_#dedbe1] hover:bg-lilac-50"
           )}
         >
-          <Star aria-hidden className="h-4 w-4 fill-amber-400 text-amber-500" />
+          <Star aria-hidden className="h-5 w-5 fill-ember-400 text-ember-500" />
           Starred <span className="tabular-nums">{focusCount}</span>
         </button>
       )}
@@ -209,36 +211,36 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
       )}
 
       {flash && (
-        <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+        <p role="status" className="mt-4 rounded-2xl bg-mint-100 px-4 py-2.5 text-base font-semibold text-mint-800">
           {flash}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p role="alert" className="mt-4 rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold text-coral-800">
           {error}
         </p>
       )}
 
       {(counts?.total ?? 0) > 0 && (
-        <label className="relative mt-4 block">
+        <label className="relative mt-5 block">
           <span className="sr-only">Search your words</span>
-          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-quiet" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search words or meanings"
-            className="h-11 w-full rounded-xl border-2 border-slate-200 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+            className="h-12 w-full rounded-2xl border-2 border-[#c9c6d8] bg-white pl-12 pr-4 text-[17px] text-ink-900 outline-none placeholder:text-[#757185] focus:border-ink-500"
           />
         </label>
       )}
 
       {!filtered && data && data.weakest.length > 0 && (
-        <section className="mt-4" aria-labelledby="weakest-words">
-          <h3 id="weakest-words" className="text-xs font-bold uppercase tracking-wide text-rose-600">
+        <section className="mt-8" aria-labelledby="weakest-words">
+          <h3 id="weakest-words" className="border-b border-line pb-2 text-[22px] font-extrabold leading-tight sm:text-[26px]">
             Needs practice
           </h3>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-line">
             {data.weakest.map((item) => (
               <WordRow key={`weak-${item.id}`} item={item} language={language} onDelete={handleDelete} onFocus={handleFocus} />
             ))}
@@ -247,16 +249,16 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
       )}
 
       {data ? (
-        <section className="mt-4" aria-labelledby="all-words">
-          <h3 id="all-words" className="text-xs font-bold uppercase tracking-wide text-slate-500">
+        <section className="mt-8" aria-labelledby="all-words">
+          <h3 id="all-words" className="border-b border-line pb-2 text-[22px] font-extrabold leading-tight sm:text-[26px]">
             {debouncedQuery ? `Matches for "${debouncedQuery}"` : focusedOnly ? "Starred words" : status ? `${STATUS_META[status].label} words` : "Recently added"}
           </h3>
           {items.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="py-8 text-center text-[17px] text-quiet">
               {debouncedQuery ? "No words match that search." : status || focusedOnly ? "No words here yet." : "No words yet. Add one above, or finish a lesson."}
             </p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {items.map((item) => (
                 <WordRow key={item.id} item={item} language={language} onDelete={handleDelete} onFocus={handleFocus} />
               ))}
@@ -267,15 +269,15 @@ export function MyWords({ language, startAdding = false, onDeckChanged, initialS
               type="button"
               onClick={loadMore}
               disabled={loadingMore}
-              className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              className={cn(brand.ghost, "mt-5 w-full")}
             >
-              {loadingMore && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
+              {loadingMore && <Loader2 aria-hidden className="animate-spin" />}
               Show more
             </button>
           )}
         </section>
       ) : (
-        !error && <div className="mt-4 h-24 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" />
+        !error && <div className="mt-5 h-40 rounded-[22px] bg-paper-deep motion-safe:animate-pulse" aria-busy="true" />
       )}
     </div>
   );

@@ -11,13 +11,12 @@ export interface StarRatingProps {
   size?: "sm" | "md" | "lg";
   /** Pop the earned stars in one after another (end-of-lesson). */
   animate?: boolean;
-  surface?: "dark" | "light";
   className?: string;
 }
 
 const ICON = { sm: "h-4 w-4", md: "h-6 w-6", lg: "h-10 w-10" } as const;
 
-export function StarRating({ stars, max = 3, size = "md", animate = false, surface = "light", className }: StarRatingProps) {
+export function StarRating({ stars, max = 3, size = "md", animate = false, className }: StarRatingProps) {
   const reduceMotion = usePrefersReducedMotion();
   const earned = Math.min(max, Math.max(0, Math.floor(stars)));
 
@@ -30,7 +29,7 @@ export function StarRating({ stars, max = 3, size = "md", animate = false, surfa
             aria-hidden
             className={cn(
               ICON[size],
-              filled ? "fill-amber-400 text-amber-400" : surface === "dark" ? "text-white/30" : "text-slate-300"
+              filled ? "fill-ember-400 text-ember-500" : "fill-[#eeeaf7] text-lilac-400"
             )}
           />
         );

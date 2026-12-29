@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowRight, CalendarClock, CheckCircle2, Clock, Headphones, Keyboard, Loader2, Lock, ShieldCheck, Target } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, Clock, Headphones, Keyboard, Loader2, Lock, Mountain, ShieldCheck, Target } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import brand from "@/components/brand/brand.module.css";
 import { LessonShell } from "@/components/learn";
 import { notifyLearnSummaryChanged } from "@/hooks/use-learn-summary";
 import { getSupportedLanguageName } from "@/lib/language-config";
 import type { ContentStatus, LevelTestStatus, SittingView, TestAnswer } from "@/lib/level-test/types";
 import { getLevelInfo } from "@/lib/levels";
+import { cn } from "@/lib/utils";
 import { formatTestDate, LevelTestError, levelTestApi } from "./level-test-api";
 import { TestItemView } from "./test-item";
 import { TestResults } from "./test-results";
@@ -24,9 +26,9 @@ function unavailableMessage(reason: Extract<ContentStatus, { status: "unavailabl
 
 function Rule({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-amber-200">{icon}</span>
-      <span className="text-[15px] leading-snug text-white/90">{children}</span>
+    <li className="flex items-start gap-3.5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lilac-200 text-ink-500">{icon}</span>
+      <span className="pt-1.5 text-pretty text-[17px] leading-snug">{children}</span>
     </li>
   );
 }
@@ -37,16 +39,16 @@ function PrimaryButton({ onClick, disabled, busy, children }: { onClick: () => v
       type="button"
       onClick={onClick}
       disabled={disabled || busy}
-      className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 text-lg font-extrabold text-orange-950 shadow-lg transition hover:from-amber-200 hover:to-orange-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200 disabled:opacity-60"
+      className={cn(brand.cta, "w-full")}
     >
-      {busy && <Loader2 aria-hidden className="h-5 w-5 animate-spin" />}
+      {busy && <Loader2 aria-hidden className="animate-spin" />}
       {children}
     </button>
   );
 }
 
 function Footer({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-2xl space-y-2 px-4 pb-4 pt-2 sm:px-6">{children}</div>;
+  return <div className="space-y-3 px-[18px] pb-5 pt-3 sm:px-8 sm:pb-8">{children}</div>;
 }
 
 /** Intro, waiting and unavailable states: the rules up front, and the one action that fits. */
@@ -79,7 +81,7 @@ function StatusScreen({
     footer = (
       <Footer>
         {error && (
-          <p role="alert" className="rounded-xl bg-rose-500/20 px-3 py-2 text-sm font-semibold text-rose-100">
+          <p role="alert" className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
             {error}
           </p>
         )}
@@ -90,7 +92,7 @@ function StatusScreen({
             {preparing ? "Preparing your test…" : `Start the Level ${level.level} test`}
           </PrimaryButton>
         )}
-        <p className="text-center text-xs text-white/70">Starting uses this week&apos;s test. Preparing it doesn&apos;t.</p>
+        <p className="text-center text-[15px] leading-snug text-quiet">Starting uses this week&apos;s test. Preparing it doesn&apos;t.</p>
       </Footer>
     );
   }
@@ -99,28 +101,26 @@ function StatusScreen({
   if (status.state === "max_level") {
     body = (
       <div className="text-center">
-        <p className="text-5xl" aria-hidden>
-          🏔️
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-extrabold">You&apos;re at the top</h1>
-        <p className="mt-2 text-white/80">Level 10 is the highest level, so there&apos;s nothing to test into. Keep going with your path and missions.</p>
+        <Mountain aria-hidden strokeWidth={1.8} className="mx-auto h-16 w-16 text-ink-500" />
+        <h1 className="mt-4 text-balance text-[34px] font-extrabold leading-[1.1]">You&apos;re at the top</h1>
+        <p className="mt-3 text-pretty text-[17px] leading-snug text-quiet sm:text-lg">Level 10 is the highest level, so there&apos;s nothing to test into. Keep going with your path and missions.</p>
       </div>
     );
   } else if (status.state === "no_progress") {
     body = (
       <div className="text-center">
-        <h1 className="font-display text-3xl font-extrabold">Add {languageName} first</h1>
-        <p className="mt-2 text-white/80">Set up {languageName} on your account, then you can test your level.</p>
+        <h1 className="text-balance text-[34px] font-extrabold leading-[1.1]">Add {languageName} first</h1>
+        <p className="mt-3 text-pretty text-[17px] leading-snug text-quiet sm:text-lg">Set up {languageName} on your account, then you can test your level.</p>
       </div>
     );
   } else if (status.state === "cooldown") {
     body = (
       <div className="text-center">
-        <CalendarClock aria-hidden className="mx-auto h-12 w-12 text-amber-200" />
-        <h1 className="mt-3 font-display text-3xl font-extrabold">Next test: {formatTestDate(status.nextAvailableAt)}</h1>
-        <p className="mt-2 text-white/80">The level test can be taken once a week per language, so a result always means something.</p>
+        <CalendarClock aria-hidden className="mx-auto h-14 w-14 text-ink-500" />
+        <h1 className="mt-4 text-balance text-[34px] font-extrabold leading-[1.1]">Next test: {formatTestDate(status.nextAvailableAt)}</h1>
+        <p className="mt-3 text-pretty text-[17px] leading-snug text-quiet sm:text-lg">The level test can be taken once a week per language, so a result always means something.</p>
         {status.last && (
-          <p className="mt-4 rounded-2xl bg-white/10 px-4 py-3 text-sm text-white/85">
+          <p className="mt-5 text-balance rounded-2xl bg-lilac-100 px-4 py-3 text-[17px] leading-snug">
             Last time you{" "}
             {status.last.finalLevel > status.last.startLevel
               ? `moved from Level ${status.last.startLevel} to Level ${status.last.finalLevel}`
@@ -133,39 +133,38 @@ function StatusScreen({
   } else {
     body = (
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-200">Level test · {languageName}</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-          Test out of Level {level.level} · {level.cefr}
+        <p className="text-[17px] font-semibold text-quiet">{languageName}, {level.cefr}</p>
+        <h1 className="mt-1 text-balance text-[34px] font-extrabold leading-[1.08] sm:text-[48px]">
+          Test out of Level {level.level}
         </h1>
-        <p className="mt-2 text-white/80">
-          Learned more since you were placed? Show it here. Pass and you move up — and you can keep going, a level at a time, until you reach one you don&apos;t
-          pass.
+        <p className="mt-3 text-pretty text-[17px] leading-snug text-quiet sm:text-lg">
+          Learned more since you were placed? Show it here. Pass and you move up, one level at a time, for as long as you keep passing.
         </p>
-        <ul className="mt-6 grid gap-3" aria-label="How the test works">
-          <Rule icon={<Target aria-hidden className="h-4 w-4" />}>
+        <ul className="mt-6 grid gap-4" aria-label="How the test works">
+          <Rule icon={<Target aria-hidden className="h-5 w-5" />}>
             Each level has about 16 questions from across its units. Score <strong>{passPercent}%</strong> or more to pass.
           </Rule>
-          <Rule icon={<Keyboard aria-hidden className="h-4 w-4" />}>
+          <Rule icon={<Keyboard aria-hidden className="h-5 w-5" />}>
             Type words, build sentences, pick meanings, then answer questions about a short conversation.
           </Rule>
-          <Rule icon={<Headphones aria-hidden className="h-4 w-4" />}>Some questions are listening: have your sound on.</Rule>
-          <Rule icon={<ShieldCheck aria-hidden className="h-4 w-4" />}>
-            No right or wrong until the end, no going back. If you don&apos;t know, skip it (it counts as wrong) — guessing won&apos;t get you through.
+          <Rule icon={<Headphones aria-hidden className="h-5 w-5" />}>Some questions are listening: have your sound on.</Rule>
+          <Rule icon={<ShieldCheck aria-hidden className="h-5 w-5" />}>
+            No right or wrong until the end, no going back. If you don&apos;t know, skip it (it counts as wrong). Guessing won&apos;t get you through.
           </Rule>
-          <Rule icon={<Clock aria-hidden className="h-4 w-4" />}>
+          <Rule icon={<Clock aria-hidden className="h-5 w-5" />}>
             About {status.minutesPerStage} minutes per level, 30 minutes at most.
             {status.cooldownDays === 7 ? " One test a week." : status.cooldownDays > 0 ? ` One test every ${status.cooldownDays} days.` : ""}
           </Rule>
-          <Rule icon={<Lock aria-hidden className="h-4 w-4" />}>Your level only ever goes up here, never down.</Rule>
+          <Rule icon={<Lock aria-hidden className="h-5 w-5" />}>Your level only ever goes up here, never down.</Rule>
         </ul>
         {preparing && (
-          <p role="status" className="mt-6 flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm text-white/90">
-            <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
+          <p role="status" className="mt-6 flex items-center gap-3 rounded-2xl bg-lilac-100 px-4 py-3 text-base leading-snug">
+            <Loader2 aria-hidden className="h-5 w-5 shrink-0 animate-spin text-ink-500" />
             Preparing your test… This takes a moment the first time anyone tests this level.
           </p>
         )}
         {unavailable && (
-          <p role="alert" className="mt-6 rounded-2xl bg-amber-300/20 px-4 py-3 text-sm font-semibold text-amber-100">
+          <p role="alert" className="mt-6 rounded-2xl bg-ember-50 px-4 py-2.5 text-base font-semibold leading-snug">
             {unavailable} Your weekly test hasn&apos;t been used.
           </p>
         )}
@@ -174,7 +173,7 @@ function StatusScreen({
   }
 
   return (
-    <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">Level test</span>} footer={footer}>
+    <LessonShell language={status.language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="text-lg font-extrabold">Level test</span>} footer={footer}>
       <div className="flex flex-1 flex-col justify-center py-2">{body}</div>
     </LessonShell>
   );
@@ -242,32 +241,32 @@ function Runner({ view, language, pathHref, onView }: { view: SittingView; langu
   }, [expired, onView, view.id]);
 
   if (!item || !stage) return null;
-  const level = getLevelInfo(stage.level);
 
   return (
     <LessonShell
+      language={language}
       exitHref={pathHref}
       exitLabel="Leave the test (it stays open until it times out)"
       progress={stage.itemCount ? stage.position / stage.itemCount : 0}
       progressLabel={`Question ${stage.position + 1} of ${stage.itemCount}`}
       topBarEnd={
-        <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-extrabold tabular-nums">
-          L{level.level} · {stage.position + 1}/{stage.itemCount}
+        <span className="text-base font-bold tabular-nums">
+          {stage.position + 1}/{stage.itemCount}
         </span>
       }
       footer={
         <Footer>
           {error && (
-            <p role="alert" className="rounded-xl bg-rose-500/20 px-3 py-2 text-sm font-semibold text-rose-100">
+            <p role="alert" className="rounded-2xl bg-coral-200 px-4 py-2.5 text-base font-semibold leading-snug text-coral-800">
               {error}
             </p>
           )}
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <button
               type="button"
               onClick={() => void send(null)}
               disabled={sending}
-              className="h-14 shrink-0 rounded-2xl border-2 border-white/30 px-4 text-sm font-bold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 disabled:opacity-60 sm:px-5"
+              className={cn(brand.ghost, "shrink-0 !px-4 sm:!px-6")}
             >
               I don&apos;t know
             </button>
@@ -275,23 +274,23 @@ function Runner({ view, language, pathHref, onView }: { view: SittingView; langu
               type="button"
               onClick={() => draft && void send(draft)}
               disabled={!draft || sending}
-              className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-extrabold text-indigo-700 shadow-lg transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 disabled:bg-white/30 disabled:text-white/70"
+              data-waiting={!sending || undefined}
+              className={cn(brand.cta, "flex-1")}
             >
-              {sending ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : null}
+              {sending ? <Loader2 aria-hidden className="animate-spin" /> : null}
               Next
-              {!sending && <ArrowRight aria-hidden className="h-5 w-5" />}
+              {!sending && <ArrowRight aria-hidden />}
             </button>
           </div>
-          <p className="text-center text-xs text-white/65">{left !== null ? `${left} min left · ` : ""}Answers are checked at the end</p>
+          <p className="text-center text-[15px] text-quiet">{left !== null ? `${left} min left · ` : ""}Answers are checked at the end</p>
         </Footer>
       }
     >
       <div className="flex flex-1 flex-col gap-3">
-        {view.itemUnit && item.format !== "story" && (
-          <p className="text-xs font-semibold text-white/65">
-            <span aria-hidden>{view.itemUnit.emoji}</span> {view.itemUnit.title}
-          </p>
-        )}
+        <p className="text-center text-base font-semibold text-quiet">
+          Level {stage.level}
+          {view.itemUnit && item.format !== "story" ? `: ${view.itemUnit.title}` : ""}
+        </p>
         <TestItemView
           key={item.id}
           item={item}
@@ -309,6 +308,7 @@ function Runner({ view, language, pathHref, onView }: { view: SittingView; langu
 /** After a passed stage: the learner is placed already; they choose whether to try the next level. */
 function BetweenStages({
   view,
+  language,
   pathHref,
   busy,
   message,
@@ -316,6 +316,7 @@ function BetweenStages({
   onFinish,
 }: {
   view: SittingView;
+  language: string;
   pathHref: string;
   busy: "continue" | "finish" | null;
   message: string | null;
@@ -327,13 +328,14 @@ function BetweenStages({
   if (!last || !next) return null;
   return (
     <LessonShell
+      language={language}
       exitHref={pathHref}
       exitLabel="Back to your path"
-      topBarCenter={<span className="font-bold">Level test</span>}
+      topBarCenter={<span className="text-lg font-extrabold">Level test</span>}
       footer={
         <Footer>
           {message && (
-            <p role="status" className="rounded-xl bg-amber-300/20 px-3 py-2 text-sm font-semibold text-amber-100">
+            <p role="status" className="rounded-2xl bg-ember-50 px-4 py-2.5 text-base font-semibold leading-snug">
               {message}
             </p>
           )}
@@ -344,27 +346,27 @@ function BetweenStages({
             type="button"
             onClick={onFinish}
             disabled={busy !== null}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-white/30 font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
+            className={cn(brand.ghost, "w-full")}
           >
-            {busy === "finish" && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
+            {busy === "finish" && <Loader2 aria-hidden className="animate-spin" />}
             Finish here and see my results
           </button>
         </Footer>
       }
     >
       <div className="flex flex-1 flex-col justify-center gap-5 py-4 text-center">
-        <CheckCircle2 aria-hidden className="mx-auto h-14 w-14 text-emerald-300" />
+        <CheckCircle2 aria-hidden className="mx-auto h-16 w-16 text-[#1f8a5b]" />
         <div>
-          <h1 className="font-display text-3xl font-extrabold">Level {last.level} passed</h1>
-          <p className="mt-2 text-lg text-white/85">
+          <h1 className="text-balance text-[34px] font-extrabold leading-[1.1]">Level {last.level} passed</h1>
+          <p className="mt-3 text-pretty text-xl leading-snug">
             {last.correct} of {last.total} right. You&apos;re now <strong>Level {next.level}</strong> ({next.cefr} {next.label}).
           </p>
         </div>
-        <div className="mx-auto max-w-sm rounded-2xl bg-white/10 px-4 py-3 text-sm text-white/85">
+        <div className="mx-auto max-w-md rounded-[20px] bg-lilac-100 px-5 py-4 text-pretty text-[17px] leading-snug">
           <p>
             Want to see if you can go higher? Level {next.level}&apos;s part works the same way: about 16 questions, {Math.round(view.passMark * 100)}% to pass.
           </p>
-          <p className="mt-1 text-white/65">If you stop now you keep Level {next.level}. The offer lapses after 30 minutes.</p>
+          <p className="mt-2 text-quiet">If you stop now you keep Level {next.level}. The offer lapses after 30 minutes.</p>
         </div>
       </div>
     </LessonShell>
@@ -492,9 +494,9 @@ export function LevelTestView({ language }: { language: string }) {
 
   if (screen.kind === "loading") {
     return (
-      <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">Level test</span>}>
+      <LessonShell language={language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="text-lg font-extrabold">Level test</span>}>
         <div className="flex flex-1 items-center justify-center" role="status" aria-live="polite">
-          <Loader2 aria-hidden className="h-10 w-10 animate-spin text-white/80" />
+          <Loader2 aria-hidden className="h-10 w-10 animate-spin text-ink-500" />
           <span className="sr-only">Loading…</span>
         </div>
       </LessonShell>
@@ -502,10 +504,10 @@ export function LevelTestView({ language }: { language: string }) {
   }
   if (screen.kind === "error") {
     return (
-      <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">Level test</span>}>
+      <LessonShell language={language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="text-lg font-extrabold">Level test</span>}>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" role="alert">
-          <p className="text-lg font-bold">{screen.message}</p>
-          <button type="button" onClick={() => void load()} className="h-12 rounded-xl bg-white px-6 font-bold text-indigo-700">
+          <p className="max-w-sm text-balance text-2xl font-extrabold leading-tight">{screen.message}</p>
+          <button type="button" onClick={() => void load()} className={brand.cta}>
             Try again
           </button>
         </div>
@@ -532,6 +534,7 @@ export function LevelTestView({ language }: { language: string }) {
     return (
       <BetweenStages
         view={view}
+        language={language}
         pathHref={pathHref}
         busy={busy}
         message={betweenMessage}
@@ -542,7 +545,7 @@ export function LevelTestView({ language }: { language: string }) {
   }
   if ((view.status === "completed" || view.status === "expired") && view.result) {
     return (
-      <LessonShell exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="font-bold">Level test results</span>}>
+      <LessonShell language={language} exitHref={pathHref} exitLabel="Back to your path" topBarCenter={<span className="text-lg font-extrabold">Level test results</span>}>
         <TestResults result={view.result} language={language} pathHref={pathHref} />
       </LessonShell>
     );

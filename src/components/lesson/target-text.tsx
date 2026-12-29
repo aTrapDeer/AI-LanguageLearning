@@ -32,7 +32,7 @@ export function TargetText({
         {text}
       </span>
       {showRomanization && romanization && (
-        <span lang="en" dir="ltr" className={cn("text-sm font-normal opacity-75", romanizationClassName)}>
+        <span lang="en" dir="ltr" className={cn("text-sm font-medium", romanizationClassName)}>
           {romanization}
         </span>
       )}

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { BookOpen, Headphones, Map as MapIcon, RotateCcw, Target } from "lucide-react";
 import { KnowledgeSummary, SessionSummary, type SessionSummaryAction } from "@/components/learn";
+import brand from "@/components/brand/brand.module.css";
 import type { CompleteLessonResponse, StartLessonResponse } from "@/lib/lesson/api-types";
+import { sceneForUnit } from "@/lib/unit-scenes";
 import { cn } from "@/lib/utils";
 import { TargetText } from "../target-text";
 
@@ -18,7 +20,7 @@ export interface LessonCompleteProps {
 
 function wordsHeading(total: number, added: number) {
   if (added === total) return `${total} word${total === 1 ? "" : "s"} added to your review deck`;
-  if (added === 0) return `${total} words practised — all already in your review deck`;
+  if (added === 0) return `${total} words practised, all already in your review deck`;
   return `${total} words practised · ${added} new in your review deck`;
 }
 
@@ -34,20 +36,22 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
   const primary: SessionSummaryAction = !passed
     ? { label: "Try again", onClick: onReplay }
     : result.nextUnit && result.nextUnit.id !== lesson.unit.id
-      ? { label: `Next: ${result.nextUnit.emoji} ${result.nextUnit.title}`, href: unitHref(result.nextUnit.id) }
+      ? { label: `Next: ${result.nextUnit.title}`, href: unitHref(result.nextUnit.id) }
       : { label: "Back to your path", href: pathHref };
 
   const title = !passed ? "Good effort!" : result.stars === 3 ? "Perfect lesson!" : "Lesson complete!";
   const subtitle = !passed
-    ? `${result.correctCount} of ${result.totalCount} right first time — get half right to pass this unit.`
+    ? `${result.correctCount} of ${result.totalCount} right first time. Get half right to pass this unit.`
     : result.alreadyCompleted
       ? "You already finished this lesson."
-      : `${lesson.unit.emoji} ${lesson.unit.title} · ${result.correctCount}/${result.totalCount} right first time`;
+      : `${lesson.unit.title} · ${result.correctCount} of ${result.totalCount} right first time`;
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center py-2">
       <SessionSummary
         title={title}
+        scene={passed ? sceneForUnit(lesson.unit) : undefined}
+        passed={passed}
         subtitle={subtitle}
         stars={result.stars}
         accuracy={result.accuracy}
@@ -58,74 +62,74 @@ export function LessonComplete({ language, lesson, result, bestCombo, pathHref, 
         goalJustReached={activity?.goalJustReached}
         dailyXp={activity?.dailyXp}
         dailyGoal={activity?.dailyGoal}
-        stats={bestCombo >= 3 ? [{ label: "Best combo", value: `🔥 ${bestCombo}` }] : []}
+        stats={bestCombo >= 3 ? [{ label: "Best combo", value: bestCombo }] : []}
         primaryAction={primary}
         secondaryAction={{ label: "Practise in chat", href: chatHref }}
       >
         {result.words.length > 0 && (
           <div>
-            <h3 className="text-sm font-bold text-slate-700">{wordsHeading(result.words.length, newCount)}</h3>
+            <h3 className="text-[17px] font-bold">{wordsHeading(result.words.length, newCount)}</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {result.words.map((word) => (
                 <li
                   key={word.word}
-                  title={word.missed ? `${word.translation} — due for review now` : word.translation}
+                  title={word.missed ? `${word.translation}, due for review now` : word.translation}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm",
-                    word.missed ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-slate-50"
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px]",
+                    word.missed ? "bg-ember-100" : "bg-lilac-100"
                   )}
                 >
-                  <TargetText text={word.word} language={language} showRomanization={false} className="font-bold text-slate-900" />
-                  <span className="text-slate-500">{word.translation}</span>
+                  <TargetText text={word.word} language={language} showRomanization={false} className="font-bold" />
+                  <span className="text-ink-600">{word.translation}</span>
                 </li>
               ))}
             </ul>
-            {missed > 0 && <p className="mt-2 text-xs text-amber-700">Highlighted words come up for review first.</p>}
+            {missed > 0 && <p className="mt-2 text-[15px] text-ember-800">Highlighted words come up for review first.</p>}
           </div>
         )}
-        <KnowledgeSummary summary={result.knowledge} language={language} className={result.words.length > 0 ? "mt-4 border-t border-slate-100 pt-4" : undefined} />
+        <KnowledgeSummary summary={result.knowledge} language={language} className={result.words.length > 0 ? "mt-6 border-t border-line pt-5" : undefined} />
       </SessionSummary>
 
-      <div className="mt-4 w-full max-w-md space-y-4">
+      <div className="mt-7 w-full max-w-md space-y-4">
         {passed && result.storyAvailable !== false && (
           <Link
             href={`/learn/story?lang=${encodeURIComponent(language)}&unit=${encodeURIComponent(lesson.unit.id)}`}
-            className="flex items-center gap-3 rounded-3xl bg-amber-300 p-4 text-left text-amber-950 shadow-lg transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-100"
+            className="flex items-center gap-3.5 rounded-[20px] bg-field p-4 text-left"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-950/10">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/60">
               <Headphones aria-hidden className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-extrabold">Listen to the story</span>
-              <span className="block text-sm text-amber-900">A short conversation that uses these words</span>
+              <span className="block text-lg font-extrabold leading-tight">Listen to the story</span>
+              <span className="mt-0.5 block text-[15px] leading-snug">A short conversation that uses these words</span>
             </span>
           </Link>
         )}
         {lesson.plan.culture && (
-          <div className="rounded-3xl bg-white/10 p-4 text-left backdrop-blur-sm">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-200">Did you know?</p>
-            <p className="mt-1 text-sm leading-relaxed text-white/90">{lesson.plan.culture}</p>
+          <div className="rounded-[20px] bg-lilac-100 p-4 text-left">
+            <p className="text-base font-bold">Did you know?</p>
+            <p className="mt-1 text-pretty text-base leading-relaxed text-ink-600">{lesson.plan.culture}</p>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-sm font-semibold text-white/90">
-          <Link href={`/flashcards?lang=${encodeURIComponent(language)}`} className="inline-flex items-center gap-1 hover:underline">
-            <BookOpen aria-hidden className="h-4 w-4" />
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-0 text-ink-500">
+          <Link href={`/flashcards?lang=${encodeURIComponent(language)}`} className={cn(brand.textlink, "!text-base")}>
+            <BookOpen aria-hidden />
             {missed > 0 ? `Review ${missed} tricky word${missed === 1 ? "" : "s"}` : "Review words"}
           </Link>
           {(result.knowledge?.needsWork.length ?? 0) + (result.knowledge?.seenInContext ?? 0) > 0 && (
-            <Link href={`/practice?lang=${encodeURIComponent(language)}`} className="inline-flex items-center gap-1 hover:underline">
-              <Target aria-hidden className="h-4 w-4" />
+            <Link href={`/practice?lang=${encodeURIComponent(language)}`} className={cn(brand.textlink, "!text-base")}>
+              <Target aria-hidden />
               Smart practice
             </Link>
           )}
           {passed && (
-            <button type="button" onClick={onReplay} className="inline-flex items-center gap-1 hover:underline">
-              <RotateCcw aria-hidden className="h-4 w-4" />
+            <button type="button" onClick={onReplay} className={cn(brand.textlink, "!text-base")}>
+              <RotateCcw aria-hidden />
               Replay unit
             </button>
           )}
-          <Link href={pathHref} className="inline-flex items-center gap-1 hover:underline">
-            <MapIcon aria-hidden className="h-4 w-4" />
+          <Link href={pathHref} className={cn(brand.textlink, "!text-base")}>
+            <MapIcon aria-hidden />
             Your path
           </Link>
         </div>

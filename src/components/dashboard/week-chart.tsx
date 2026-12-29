@@ -48,7 +48,7 @@ export function WeekChart({ history, goal }: { history: DailyHistoryEntry[] | nu
                 <motion.div
                   className={cn(
                     "relative w-full max-w-[2.25rem] origin-bottom rounded-[0.6rem]",
-                    entry.goalMet ? "bg-gradient-to-t from-ember-500 to-ember-300" : entry.xp > 0 ? "bg-ink-300" : "bg-ink-100",
+                    entry.goalMet ? "bg-ember-400" : entry.xp > 0 ? "bg-ink-300" : "bg-ink-100",
                   )}
                   style={{ height: entry.xp === 0 ? 6 : `max(12px, ${percent(entry.xp)}%)` }}
                   initial={reduceMotion ? false : { scaleY: 0 }}
