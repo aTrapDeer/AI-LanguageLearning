@@ -506,7 +506,7 @@ function TravelPageContent() {
                   Travel interpreter
                 </div>
                 <div>
-                  <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+                  <h1 className="text-3xl font-bold md:text-4xl">
                     Live help for real-world conversations
                   </h1>
                   <p className="mt-2 max-w-3xl text-sm text-muted-foreground md:text-base">

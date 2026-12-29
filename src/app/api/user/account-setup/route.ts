@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, requireUser } from "@/lib/api-auth";
-import { completeAccountSetup, toPublicUser } from "@/lib/database";
-import { SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
+import { completeAccountSetup, toPublicUser, upsertVocabulary } from "@/lib/database";
+import { isSupportedLanguageCode, SUPPORTED_LANGUAGE_CODES } from "@/lib/language-config";
 import { ONBOARDING_PROFICIENCY_OPTIONS } from "@/lib/levels";
 import { scheduleLessonPreparation } from "@/lib/lesson/service";
+import { STARTER_WORD_COUNT, starterVocabulary } from "@/lib/starter-lesson";
 
 // Bounds the first lessons' preparation, which runs after the response.
 export const maxDuration = 60;
@@ -17,6 +18,11 @@ const AccountSetupSchema = z.object({
   activeLanguage: z.enum(SUPPORTED_LANGUAGE_CODES).optional(),
   /** Onboarding self-assessment per language ("1".."5"); stored as levels 1/3/5/7/9. */
   proficiencyLevels: z.record(z.enum(SUPPORTED_LANGUAGE_CODES), z.enum(ONBOARDING_CHOICES)).optional(),
+  /** Words learned on the landing page before signing up, by number, in the active language. */
+  starterWords: z
+    .array(z.number().int().min(0).max(STARTER_WORD_COUNT - 1))
+    .max(STARTER_WORD_COUNT)
+    .optional(),
 });
 
 export async function POST(req: Request) {
@@ -30,7 +36,7 @@ export async function POST(req: Request) {
       return jsonError(400, validationResult.error.issues[0]?.message ?? "Invalid request");
     }
 
-    const { learningLanguages, activeLanguage, proficiencyLevels = {} } = validationResult.data;
+    const { learningLanguages, activeLanguage, proficiencyLevels = {}, starterWords = [] } = validationResult.data;
 
     if (activeLanguage && !learningLanguages.includes(activeLanguage)) {
       return jsonError(400, "Active language must be one of the selected learning languages");
@@ -44,6 +50,12 @@ export async function POST(req: Request) {
 
     if (!user) {
       return jsonError(404, "User not found");
+    }
+
+    if (starterWords.length > 0 && isSupportedLanguageCode(user.activeLanguage)) {
+      // Losing these words must not lose the account setup.
+      const items = starterVocabulary({ language: user.activeLanguage, words: starterWords });
+      await upsertVocabulary({ userId: auth.userId, language: user.activeLanguage, source: "manual", items }).catch((error) => console.error("[ACCOUNT_SETUP_WORDS]", error));
     }
 
     // Get each new language's first lesson at the chosen level ready while the learner looks around.

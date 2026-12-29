@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { Header1 } from "@/components/ui/header";
 import { Providers } from "./providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const figtree = Figtree({
+  variable: "--font-figtree",
+  subsets: ["latin", "latin-ext"],
+});
+
+// Downloaded only by browsers that actually show Arabic; Chinese and Korean use the device's own fonts.
+const arabic = Noto_Sans_Arabic({
+  variable: "--font-arabic",
+  subsets: ["arabic"],
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -73,7 +80,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`light ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`light ${figtree.variable} ${arabic.variable} ${geistMono.variable}`}>
       <head>
         <link rel="manifest" href="/site.webmanifest" />
       </head>

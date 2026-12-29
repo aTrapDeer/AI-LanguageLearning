@@ -18,7 +18,7 @@ export function MissionBriefing({ detail, language }: { detail: MissionDetailRes
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Mission · Level {mission.level}</p>
-          <h1 id="mission-title" className="text-2xl font-extrabold leading-tight tracking-tight">
+          <h1 id="mission-title" className="text-2xl font-extrabold leading-tight">
             {mission.title}
           </h1>
           {lastResult && (

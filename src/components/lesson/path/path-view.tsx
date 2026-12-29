@@ -146,7 +146,7 @@ export function PathView({ language, notice }: { language: string; notice?: stri
           })}
         </ol>
         {selected && (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-2 px-4 pb-4 pt-2 lg:bottom-0">
             <UnitPanel unit={selected} language={language} learnerLevel={path.learnerLevel} previousTitle={index > 0 ? units[index - 1].title : null} />
           </div>
         )}
@@ -157,7 +157,7 @@ export function PathView({ language, notice }: { language: string; notice?: stri
   return (
     <div className="relative isolate min-h-full text-white">
       <BrandBackground className="-z-10 fixed" />
-      <div className="mx-auto w-full max-w-md px-4 pb-2 pt-[4.5rem] md:pt-24">{body}</div>
+      <div className="mx-auto w-full max-w-md px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[4.5rem] md:pt-24 lg:pb-2">{body}</div>
     </div>
   );
 }

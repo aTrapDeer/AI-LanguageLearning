@@ -129,7 +129,7 @@ export function MissionList({ language: languageCode }: { language: SupportedLan
       {list && (
         <div className="flex flex-col gap-6 pb-8">
           <header>
-            <h1 className="text-2xl font-extrabold tracking-tight">Missions</h1>
+            <h1 className="text-2xl font-extrabold">Missions</h1>
             <p className="mt-1 text-sm leading-relaxed text-indigo-100/80">
               Short role-plays with a goal. Talk your way to the end in {language.name} to pass — each one unlocks with a unit on your path.
             </p>

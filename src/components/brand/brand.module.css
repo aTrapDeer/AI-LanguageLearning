@@ -1,0 +1,78 @@
+/*
+ * The look shared by the landing page, sign-up and the home page: a field in the colour of the chosen
+ * language, white cards on it, violet for the one thing to do next.
+ */
+.page {
+  --ink: #18123f;
+  --paper: #fcfaf5;
+  --violet: #5f50ad;
+  --purple-edge: #433687;
+  --lilac: #e9e3ff;
+  --quiet: #625e74;
+  --line: #dedbe1;
+  --field: #ffda58;
+  --edge: max(18px, 5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  font-synthesis: none;
+  font-variant-ligatures: none;
+  -webkit-text-size-adjust: 100%;
+}
+.page[data-field="pt-BR"] { --field: #74e1ac; }
+.page[data-field="zh"] { --field: #ff9886; }
+.page[data-field="no"] { --field: #8bd4ff; }
+.page[data-field="ko"] { --field: #ffb4da; }
+.page[data-field="ar"] { --field: #bfafff; }
+
+.page button, .page a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color 0.14s, transform 0.12s, box-shadow 0.12s, color 0.14s; }
+.page :focus-visible { outline: 3px solid #302184; outline-offset: 3px; box-shadow: 0 0 0 4px white; }
+.page button:active:not(:disabled), .page a:active { transform: translateY(1px); }
+
+.wrap { width: min(calc(100% - var(--edge) * 2), 1192px); margin-inline: auto; }
+.field { background-color: var(--field); transition: background-color 0.28s ease; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: calc(66px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+.brand { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 27px; font-weight: 800; line-height: 1; border-radius: 10px; }
+.brand svg { width: 29px; height: 30px; flex: none; }
+
+.cta, .textlink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.cta { gap: 12px; min-height: 54px; padding: 13px 20px; border-radius: 16px; background: var(--violet); box-shadow: 0 4px var(--purple-edge); color: white; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+.cta svg { width: 1.2em; height: 1.2em; flex: none; stroke-width: 2.3; }
+.cta:disabled { background: #686574; box-shadow: none; }
+.textlink { gap: 8px; border-radius: 10px; font-weight: 700; }
+.textlink svg { width: 1.2em; height: 1.2em; flex: none; stroke-width: 2.3; }
+
+.speak { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: var(--lilac); box-shadow: 0 3px #c8baf5; color: #503e9d; }
+.speak svg { width: 24px; height: 24px; }
+.speak[data-playing] svg { animation: pulse 0.7s ease infinite; }
+
+.page .cta:active:not(:disabled), .page .speak:active { box-shadow: none; transform: translateY(3px); }
+
+.footer { background: #18123f; color: #fcfaf5; padding: 20px 0 calc(20px + env(safe-area-inset-bottom)); }
+.footer .bar { flex-direction: column; gap: 10px; }
+.footer nav { display: flex; gap: 24px; }
+.footer .textlink { font-weight: 600; }
+.footer :focus-visible { outline-color: white; box-shadow: none; }
+
+@keyframes pulse { 50% { transform: scale(1.18); } }
+
+@media (hover: hover) {
+  .cta:hover:not(:disabled) { background: #52439f; }
+  .speak:hover { background: #d9ceff; }
+  .textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (min-width: 540px) {
+  .footer .bar { flex-direction: row; }
+}
+@media (min-width: 760px) {
+  .bar { min-height: calc(92px + env(safe-area-inset-top)); }
+  .brand { gap: 9px; font-size: 32px; }
+  .brand svg { width: 35px; height: 36px; }
+  .textlink { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *, .page *::before, .page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -8,9 +8,9 @@ const config: Config = {
   theme: {
   	extend: {
   		fontFamily: {
-  			sans: ['var(--font-geist-sans)', ...defaultTheme.fontFamily.sans],
+  			sans: ['var(--font-figtree)', ...defaultTheme.fontFamily.sans],
   			mono: ['var(--font-geist-mono)', ...defaultTheme.fontFamily.mono],
-  			display: ['var(--font-geist-sans)', ...defaultTheme.fontFamily.sans]
+  			display: ['var(--font-figtree)', ...defaultTheme.fontFamily.sans]
   		},
   		colors: {
   			// Brand night: the deep indigo/violet the lesson screens are set in.

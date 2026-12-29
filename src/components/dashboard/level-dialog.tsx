@@ -3,7 +3,7 @@
 import { Loader2, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LevelTestEntry } from "@/components/level-test/level-test-entry";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AppSheet, AppSheetContent } from "@/components/ui/app-sheet";
 import type { LevelTestStatus } from "@/lib/level-test/types";
 import { LEVELS } from "@/lib/levels";
 import { cn } from "@/lib/utils";
@@ -60,19 +60,15 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[1.75rem] border-ink-900/10 bg-white p-5 text-ink-950 sm:p-6">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="font-display text-2xl font-bold tracking-tight">
-            {target ? `Move to level ${target.level}?` : `Your ${languageName} level`}
-          </DialogTitle>
-          <DialogDescription className="text-ink-600">
-            {target
-              ? `You'll go from level ${currentLevel} to level ${target.level} (${target.cefr} ${target.label}). Your XP, streak and saved words stay; your path will show level ${target.level}'s units. Coming back up takes finishing the units or passing the level test.`
-              : "Lessons too hard? Move down any time. Too easy? Pass the level test to move up."}
-          </DialogDescription>
-        </DialogHeader>
-
+    <AppSheet open={open} onOpenChange={onOpenChange}>
+      <AppSheetContent
+        title={target ? `Move to level ${target.level}?` : `Your ${languageName} level`}
+        description={
+          target
+            ? `You'll go from level ${currentLevel} to level ${target.level} (${target.cefr} ${target.label}). Your XP, streak and saved words stay; your path will show level ${target.level}'s units. Coming back up takes finishing the units or passing the level test.`
+            : "Lessons too hard? Move down any time. Too easy? Pass the level test to move up."
+        }
+      >
         {target ? (
           <div className="mt-2 grid gap-2">
             {error && (
@@ -84,7 +80,7 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
               type="button"
               onClick={apply}
               disabled={saving}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-ink-900 font-bold text-white transition hover:bg-ink-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink-300 disabled:opacity-70"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-ink-500 font-bold text-white shadow-[0_4px_#433687] transition hover:bg-[#52439f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink-300 disabled:opacity-70"
             >
               {saving && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
               Yes, move me to level {target.level}
@@ -115,13 +111,13 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
                     aria-current={isCurrent ? "true" : undefined}
                     className={cn(
                       "flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-500",
-                      isCurrent ? "border-ink-900 bg-ink-50" : above ? "border-ink-900/[0.06] text-ink-500" : "border-ink-900/[0.08] hover:border-ink-900/25 hover:bg-paper"
+                      isCurrent ? "border-ink-500 bg-[#e9e3ff]" : above ? "border-ink-900/[0.06] text-ink-500" : "border-ink-900/[0.08] hover:border-ink-900/25 hover:bg-paper"
                     )}
                   >
                     <span
                       className={cn(
-                        "inline-flex h-9 w-11 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-semibold",
-                        isCurrent ? "bg-ember-400 text-ink-950" : above ? "bg-ink-100 text-ink-500" : "bg-ink-900 text-white"
+                        "inline-flex h-9 w-11 shrink-0 items-center justify-center rounded-xl text-[13px] font-bold",
+                        isCurrent ? "bg-ink-500 text-white" : above ? "bg-ink-100 text-ink-500" : "bg-white text-ink-500 shadow-[inset_0_0_0_1.5px_#c8baf5]"
                       )}
                     >
                       {level.cefr}
@@ -129,7 +125,7 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
                     <span className="min-w-0 flex-1 text-sm font-semibold">
                       Level {level.level} · {level.label}
                     </span>
-                    {isCurrent && <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-600">Current</span>}
+                    {isCurrent && <span className="text-sm font-bold text-ink-500">Current</span>}
                     {above && <Lock aria-hidden className="h-4 w-4 shrink-0 text-ink-400" />}
                   </button>
                 </li>
@@ -143,7 +139,7 @@ export function LevelDialog({ open, onOpenChange, language, languageName, curren
           )}
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </AppSheetContent>
+    </AppSheet>
   );
 }

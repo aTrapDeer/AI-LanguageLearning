@@ -80,7 +80,7 @@ export function ScenarioPicker({ languageName, levelLabel, currentUnit, starting
       )}
 
       <header>
-        <h1 id="scenario-title" className="text-2xl font-extrabold tracking-tight">
+        <h1 id="scenario-title" className="text-2xl font-extrabold">
           Chat with your {languageName} tutor
         </h1>
         <p className="mt-1 text-sm text-indigo-100/80">
